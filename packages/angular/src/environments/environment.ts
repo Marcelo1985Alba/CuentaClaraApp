@@ -4,6 +4,8 @@
 
 export const environment = {
   production: false,
+  // URL base de la API de CuentaClara (sin barra final)
+  apiUrl: 'https://localhost:7062',
 };
 
 /*

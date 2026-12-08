@@ -16,10 +16,14 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Secretos obligatorios: en desarrollo se leen de dotnet user-secrets y en producción de variables de entorno
+var connectionString = RequireSetting(builder.Configuration, "ConnectionStrings:DefaultConnection");
+var jwtKey = RequireSetting(builder.Configuration, "JwtSettings:Key");
+
 // Add services to the container.
 // Configurar conexión a SQL Server
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(connectionString));
 
 // Agregar HttpContextAccessor para acceder al contexto desde servicios
 builder.Services.AddHttpContextAccessor();
@@ -53,7 +57,7 @@ builder.Services.AddIdentity<AppUser, AppUserRole>(options =>
 .AddDefaultTokenProviders();
 
 // Configurar JWT
-var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["JwtSettings:Key"]));
+var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -267,3 +271,16 @@ if (app.Environment.IsDevelopment())
 
 
 app.Run();
+
+static string RequireSetting(IConfiguration configuration, string key)
+{
+    var value = configuration[key];
+    if (string.IsNullOrWhiteSpace(value))
+    {
+        throw new InvalidOperationException(
+            $"Falta la configuración '{key}'. En desarrollo configúrela con: " +
+            $"dotnet user-secrets set \"{key}\" \"<valor>\" --project CuentaClaraAPI. " +
+            $"En producción use la variable de entorno '{key.Replace(":", "__")}'.");
+    }
+    return value;
+}

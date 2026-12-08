@@ -4,6 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { IUpdateUserDto, IUserDto } from 'src/app/core/models/user/user-dto';
 import { IApiResponseData } from 'src/app/core/models/response/response';
+import { environment } from 'src/environments/environment';
 
 @Injectable({
   providedIn: 'root'
@@ -13,17 +14,17 @@ export class UsersService {
   constructor(private http: HttpClient) { }
 
   getUsers(): Observable<IApiResponseData<IUserDto[]> >{
-      return this.http.get<IApiResponseData<IUserDto[]>>('https://localhost:7062/api/Users');
+      return this.http.get<IApiResponseData<IUserDto[]>>(`${environment.apiUrl}/api/Users`);
   }
 
   getUserById(id:string): Observable<IApiResponseData<IUserDtoDetails> >{
     //agregar backtip para agregar id como parametro ala url
-    return this.http.get<IApiResponseData<IUserDtoDetails>>(`https://localhost:7062/api/Users/${id}`);
+    return this.http.get<IApiResponseData<IUserDtoDetails>>(`${environment.apiUrl}/api/Users/${id}`);
   }
 
   updateUserDetails(id:string, userDetails: IUpdateUserDto): Observable<IApiResponseData<IUserDtoDetails> >{
     //agregar backtip para agregar id como parametro ala url
-    return this.http.put<IApiResponseData<IUserDtoDetails>>(`https://localhost:7062/api/Users/${id}`, userDetails);
+    return this.http.put<IApiResponseData<IUserDtoDetails>>(`${environment.apiUrl}/api/Users/${id}`, userDetails);
   }
 
   pickUpdateUserFields(data : IUserDtoDetails): IUpdateUserDto {

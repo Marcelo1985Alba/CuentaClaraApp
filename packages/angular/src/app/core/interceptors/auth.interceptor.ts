@@ -40,8 +40,10 @@ export class AuthInterceptor implements HttpInterceptor {
       catchError((error: HttpErrorResponse) => {
         // Si el error es 401 (no autorizado), redirigir al login
         if (error.status === 401) {
+          // Sesión inválida o expirada: limpiar el estado local para que AuthGuardService no la considere activa
           localStorage.removeItem('token');
-          this.router.navigate(['/login']);
+          localStorage.removeItem('currentUser');
+          this.router.navigate(['/auth/login']);
         }
         return throwError(() => error);
       })

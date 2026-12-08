@@ -4,6 +4,7 @@ import { Injectable } from '@angular/core';
 import { CanActivate, Router, ActivatedRouteSnapshot } from '@angular/router';
 import { IApiResponseData } from '../core/models/response/response';
 import { IUserDto } from '../core/models/user/user-dto';
+import { environment } from 'src/environments/environment';
 
 export interface IUser {
   email: string;
@@ -64,7 +65,7 @@ export class AuthService {
 
   logIn(username: string, password: string) : Observable<IApiResponseData<IUserDto>> {
       const user = {username: username, password: password}
-      return this.http.post<IApiResponseData<IUserDto>>('https://localhost:7062/api/Users/login', user)
+      return this.http.post<IApiResponseData<IUserDto>>(`${environment.apiUrl}/api/Users/login`, user)
       .pipe(
         tap(response=> {
           if (response && response.data) {
@@ -83,8 +84,8 @@ export class AuthService {
 
   getUser() : Observable<any> {
     // Send request
-    return this.http.get<any>('https://localhost:7062/api/Users/UserLoggedIn');
-    // return this.http.get<any>('https://localhost:7062/api/Users/debug-auth');
+    return this.http.get<any>(`${environment.apiUrl}/api/Users/UserLoggedIn`);
+    // return this.http.get<any>(`${environment.apiUrl}/api/Users/debug-auth`);
   }
 
   async createAccount(email: string, password: string) {
@@ -138,31 +139,14 @@ export class AuthService {
 
     try {
     // 1. Llamar al endpoint de logout del servidor (si existe)
-      await this.http.post('https://localhost:7062/api/Users/logout', {}).toPromise();
+      await this.http.post(`${environment.apiUrl}/api/Users/logout`, {}).toPromise();
     } catch (error) {
       console.log('Error en logout del servidor:', error);
     }
 
-    this.clearAuthCookie();
+    // La cookie AuthToken es HttpOnly: solo la puede borrar el servidor (POST /api/Users/logout)
     this.clearSessionData();
   }
-
-  private clearAuthCookie() {
-  console.log('Cookies antes del logout:', document.cookie);
-
-  // Borrar AuthToken con diferentes combinaciones para asegurar que se elimine
-  document.cookie = 'AuthToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-  document.cookie = `AuthToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=${window.location.hostname};`;
-  document.cookie = `AuthToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=.${window.location.hostname};`;
-
-  // Si usas HTTPS
-  document.cookie = 'AuthToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; secure;';
-  document.cookie = `AuthToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=${window.location.hostname}; secure;`;
-
-  setTimeout(() => {
-    console.log('Cookies después del logout:', document.cookie);
-  }, 100);
-}
 
 private clearSessionData() {
   // Limpiar localStorage

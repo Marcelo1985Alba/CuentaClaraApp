@@ -86,9 +86,23 @@ namespace CuentaClara.Application.Services
             };
         }
 
-        public Task<(bool Success, string? ErrorMessage)> UpdateAsync(string id, RoleDto userDto)
+        public async Task<(bool Success, string? ErrorMessage)> UpdateAsync(string id, RoleDto roleDto)
         {
-            throw new NotImplementedException();
+            if (string.IsNullOrEmpty(id))
+                return (false, "El id de rol es requerido");
+
+            var role = await _roleRepository.GetByIdAsync(id);
+            if (role == null)
+                return (false, "Rol no encontrado");
+
+            role.Name = roleDto.Name;
+            role.Description = roleDto.Description;
+
+            var result = await _roleRepository.UpdateAsync(role);
+            if (!result)
+                return (false, "Error al actualizar rol");
+
+            return (true, null);
         }
 
     }

@@ -1,6 +1,7 @@
 ﻿using CuentaClara.API.Extensions;
 using CuentaClara.Application.DTOs;
 using CuentaClara.Application.Interfaces;
+using CuentaClara.Infrastructure.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.IdentityModel.Tokens.Jwt;
@@ -11,12 +12,28 @@ namespace CuentaClara.API.Controllers
     [Route("api/[controller]")]
     public class UsersController : ControllerBase
     {
-        private readonly IUserService _userService;
+        private const string AuthCookieName = "AuthToken";
 
-        public UsersController(IUserService userService)
+        private readonly IUserService _userService;
+        private readonly IConfiguration _configuration;
+
+        public UsersController(IUserService userService, IConfiguration configuration)
         {
             _userService = userService;
+            _configuration = configuration;
         }
+
+        /// <summary>
+        /// Opciones de la cookie de autenticación. Login y logout deben usar las mismas
+        /// (Path, Secure, SameSite) para que el navegador reconozca y borre la misma cookie.
+        /// </summary>
+        private static CookieOptions AuthCookieOptions() => new CookieOptions
+        {
+            Path = "/",
+            HttpOnly = true, // La cookie no será accesible desde JavaScript
+            Secure = true,   // Solo se enviará en conexiones HTTPS
+            SameSite = SameSiteMode.None, // Permite enviar cookies entre dominios distintos (CORS)
+        };
 
         [HttpGet]
         [Authorize] //(Roles = "Admin")
@@ -56,16 +73,11 @@ namespace CuentaClara.API.Controllers
 
             if (!result.result.Success) return this.UnauthorizedResult("Credenciales inválidas");
 
-            var cookieOptions = new CookieOptions
-            {
-                HttpOnly = true, // La cookie no será accesible desde JavaScript
-                Secure = true,   // Solo se enviará en conexiones HTTPS
-                SameSite = SameSiteMode.None, // Permite enviar cookies entre dominios distintos (CORS)
-                Expires = DateTime.UtcNow.AddHours(1),  // Expira en 1 hora
-                //Domain = "localhost"  // Agrega esta línea
-            };
+            var cookieOptions = AuthCookieOptions();
+            // Misma duración que el JWT (JwtSettings:DurationInMinutes)
+            cookieOptions.Expires = DateTime.UtcNow.AddMinutes(JwtGenerator.GetDurationInMinutes(_configuration));
 
-            Response.Cookies.Append("AuthToken", result.Token, cookieOptions);
+            Response.Cookies.Append(AuthCookieName, result.Token, cookieOptions);
 
             //result.result.User.Token = result.Token;
             return this.OkResult(result.result.User, "Inicio de sesión exitoso");
@@ -77,30 +89,20 @@ namespace CuentaClara.API.Controllers
             try
             {
                 // 1. Obtener el token de la cookie
-                var token = Request.Cookies["authToken"]; // o el nombre que uses
+                var token = Request.Cookies[AuthCookieName];
 
-                // 2. Invalidar el token en tu sistema (opcional pero recomendado)
+                // 2. Invalidar el token en el sistema (hoy InvalidateToken no mantiene lista negra)
                 if (!string.IsNullOrEmpty(token))
                 {
-                    // Agregar token a una lista negra o marcarlo como inválido en BD
-                    _userService.LogOutAsync(token);
+                    await _userService.LogOutAsync(token);
                 }
 
-                // 3. Borrar la cookie del servidor
-                Response.Cookies.Delete("authToken", new CookieOptions
-                {
-                    Path = "/",
-                    Domain = "tudominio.com", // opcional
-                    Secure = true,  // si usas HTTPS
-                    SameSite = SameSiteMode.Strict
-                });
-
-                // 4. También borrar otras cookies relacionadas si las hay
-                Response.Cookies.Delete("refreshToken");
+                // 3. Borrar la cookie con las mismas opciones con que se creó en el login
+                Response.Cookies.Delete(AuthCookieName, AuthCookieOptions());
 
                 return Ok(new { success = true, message = "Logout exitoso" });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return BadRequest(new { success = false, message = "Error en logout" });
             }

@@ -1,0 +1,229 @@
+<div align="center">
+
+# CuentaClara
+
+**CuentaClara is a web platform for corporate bank reconciliation: it matches bank statements against accounting records.**
+
+🇪🇸 [Español](README.md) · 🇬🇧 **English**
+
+![.NET 9](https://img.shields.io/badge/.NET-9.0-512BD4?logo=dotnet&logoColor=white)
+![Angular 17](https://img.shields.io/badge/Angular-17-DD0031?logo=angular&logoColor=white)
+![DevExtreme 24.2](https://img.shields.io/badge/DevExtreme-24.2-FF7200)
+![SQL Server](https://img.shields.io/badge/SQL%20Server-2017%2B-CC2927?logo=microsoftsqlserver&logoColor=white)
+
+</div>
+
+---
+
+## Table of contents
+
+- [What is CuentaClara](#what-is-cuentaclara)
+- [Project status](#project-status)
+- [Screenshots](#screenshots)
+- [Tech stack](#tech-stack)
+- [Architecture](#architecture)
+- [Repository structure](#repository-structure)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Useful scripts](#useful-scripts)
+- [Authors](#authors)
+- [Credits](#credits)
+- [License](#license)
+
+## What is CuentaClara
+
+CuentaClara aims to simplify bank reconciliation: matching the transactions in bank statements against the company's accounting records to quickly spot differences.
+
+The project has two parts:
+
+- **Frontend**: an Angular 17 SPA built with DevExtreme components ([`packages/angular`](packages/angular)).
+- **Backend**: an ASP.NET Core 9 REST API organized in layers (Clean Architecture), with ASP.NET Identity, Entity Framework Core and SQL Server ([`api/CuentaClaraAPI`](api/CuentaClaraAPI)).
+
+## Project status
+
+| Module | Status |
+| --- | --- |
+| Authentication: login/logout with JWT in an `HttpOnly` cookie and role-based authorization | ✅ Implemented |
+| User management: list, edit and profile photo | ✅ Implemented |
+| Role management: list and create from the UI; edit via API | ✅ Implemented |
+| Bank reconciliation | 🚧 Pending |
+| Sign-up and password recovery forms | 🧩 From the template, not wired to the API |
+| CRM, Planning and Analytics modules | 🧩 From the DevExtreme template, with demo data; pending adaptation |
+
+## Screenshots
+
+| Sign in | User list |
+| --- | --- |
+| ![Sign-in screen](docs/images/login.png) | ![User list](docs/images/usuarios.png) |
+| **Role list** | **API documented with Swagger** |
+| ![Role list](docs/images/roles.png) | ![API Swagger](docs/images/swagger.png) |
+
+## Tech stack
+
+| Layer | Technologies |
+| --- | --- |
+| Frontend | Angular 17 (NgModules), DevExtreme 24.2, RxJS, TypeScript 5.2 |
+| Backend | ASP.NET Core 9 Web API, ASP.NET Identity, JWT Bearer, Swagger (Swashbuckle) |
+| Data | Entity Framework Core 9, SQL Server |
+| Quality | ESLint, Stylelint, Prettier |
+
+## Architecture
+
+### Layers and dependencies
+
+```mermaid
+flowchart LR
+    U([User]) --> FE["Angular 17 + DevExtreme<br/>packages/angular"]
+    FE -- "HTTPS + AuthToken cookie" --> API
+    subgraph BE ["Backend .NET 9 - api/CuentaClaraAPI"]
+        API["CuentaClara.API<br/>Controllers, middleware, Program.cs"]
+        INF["CuentaClara.Infrastructure<br/>EF Core, Identity, JWT, repositories"]
+        APP["CuentaClara.Application<br/>Services and DTOs"]
+        DOM["CuentaClara.Domain<br/>Entities and interfaces"]
+        API --> INF
+        INF --> APP
+        APP --> DOM
+        INF --> DOM
+    end
+    INF --> DB[("SQL Server")]
+```
+
+- The arrows inside the backend are project references: **API → Infrastructure → Application → Domain**.
+- Services return `(Success, data, ErrorMessage)` tuples, and controllers always respond with the same shape: `{ success, message, errors, data }`.
+- A global middleware turns unhandled exceptions into that same shape.
+
+### Authentication flow
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant FE as Angular
+    participant API as CuentaClara.API
+    participant DB as SQL Server
+    U->>FE: Enters username and password
+    FE->>API: POST /api/Users/login (withCredentials)
+    API->>DB: Validates credentials and loads roles with Identity
+    DB-->>API: User and roles
+    API-->>FE: 200 + Set-Cookie AuthToken (JWT, HttpOnly, Secure, SameSite=None)
+    FE->>FE: Stores currentUser in localStorage
+    FE->>API: GET /api/Users (the cookie is sent automatically)
+    API->>API: JwtBearer reads the JWT from the cookie and checks roles
+    API-->>FE: 200 with success, message and data
+    Note over FE,API: On a 401 the interceptor clears currentUser and redirects to /auth/login
+```
+
+## Repository structure
+
+```text
+CuentaClaraApp/
+├── api/CuentaClaraAPI/            # .NET 9 backend (CuentaClaraAPI.sln)
+│   ├── CuentaClaraAPI/            # Web project: controllers, middleware, Program.cs
+│   ├── CuentaClara.Application/   # Services, DTOs and service interfaces
+│   ├── CuentaClara.Domain/        # Entities and repository interfaces
+│   └── CuentaClara.Infrastructure/# EF Core, Identity, JWT, repositories and migrations
+├── packages/angular/              # Angular 17 + DevExtreme frontend
+├── docs/images/                   # Screenshots used in this README
+├── specs/                         # Change specifications (spec-driven development)
+└── packages/{react,vue,shell,…}   # Leftovers from the DevExtreme template (unused)
+```
+
+## Requirements
+
+- [.NET SDK 9](https://dotnet.microsoft.com/download/dotnet/9.0)
+- [Node.js](https://nodejs.org/) 18.13 or later (LTS recommended)
+- SQL Server 2017 or later
+- EF Core tool: `dotnet tool update --global dotnet-ef` (version 9.x must match EF Core)
+- Optional: [mkcert](https://github.com/FiloSottile/mkcert) to serve Angular over HTTPS
+
+## Installation
+
+1. **Clone the repository and install the frontend dependencies**
+
+   ```bash
+   git clone https://github.com/Marcelo1985Alba/CuentaClaraApp.git
+   cd CuentaClaraApp
+   npm install
+   ```
+
+2. **Configure the API secrets.** They are not stored in the repo; [user-secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets) are used instead.
+
+   ```bash
+   cd api/CuentaClaraAPI
+   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=YOUR_SERVER;Database=CuentaClara;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True;" --project CuentaClaraAPI
+   dotnet user-secrets set "JwtSettings:Key" "$(node -e "console.log(require('crypto').randomBytes(64).toString('base64'))")" --project CuentaClaraAPI
+   ```
+
+   If either one is missing, the API refuses to start and prints the exact command to run.
+
+3. **Create the database**
+
+   ```bash
+   dotnet ef database update --project CuentaClara.Infrastructure --startup-project CuentaClaraAPI
+   ```
+
+4. **Start the API** (at `https://localhost:7062`, with Swagger at `/swagger`)
+
+   ```bash
+   dotnet dev-certs https --trust
+   dotnet run --project CuentaClaraAPI --launch-profile https
+   ```
+
+5. **Start the frontend** (at `http://localhost:4200`)
+
+   ```bash
+   cd packages/angular
+   npm start
+   # Optional, over HTTPS with the bundled mkcert certificates:
+   npx ng serve --ssl --ssl-cert localhost+2.pem --ssl-key localhost+2-key.pem
+   ```
+
+6. **Create the first user** with `POST /api/Users/register` from Swagger.
+   - Password: at least 8 characters, with an uppercase letter, a lowercase letter, a digit and a symbol.
+   - For the admin endpoints, create the `Admin` role (from *Lista de Roles* or `POST /api/Roles`) and assign it with `PUT /api/Users/{id}`.
+   - After assigning the role, sign in again.
+
+## Configuration
+
+| Key | Where | Description |
+| --- | --- | --- |
+| `ConnectionStrings:DefaultConnection` | user-secrets (secret) | SQL Server connection string |
+| `JwtSettings:Key` | user-secrets (secret) | JWT signing key (HMAC-SHA512; 64 random bytes recommended) |
+| `JwtSettings:Issuer` / `JwtSettings:Audience` | `appsettings.json` | JWT issuer and audience |
+| `JwtSettings:DurationInMinutes` | `appsettings.json` | Session length. Used by both the JWT and the `AuthToken` cookie (default 180) |
+| `apiUrl` | `packages/angular/src/environments/environment*.ts` | Base URL of the API used by the frontend |
+
+**Production:**
+
+- Set the secrets as environment variables: `ConnectionStrings__DefaultConnection` and `JwtSettings__Key`.
+- Replace `apiUrl` in `environment.prod.ts`.
+- Adjust the allowed origins of the `AllowAngularApp` CORS policy in `Program.cs`, which currently only allows `localhost:4200`.
+
+## Useful scripts
+
+| Command | Where | What it does |
+| --- | --- | --- |
+| `npm start` | `packages/angular` | Angular development server |
+| `npm run build` | `packages/angular` | Production build |
+| `npm test` | `packages/angular` | Unit tests (Karma/Jasmine) |
+| `npm run lint-angular` | root | ESLint on the frontend |
+| `npm run lint-css` | root | Stylelint on CSS/SCSS |
+| `dotnet build CuentaClaraAPI.sln` | `api/CuentaClaraAPI` | Builds the API solution |
+| `dotnet ef migrations add <Name> --project CuentaClara.Infrastructure --startup-project CuentaClaraAPI` | `api/CuentaClaraAPI` | Creates an EF Core migration |
+
+## Authors
+
+- Marcelo
+- Nancy
+- Santiago
+
+## Credits
+
+The frontend is based on the [DevExtreme UI Template Gallery](https://github.com/DevExpress/devextreme-ui-template-gallery) by Developer Express Inc., released under the MIT license (see [`LICENSE.md`](LICENSE.md)). The UI uses [DevExtreme](https://js.devexpress.com/) components, which have their own commercial license.
+
+## License
+
+© 2026 CuentaClara Team. All rights reserved.
+
+The [`LICENSE.md`](LICENSE.md) file is the MIT license notice of the third-party template (DevExtreme UI Template Gallery). It is not CuentaClara's license.

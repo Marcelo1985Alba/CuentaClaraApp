@@ -37,9 +37,13 @@ namespace CuentaClara.Infrastructure.Repositories
         public async Task<IEnumerable<ApplicationUser>> GetAllAsync()
         {
             var appUsers = await _userManager.Users.ToListAsync();
-            // Con Task.WhenAll para procesar en paralelo:
-            var tasks = appUsers.Select(user => MapToDomainModel(user));
-            var results = await Task.WhenAll(tasks);
+            // Secuencial a propósito: MapToDomainModel consulta roles con el mismo DbContext,
+            // y EF Core no admite operaciones concurrentes sobre una misma instancia.
+            var results = new List<ApplicationUser>(appUsers.Count);
+            foreach (var appUser in appUsers)
+            {
+                results.Add(await MapToDomainModel(appUser));
+            }
             return results;
         }
 

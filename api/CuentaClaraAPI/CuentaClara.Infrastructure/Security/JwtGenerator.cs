@@ -4,6 +4,7 @@ using CuentaClara.Application.Interfaces;
 using CuentaClara.Domain.Entities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
+using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -30,13 +31,16 @@ namespace CuentaClara.Infrastructure.Security
                 new Claim("lastName", user.LastName)
             };
 
+            // Un claim de rol por cada rol del usuario, para que funcione [Authorize(Roles = "...")]
+            claims.AddRange(user.Roles.Select(role => new Claim(ClaimTypes.Role, role)));
+
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["JwtSettings:Key"]));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha512Signature);
 
             var tokenDescriptor = new SecurityTokenDescriptor
             {
                 Subject = new ClaimsIdentity(claims),
-                Expires = DateTime.UtcNow.AddHours(3),
+                Expires = DateTime.UtcNow.AddMinutes(GetDurationInMinutes(_configuration)),
                 SigningCredentials = creds,
                 Issuer = _configuration["JwtSettings:Issuer"],
                 Audience = _configuration["JwtSettings:Audience"]
@@ -66,7 +70,7 @@ namespace CuentaClara.Infrastructure.Security
                 ValidIssuer = _configuration["JwtSettings:Issuer"],
                 ValidAudience = _configuration["JwtSettings:Audience"],
                 IssuerSigningKey = new SymmetricSecurityKey(
-                    Encoding.UTF8.GetBytes(_configuration["JwtSettings:Key"] ?? "YourSecretKeyThatIsAtLeast32CharactersLong"))
+                    Encoding.UTF8.GetBytes(_configuration["JwtSettings:Key"]!))
             };
 
             try
@@ -78,6 +82,21 @@ namespace CuentaClara.Infrastructure.Security
             {
                 return null;
             }
+        }
+
+        /// <summary>
+        /// Duración del token y de la cookie de autenticación (JwtSettings:DurationInMinutes).
+        /// Única fuente de verdad: la usan tanto el JWT como la cookie AuthToken.
+        /// </summary>
+        public static double GetDurationInMinutes(IConfiguration configuration)
+        {
+            var value = configuration["JwtSettings:DurationInMinutes"];
+            if (!double.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var minutes) || minutes <= 0)
+            {
+                throw new InvalidOperationException(
+                    $"JwtSettings:DurationInMinutes debe ser un número positivo de minutos (valor actual: '{value}').");
+            }
+            return minutes;
         }
     }
 }

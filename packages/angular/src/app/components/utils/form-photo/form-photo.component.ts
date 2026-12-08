@@ -6,6 +6,7 @@ import {
 import { DomSanitizer, SafeStyle } from '@angular/platform-browser';
 import { DxFileUploaderModule } from 'devextreme-angular/ui/file-uploader';
 import notify from 'devextreme/ui/notify';
+import { environment } from 'src/environments/environment';
 
 @Component({
   selector: 'form-photo',
@@ -20,7 +21,7 @@ export class FormPhotoComponent implements OnInit {
 
   @Input() size = 124;
 
-  @Input() uploadUrl: string = "https://localhost:7062/api/Upload/image/users";
+  @Input() uploadUrl = `${environment.apiUrl}/api/Upload/image/users`;
 
   imageUrl: SafeStyle;
 

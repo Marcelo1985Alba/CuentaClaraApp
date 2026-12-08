@@ -26,6 +26,10 @@
 - [Requisitos](#requisitos)
 - [Instalación](#instalación)
 - [Configuración](#configuración)
+- [Idiomas](#idiomas)
+- [Analítica y privacidad](#analítica-y-privacidad)
+- [SEO y Google Search Console](#seo-y-google-search-console)
+- [Tests e2e](#tests-e2e)
 - [Scripts útiles](#scripts-útiles)
 - [Autores](#autores)
 - [Créditos](#créditos)
@@ -47,6 +51,11 @@ El proyecto tiene dos partes:
 | Autenticación: login/logout con JWT en cookie `HttpOnly` y autorización por roles | ✅ Implementado |
 | Administración de usuarios: listado, edición y foto de perfil | ✅ Implementado |
 | Administración de roles: listado y alta desde la UI; edición vía API | ✅ Implementado |
+| Interfaz: tipografía, paleta esmeralda + azul marino, animaciones (Morph, Stagger, Spring) | ✅ Implementado |
+| Idiomas: español, inglés y portugués (Brasil) | ✅ Implementado |
+| Cartel de cookies y analítica de producto (GA4) que espera al consentimiento | ✅ Implementado |
+| SEO: OpenGraph, `robots.txt` y `sitemap.xml` | ✅ Implementado |
+| Alta de usuarios desde la UI | 🚧 Pendiente (hoy muestra un aviso de "próximamente") |
 | Conciliación bancaria | 🚧 Pendiente |
 | Formularios de registro y recuperación de contraseña | 🧩 De la plantilla, sin conectar a la API |
 | Módulos CRM, Planning y Analytics | 🧩 De la plantilla DevExtreme, con datos demo; pendientes de adaptar |
@@ -63,10 +72,12 @@ El proyecto tiene dos partes:
 
 | Capa | Tecnologías |
 | --- | --- |
-| Frontend | Angular 17 (NgModules), DevExtreme 24.2, RxJS, TypeScript 5.2 |
+| Frontend | Angular 17 (NgModules), DevExtreme 24.2, `@angular/localize`, RxJS, TypeScript 5.2 |
+| Diseño | Plus Jakarta Sans + Inter autoalojadas (`@fontsource-variable`), View Transitions API, animaciones de Angular |
 | Backend | ASP.NET Core 9 Web API, ASP.NET Identity, JWT Bearer, Swagger (Swashbuckle) |
 | Datos | Entity Framework Core 9, SQL Server |
-| Calidad | ESLint, Stylelint, Prettier |
+| Analítica | Google Analytics 4 (solo con consentimiento) |
+| Calidad | ESLint, Stylelint, Prettier, Playwright (e2e) |
 
 ## Arquitectura
 
@@ -124,6 +135,9 @@ CuentaClaraApp/
 │   ├── CuentaClara.Domain/        # Entidades e interfaces de repositorio
 │   └── CuentaClara.Infrastructure/# EF Core, Identity, JWT, repositorios y migraciones
 ├── packages/angular/              # Frontend Angular 17 + DevExtreme
+│   ├── src/locale/                # Textos extraídos (es) y traducciones (en, pt)
+│   ├── tools/                     # postbuild (SEO), plantillas de robots/sitemap, marca y chequeo de traducciones
+│   └── e2e/                       # Tests e2e de consentimiento y analítica (Playwright)
 ├── docs/images/                   # Capturas usadas en este README
 ├── specs/                         # Especificaciones de cambios (spec-driven development)
 └── packages/{react,vue,shell,…}   # Restos de la plantilla DevExtreme (no se usan)
@@ -174,7 +188,8 @@ CuentaClaraApp/
 
    ```bash
    cd packages/angular
-   npm start
+   npm start            # español
+   npm run start:en     # inglés (npm run start:pt para portugués)
    # Opcional, por HTTPS con los certificados mkcert incluidos:
    npx ng serve --ssl --ssl-cert localhost+2.pem --ssl-key localhost+2-key.pem
    ```
@@ -193,19 +208,78 @@ CuentaClaraApp/
 | `JwtSettings:Issuer` / `JwtSettings:Audience` | `appsettings.json` | Emisor y audiencia del JWT |
 | `JwtSettings:DurationInMinutes` | `appsettings.json` | Duración de la sesión. La usan tanto el JWT como la cookie `AuthToken` (por defecto 180) |
 | `apiUrl` | `packages/angular/src/environments/environment*.ts` | URL base de la API que consume el frontend |
+| `gaMeasurementId` | `packages/angular/src/environments/environment*.ts` | ID de medición de GA4 (`G-XXXXXXXXXX`). Vacío = analítica desactivada aunque el usuario acepte |
+| `SITE_URL` | variable de entorno al compilar | URL pública del sitio, sin barra final. El build falla si falta: con ella se completan OpenGraph, `hreflang`, `robots.txt` y `sitemap.xml` |
 
 **Producción:**
 
 - Definir los secretos como variables de entorno: `ConnectionStrings__DefaultConnection` y `JwtSettings__Key`.
-- Reemplazar `apiUrl` en `environment.prod.ts`.
+- Reemplazar `apiUrl` y completar `gaMeasurementId` en `environment.prod.ts`.
+- Compilar con la URL pública: `SITE_URL=https://tu-dominio npm run build` (en PowerShell: `$env:SITE_URL="https://tu-dominio"; npm run build`). Se publica la carpeta `packages/angular/build/` completa: la raíz redirige al idioma y tiene `robots.txt` y `sitemap.xml`.
+- Completar los datos marcados en la política de cookies (`[RAZÓN SOCIAL]`, `[CUIT]`, `[EMAIL DE CONTACTO]`, en `src/app/pages/cookie-policy/cookie-policy.component.ts`) y revisarla con un asesor legal antes de publicar.
 - Ajustar los orígenes permitidos de la política CORS `AllowAngularApp` en `Program.cs`, que hoy solo admite `localhost:4200`.
+
+## Idiomas
+
+La app está en **español** (idioma fuente), **inglés** y **portugués de Brasil**, con [`@angular/localize`](https://angular.dev/guide/i18n):
+
+- Cada idioma es un build propio: `build/es/`, `build/en/` y `build/pt/`. La raíz `/` redirige al idioma guardado (`localStorage['cc-lang']`), si no al del navegador y si no a español.
+- El selector de idioma (header y pantallas de inicio de sesión) recarga la app en la carpeta del otro idioma conservando la ruta y la sesión. Con `ng serve` se sirve un solo idioma por vez: `npm start`, `npm run start:en` o `npm run start:pt`. Para probar el sitio completo: `SITE_URL=http://localhost:8080 npm run build` y `npm run serve:build`.
+- Los textos se escriben en español en el código y se marcan con `i18n`, `i18n-<atributo>` o `` $localize`...` ``. Después de agregar o cambiar textos:
+
+  ```bash
+  cd packages/angular
+  npm run extract-i18n   # actualiza src/locale/messages.json
+  # traducir las claves nuevas en src/locale/messages.en.json y messages.pt.json
+  npm run i18n:check     # falla si falta o sobra alguna clave
+  ```
+
+- El build falla si falta una traducción (`i18nMissingTranslation: "error"`). Los mensajes, fechas y números de DevExtreme también se traducen.
+
+## Analítica y privacidad
+
+- Al entrar se muestra un cartel de cookies con **Aceptar** y **Rechazar** del mismo peso. La elección se guarda 12 meses en `localStorage['cc-consent']` y se cambia desde "Preferencias de cookies" (footer, pantallas de inicio de sesión y política de cookies).
+- **Google Analytics 4 no se descarga hasta que el usuario acepta**, y solo si `gaMeasurementId` está configurado. Si después rechaza, se borran las cookies `_ga*` y la página se recarga sin GA.
+- No se envían datos personales: sin `user_id`, nombres, emails ni valores de formularios; las rutas van sin `#` ni ids (por ejemplo `/es/auth/change-password/:recoveryCode`), con `allow_google_signals` y `allow_ad_personalization_signals` desactivados.
+- Eventos para detectar dónde se traban los usuarios: `page_view`, `login_attempt`, `login_success`, `login_error`, `api_error`, `user_save`, `role_create`, `form_validation_error` y `photo_upload`.
+- La política de cookies está en `#/cookies` (pública, en los tres idiomas).
+
+## SEO y Google Search Console
+
+- Cada idioma tiene `title`, `description`, OpenGraph, Twitter card y `hreflang` propios; la imagen para compartir (1200×630) está en `src/assets/og/og-image-<idioma>.png`.
+- `npm run brand` vuelve a generar las imágenes OpenGraph, `favicon.ico` y `apple-touch-icon.png` a partir de `tools/brand/og-image.html`, `tools/seo/meta.json` y `src/favicon.svg`.
+- El build genera `robots.txt` (con `Sitemap: <SITE_URL>/sitemap.xml`) y `sitemap.xml` (con `/es/`, `/en/` y `/pt/` y sus alternates).
+
+Cuando el sitio esté publicado en su dominio:
+
+1. Entrar a [Google Search Console](https://search.google.com/search-console) y agregar la propiedad (tipo *Dominio*, o *Prefijo de URL* con `SITE_URL`).
+2. Verificarla por registro DNS TXT (propiedad de dominio) o subiendo el archivo HTML de verificación a la raíz de `build/`.
+3. En **Sitemaps**, enviar `<SITE_URL>/sitemap.xml`.
+
+## Tests e2e
+
+Tests de Playwright para el cartel de cookies y la analítica (`packages/angular/e2e`). La API va mockeada y `gtag.js` stubeado: no hace falta backend ni conexión a Google.
+
+```bash
+cd packages/angular
+npx playwright install chromium   # una sola vez
+npm run e2e                       # levanta ng serve en los puertos 4300 y 4301
+# Con el Chrome instalado en lugar del Chromium de Playwright:
+PW_CHANNEL=chrome npm run e2e
+```
 
 ## Scripts útiles
 
 | Comando | Dónde | Qué hace |
 | --- | --- | --- |
-| `npm start` | `packages/angular` | Servidor de desarrollo de Angular |
-| `npm run build` | `packages/angular` | Build de producción |
+| `npm start` | `packages/angular` | Servidor de desarrollo de Angular (español) |
+| `npm run start:en` / `npm run start:pt` | `packages/angular` | Servidor de desarrollo en inglés / portugués |
+| `npm run build` | `packages/angular` | Build de producción de los tres idiomas (requiere `SITE_URL`) |
+| `npm run serve:build` | `packages/angular` | Sirve `build/` en `http://localhost:8080` |
+| `npm run extract-i18n` | `packages/angular` | Extrae los textos a `src/locale/messages.json` |
+| `npm run i18n:check` | `packages/angular` | Compara las claves de las traducciones con las de español |
+| `npm run brand` | `packages/angular` | Genera imágenes OpenGraph y favicons |
+| `npm run e2e` | `packages/angular` | Tests e2e de consentimiento y analítica (Playwright) |
 | `npm test` | `packages/angular` | Tests unitarios (Karma/Jasmine) |
 | `npm run lint-angular` | raíz | ESLint sobre el frontend |
 | `npm run lint-css` | raíz | Stylelint sobre CSS/SCSS |

@@ -18,7 +18,8 @@
     <dxi-item [visible]="isCreateMode">
       <div *dxTemplate>
         <form-textbox
-          label="Subject"
+          label="Asunto"
+          i18n-label
           [(value)]="task.text"
           [isEditing]="isEditing"
         ></form-textbox>
@@ -34,7 +35,8 @@
       <dxi-item cssClass="accent">
         <div *dxTemplate>
           <form-textbox
-            label="Company"
+            label="Empresa"
+            i18n-label
             [(value)]="task.company"
             [isEditing]="isEditing"
           ></form-textbox>
@@ -44,7 +46,8 @@
       <dxi-item cssClass="accent">
         <div *dxTemplate>
           <form-textbox
-            label="Assigned to"
+            label="Asignado a"
+            i18n-label
             [(value)]="task.owner"
             [isEditing]="isEditing"
           ></form-textbox>
@@ -54,7 +57,8 @@
       <dxi-item>
         <div *dxTemplate>
           <dx-select-box
-            label="Priority"
+            label="Prioridad"
+            i18n-label
             stylingMode="filled"
             fieldTemplate="field"
             [(value)]="task.priority"
@@ -85,7 +89,8 @@
       <dxi-item>
         <div *dxTemplate>
           <dx-select-box
-            label="Status"
+            label="Estado"
+            i18n-label
             stylingMode="filled"
             fieldTemplate="field"
             [(value)]="task.status"
@@ -112,7 +117,8 @@
       <dxi-item>
         <div *dxTemplate>
           <form-item-date
-            label="Start Date"
+            label="Fecha de inicio"
+            i18n-label
             text="Set Start Date"
             [isEditing]="isEditing"
             [(value)]="task.startDate"
@@ -123,7 +129,8 @@
       <dxi-item>
         <div *dxTemplate>
           <form-item-date
-            label="Due Date"
+            label="Vencimiento"
+            i18n-label
             text="Set Due Date"
             [isEditing]="isEditing"
             [(value)]="task.dueDate"
@@ -134,7 +141,8 @@
     <dxi-item>
       <div *dxTemplate>
         <dx-text-area
-          label="Details"
+          label="Detalles"
+          i18n-label
           stylingMode="filled"
           [readOnly]="!isEditing"
           [(value)]="task.description"

@@ -12,6 +12,8 @@ import { error } from 'console';
 import { LoginService } from 'src/app/shared/services/login.service';
 import { IApiResponseData } from 'src/app/core/models/response/response';
 import { IUserDto } from 'src/app/core/models/user/user-dto';
+import { AnalyticsService } from 'src/app/core/analytics/analytics.service';
+import { httpFailureReason } from 'src/app/core/analytics/analytics-events';
 
 @Component({
   selector: 'app-login-form',
@@ -34,8 +36,10 @@ export class LoginFormComponent implements OnInit {
 
   formData: any = {};
 
+  rememberMeText = $localize`Recordarme`;
+
   passwordEditorOptions = {
-    placeholder: 'Password',
+    placeholder: $localize`Contraseña`,
     stylingMode:'filled',
     mode: this.passwordMode,
     value: 'password',
@@ -53,6 +57,7 @@ export class LoginFormComponent implements OnInit {
 
   constructor( private loginService: LoginService,
     private router: Router,
+    private analytics: AnalyticsService,
     private themeService: ThemeService) {
     this.themeService.isDark.subscribe((value: boolean) => {
       this.btnStylingMode = value ? 'outlined' : 'contained';
@@ -79,6 +84,7 @@ export class LoginFormComponent implements OnInit {
     e.preventDefault();
     const { userName, password } = this.formData;
     this.loading = true;
+    this.analytics.track('login_attempt');
 
     this.loginService.logIn(userName, password)
       .then((userLogin)=> {
@@ -89,6 +95,7 @@ export class LoginFormComponent implements OnInit {
 
         // Si el login es exitoso, obtenemos los datos del usuario
         if(userLogin.success){
+          this.analytics.track('login_success');
           console.log('SUCCESS: Navigating to home'); // LOG 4
           this.loading = false;
           this.router.navigate(['/']);
@@ -103,23 +110,33 @@ export class LoginFormComponent implements OnInit {
           //   error: (err) => {
           //     console.error('Error al obtener los datos del usuario:', err);
           //     this.loading = false;
-          //     notify('Error al obtener los datos del usuario', 'error', 4500);
+          //     notify($localize`Error al obtener los datos del usuario`, 'error', 4500);
           //   }
           // });
         }
         else {
           console.log('FAILED: Showing error message'); // LOG 5
           // Manejar error de credenciales
-          const errorMessage = userLogin.message || 'Error en credenciales';
+          this.analytics.track('login_error', { reason: 'invalid_credentials' });
+          const errorMessage = userLogin.message || $localize`Error en credenciales`;
           notify(errorMessage, 'error', 4500);
         }
       })
       .catch(responseError => {
         this.loading = false;
-        notify('Error en credenciales', 'error', 4500)
+        this.analytics.track('login_error', { reason: httpFailureReason(responseError?.status ?? 0) });
+        notify($localize`Error en credenciales`, 'error', 4500)
       });
 
   }
+
+  // El botón valida el formulario antes del submit: si falla, se registra qué campos (nunca sus valores).
+  onSignInClick = (e: DxButtonTypes.ClickEvent) => {
+    const result = e.validationGroup?.validate();
+    if (result && !result.isValid) {
+      this.analytics.trackValidation('login', result.brokenRules);
+    }
+  };
 
   onCreateAccountClick = () => {
     this.router.navigate([this.createAccountLink]);
@@ -128,7 +145,7 @@ export class LoginFormComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     // this.defaultAuthData = await this.authService.getUser();
     this.passwordEditorOptions = {
-      placeholder: 'Password',
+      placeholder: $localize`Contraseña`,
       stylingMode:'filled',
       mode: this.passwordMode,
       value: 'password',

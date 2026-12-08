@@ -40,9 +40,15 @@ export class CrmContactDetailsComponent implements OnInit {
 
   closedOpportunities: Opportunities;
 
-  contactName = 'Loading...';
+  contactName = $localize`Cargando...`;
 
   isLoading = false;
+
+  actionItems = [$localize`Asignarme`, $localize`Archivar`];
+
+  copyText = $localize`Copiar`;
+
+  refreshText = $localize`Actualizar`;
 
   constructor(private service: DataService) {
   }

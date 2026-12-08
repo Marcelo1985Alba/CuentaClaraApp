@@ -1,21 +1,22 @@
 <dx-scroll-view class="view-wrapper-scroll">
   <div class="view-wrapper">
     <toolbar-analytics
-      titleText="Dashboard"
+      titleText="Tablero"
+      i18n-titleText
       [panelItems]="analyticsPanelItems"
       [selectedItems]="[5]"
       (selectionChanged)="selectionChange($event)"
     >
     </toolbar-analytics>
 
-    <div class="cards grey">
+    <div class="cards grey cc-stagger">
       <opportunities-ticker [data]="opportunities"></opportunities-ticker>
       <revenue-total-ticker [data]="sales"></revenue-total-ticker>
       <conversion-ticker></conversion-ticker>
       <leads-ticker></leads-ticker>
     </div>
 
-    <div class="cards">
+    <div class="cards cc-stagger">
       <revenue-card [data]="sales"></revenue-card>
       <conversion-card [data]="opportunities"></conversion-card>
       <revenue-analysis-card [data]="salesByState"></revenue-analysis-card>

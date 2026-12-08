@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import {
-  Component, Input, NgModule,
+  AfterViewInit, Component, ElementRef, Input, NgModule, NgZone, OnDestroy,
 } from '@angular/core';
 import {
   DxTextAreaModule,
@@ -14,12 +14,15 @@ import {
 import { Message, Messages } from 'src/app/types/messages';
 import { UserAvatarModule } from 'src/app/components/library/user-avatar/user-avatar.component';
 
+import { listStagger, whenVisible } from 'src/app/core/motion/animations';
+
 @Component({
   selector: 'card-messages',
   templateUrl: './card-messages.component.html',
   styleUrls: ['./card-messages.component.scss'],
+  animations: [listStagger],
 })
-export class CardMessagesComponent {
+export class CardMessagesComponent implements AfterViewInit, OnDestroy {
   @Input() user: string;
 
   @Input() items: Messages;
@@ -27,6 +30,23 @@ export class CardMessagesComponent {
   messageTitle = '';
 
   messageText = '';
+
+  sendText = $localize`Enviar`;
+
+  /** Los ítems se pintan cuando la lista se ve (dx-tab-panel crea las pestañas ocultas): así se ve listStagger. */
+  shown = false;
+
+  private stopObserving?: () => void;
+
+  constructor(private host: ElementRef<HTMLElement>, private zone: NgZone) {}
+
+  ngAfterViewInit(): void {
+    this.stopObserving = whenVisible(this.host.nativeElement, () => this.zone.run(() => { this.shown = true; }));
+  }
+
+  ngOnDestroy(): void {
+    this.stopObserving?.();
+  }
 
   getAvatarText(name: string) {
     return name.split(' ').map((name) => name[0]).join('');

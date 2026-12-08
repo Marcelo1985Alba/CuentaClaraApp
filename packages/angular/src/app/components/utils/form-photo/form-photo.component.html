@@ -29,5 +29,6 @@ class="photo"
   [uploadUrl]="uploadUrl"
   [name]="'file'"
   (onUploaded)="onUploaded($event)"
+  (onUploadError)="onUploadError($event)"
   (onUploadStarted)="onUploadStarted($event)"
 ></dx-file-uploader>

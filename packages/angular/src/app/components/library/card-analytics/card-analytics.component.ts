@@ -22,8 +22,8 @@ export class CardAnalyticsComponent {
 
   @Input() isLoading = false;
   menuItems: Array<{ text: string }> = [
-    { text: 'Configure' },
-    { text: 'Remove' },
+    { text: $localize`Configurar` },
+    { text: $localize`Quitar` },
   ];
 
   position: PositionConfig;

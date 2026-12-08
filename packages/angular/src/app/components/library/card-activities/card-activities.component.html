@@ -9,8 +9,8 @@
       <div class="activity">
         <div class="name">{{ item.name }}</div>
         <div class="date" [ngClass]="{ by: showBy }">
-          <span>{{ item.date | date: 'MM/dd/yyyy' }}</span>
-          <span *ngIf="showBy">by</span>
+          <span>{{ item.date | date: 'shortDate' }}</span>
+          <span *ngIf="showBy" i18n>por</span>
           <span>{{ item.manager }}</span>
         </div>
         <card-menu [items]="activityMenuItems"> </card-menu>

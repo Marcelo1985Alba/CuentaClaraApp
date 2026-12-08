@@ -1,10 +1,11 @@
 <dx-toolbar>
   <dxi-item location="before"
-    ><span [class]="titleClass">Details</span>
+    ><span [class]="titleClass" i18n>Detalles</span>
   </dxi-item>
   <dxi-item location="after" locateInMenu="after" [visible]="!isEditing">
     <dx-button
-      text="Edit"
+      text="Editar"
+      i18n-text
       icon="edit"
       stylingMode="contained"
       type="default"
@@ -13,7 +14,8 @@
   </dxi-item>
   <dxi-item location="after" locateInMenu="after" [visible]="isEditing">
     <dx-button
-      text="Save"
+      text="Guardar"
+      i18n-text
       stylingMode="contained"
       type="default"
       (onClick)="handleSaveButtonClick($event)"
@@ -21,7 +23,8 @@
   </dxi-item>
   <dxi-item location="after" locateInMenu="after" [visible]="isEditing">
     <dx-button
-      text="Cancel"
+      text="Cancelar"
+      i18n-text
       (onClick)="handleCancelEditClick()"
       stylingMode="outlined"
       type="normal"

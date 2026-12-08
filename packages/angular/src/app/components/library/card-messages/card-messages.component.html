@@ -2,7 +2,8 @@
   <div class="messages">
     <div class="input-content">
       <dx-text-box
-        label="Subject"
+        label="Asunto"
+        i18n-label
         stylingMode="filled"
         [(value)]="messageTitle"
       >
@@ -11,7 +12,8 @@
         </dx-validator>
       </dx-text-box>
       <dx-text-area
-        label="Message"
+        label="Mensaje"
+        i18n-label
         stylingMode="filled"
         [(value)]="messageText"
         [height]="150"
@@ -26,7 +28,8 @@
             class="file-uploader"
             labelText=""
             [showFileList]="false"
-            selectButtonText="Attach file"
+            selectButtonText="Adjuntar archivo"
+            i18n-selectButtonText
           >
           </dx-file-uploader>
         </dxi-item>
@@ -34,7 +37,7 @@
           location="after"
           widget="dxButton"
           [options]="{
-            text: 'Send',
+            text: sendText,
             stylingMode: 'contained',
             type: 'default',
             onClick: send
@@ -44,8 +47,8 @@
       </dx-toolbar>
     </div>
     <div class="messages-content">
-      <div class="message-list">
-        <div class="message-container" *ngFor="let data of items">
+      <div class="message-list" [@listStagger]="shown ? items?.length : 0">
+        <div class="message-container" *ngFor="let data of shown ? items : []">
           <user-avatar
             [dataLetters]="getAvatarText(data.manager)"
           ></user-avatar>
@@ -53,7 +56,7 @@
             <div class="message-title">
               <div>
                 <div class="subject">{{ data.subject }}</div>
-                <div>{{ data.date | date: 'MM/dd/y' }} - {{ data.manager }}</div>
+                <div>{{ data.date | date: 'shortDate' }} - {{ data.manager }}</div>
               </div>
               <div>
                 <dx-button icon="overflow" stylingMode="text"></dx-button>

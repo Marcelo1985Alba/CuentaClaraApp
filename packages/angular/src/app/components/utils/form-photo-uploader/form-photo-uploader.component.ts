@@ -15,7 +15,7 @@ import { DxFileUploaderModule } from 'devextreme-angular/ui/file-uploader';
           : ['dx-theme-border-color']
       "
     >
-      <span>Drag and drop a photo here or click the area to select it from a folder</span>
+      <span i18n>Arrastrá una foto acá o hacé clic en el área para elegirla de una carpeta</span>
     </div>
     <dx-file-uploader
       dialogTrigger="#uploader"

@@ -22,11 +22,20 @@ CuentaClara parte de un fork del **DevExtreme UI Template Gallery** (monorepo np
 ```bash
 npm install                      # en la raíz (instala los workspaces)
 cd packages/angular
-npm start                        # ng serve → http://localhost:4200
-npm run build                    # ng build --base-href=./
+npm start                        # ng serve → http://localhost:4200 (solo español)
+npm run start:en                 # idem en inglés (start:pt para portugués)
+SITE_URL=http://localhost:8080 npm run build   # ng build de es/en/pt + postbuild (falla sin SITE_URL)
+npm run serve:build              # sirve build/ en http://localhost:8080 (raíz que redirige + 3 idiomas)
+npm run extract-i18n             # textos → src/locale/messages.json
+npm run i18n:check               # compara claves de messages.json con messages.en.json / messages.pt.json
+npm run e2e                      # Playwright (e2e/): levanta ng serve en 4300 (config e2e) y 4301 (development)
+PW_CHANNEL=chrome npm run e2e    # usa el Chrome instalado si no está el Chromium de Playwright
+npm run brand                    # regenera imágenes OpenGraph, favicon.ico y apple-touch-icon
 npm test                         # Karma/Jasmine (hoy no hay archivos *.spec.ts)
 npx ng lint
 ```
+
+Un solo test e2e: `npx playwright test -c e2e/playwright.config.ts -g "rechazar"`.
 
 La cookie de auth es `Secure` + `SameSite=None`, y CORS acepta `http://localhost:4200` y `https://localhost:4200`. Para servir Angular por HTTPS están los certificados mkcert `localhost+2.pem` y `localhost+2-key.pem` en `packages/angular` (no están configurados en `angular.json`):
 `npx ng serve --ssl --ssl-cert localhost+2.pem --ssl-key localhost+2-key.pem`
@@ -91,3 +100,28 @@ Subida de imágenes: `FormPhotoComponent` (`components/utils/form-photo`) hace P
 - Lo propio de CuentaClara está en `pages/admin-users-list` y `pages/admin-roles-list` (cada una con su servicio local `users.service.ts` / `roles.service.ts`) y en `core/` (interceptor y DTOs). Las páginas `crm-*`, `planning-*` y `analytics-*` siguen siendo de la plantilla y consumen datos demo vía `services/data.service.ts`.
 - La URL base de la API está en `environment.apiUrl` (`src/environments/environment.ts` y `environment.prod.ts`, sin barra final). Los servicios arman sus URLs como `` `${environment.apiUrl}/api/...` ``; no hay que escribir `localhost:7062` en otro lugar.
 - La UI usa componentes `devextreme-angular` (`Dx*Module`). La licencia de DevExtreme está en `src/devextreme-license.ts`.
+
+## Idiomas (i18n)
+
+- `@angular/localize` con **español como idioma fuente** y traducciones `en` y `pt` (pt = Brasil) en `src/locale/messages.{en,pt}.json` (formato JSON). Un build por idioma: `build/es/`, `build/en/`, `build/pt/`; `ng serve` compila uno solo (configuraciones `development`, `en`, `pt`).
+- Todo texto de UI nuevo se escribe en español y se marca: `i18n` / `i18n-<atributo>` en templates, `` $localize`...` `` en TS (también los `notify` y los textos dentro de `[options]="{...}"`, que se pasan a una propiedad del componente). Después: `npm run extract-i18n`, traducir las claves nuevas en en/pt y `npm run i18n:check`. `i18nMissingTranslation` está en `error`: el build falla si falta una traducción.
+- Cada locale tiene `baseHref: ''` en `angular.json` para que valga el `--base-href=./` del script `build`.
+- DevExtreme se localiza en `main.ts` (`loadMessages` + `locale($localize.locale)`). El idioma elegido se guarda en `localStorage['cc-lang']`; el selector (`components/utils/language-switcher`) navega a la carpeta hermana conservando el hash.
+
+## Diseño y movimiento
+
+- Fuentes autoalojadas (`@fontsource-variable`): `--font-display` (Plus Jakarta Sans, títulos) y `--font-sans` (Inter). No se pide nada a Google Fonts.
+- Paleta en `theme/styles/_palette.scss` (esmeralda `#059669` / `#34d399` en oscuro, azul marino `#0F172A`). El tema DevExtreme se compila desde `dx-theme-light.scss` / `dx-theme-dark.scss` (módulos Fluent con `with (...)`) conservando los `bundleName` `theme-light` / `theme-dark` que usa `ThemeService`. Los gráficos usan la paleta viz `cuentaclara` (`theme/viz-palette.ts`).
+- Tokens de movimiento en `theme/styles/_motion.scss` (`--ease-out`, `--ease-spring`, `--dur-*`, `--stagger-step`). Toda `transition`/`animation` nueva usa `var(--ease-...)`. Estilos de marca y layout (header y menú azul marino, footer, auth) en `theme/styles/_layout.scss`: van globales para no romper el budget de 10 kB por componente.
+- Stagger: `listStagger` (`core/motion/animations.ts`) en listas `*ngFor`, `.cc-stagger` en grupos estáticos y `.cc-form-stagger` en `dx-form`. `dx-tab-panel` crea sus pestañas ocultas al cargar, así que una lista dentro de una pestaña anima a escondidas: esas tarjetas (`card-notes`, `card-messages`, `card-opportunities`) pintan sus ítems recién cuando se ven, con `whenVisible()` y el campo `shown`. Morph: `MorphService.run()` / `toPopup()` con la View Transitions API; durante un Morph `<html>` lleva `cc-morphing`. El router usa `enableViewTransitions` y `.content` es el grupo `cc-page`. Todo respeta `prefers-reduced-motion`.
+
+## Consentimiento y analítica
+
+- `ConsentService` (`core/consent`) guarda `localStorage['cc-consent']` (`{ version, analytics, decidedAt }`, vence a los 365 días). `CookieConsentComponent` está en `app.component.html`. El logout borra solo `currentUser` y `token`: el consentimiento, el idioma y el tema sobreviven.
+- `AnalyticsService` (`core/analytics`) carga GA4 recién al aceptar y solo si `environment.gaMeasurementId` no está vacío. Eventos tipados en `analytics-events.ts`; nunca se envían valores de campos, ids ni emails (`normalize.ts` reemplaza ids por `:id`). Para validaciones, `trackValidation(form, brokenRules)` toma el nombre del campo de `data-field` (`form-textbox` tiene el input `field`) o del `name` del input de `dx-form`.
+- La política de cookies es la ruta pública `#/cookies` (`pages/cookie-policy`), con marcadores `[RAZÓN SOCIAL]`, `[CUIT]`, `[EMAIL DE CONTACTO]` pendientes de completar.
+
+## Build, SEO y e2e
+
+- `npm run build` ejecuta `tools/postbuild.mjs`, que exige `SITE_URL`, completa `__SITE_URL__` / `__LOCALE__` y los metadatos por idioma (`tools/seo/meta.json`) en cada `index.html` y escribe en `build/` la raíz que redirige (`tools/seo/root-index.html`), `robots.txt` y `sitemap.xml`.
+- Los tests e2e (`e2e/*.spec.ts`) mockean la API (`https://localhost:7062`) y stubean `gtag.js` con `page.route`; la configuración `e2e` de `angular.json` usa `environment.e2e.ts` (`gaMeasurementId: 'G-TEST000000'`). `e2e/src/` son restos de Protractor de la plantilla y no se ejecutan.

@@ -13,6 +13,7 @@ import { CommonModule } from '@angular/common';
 
 import { Router, RouterModule, NavigationEnd, Event } from '@angular/router';
 import { ScreenService, AppInfoService } from '../../services';
+import { ConsentService } from '../../core/consent/consent.service';
 import { SideNavigationMenuModule, AppHeaderModule, AppFooterModule } from '../../components';
 
 import { Subscription } from 'rxjs';
@@ -46,12 +47,21 @@ export class SideNavOuterToolbarComponent implements OnInit, OnDestroy {
 
   screenSubscription: Subscription;
 
-  constructor(private screen: ScreenService, private router: Router, public appInfo: AppInfoService) {
+  constructor(
+    private screen: ScreenService,
+    private router: Router,
+    public appInfo: AppInfoService,
+    private consent: ConsentService,
+  ) {
     this.routerSubscription = this.router.events.subscribe((event: Event) => {
       if (event instanceof NavigationEnd) {
         this.selectedRoute = event.urlAfterRedirects.split('?')[0];
       }
     });
+  }
+
+  openCookiePreferences(): void {
+    this.consent.openPreferences();
   }
 
   ngOnInit() {

@@ -18,7 +18,7 @@
     &::before,
     .edit-icon {
       opacity: 1;
-      transition: opacity 400ms;
+      transition: opacity var(--dur-slow) var(--ease-out);
     }
   }
 }

@@ -12,7 +12,7 @@
         "declaration-block-no-redundant-longhand-properties": null,
         "font-family-name-quotes": "always-unless-keyword",
         "indentation": [2, { "ignore": ["inside-parens"] }],
-        "keyframes-name-pattern": "dx-[a-z0-9-]+",
+        "keyframes-name-pattern": "(dx|cc)-[a-z0-9-]+",
         "max-empty-lines": 2,
         "max-line-length": null,
         "media-feature-name-no-vendor-prefix": true,

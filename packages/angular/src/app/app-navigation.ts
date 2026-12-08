@@ -1,102 +1,102 @@
 export const navigation = [
   {
-    text: 'ADMIN',
+    text: $localize`Administración`,
     icon: 'group',
     path: '',
     items: [
       {
-        text: 'Lista de Roles',
+        text: $localize`Roles`,
         path: '/admin-role-list',
       },
       {
-        text: 'Lista de Usuarios',
+        text: $localize`Usuarios`,
         path: '/admin-users-list',
       },
       {
-        text: 'Contact Details',
+        text: $localize`Detalles del contacto`,
         path: '/admin-user-details',
       },
     ],
   },
   {
-    text: 'CRM',
+    text: $localize`CRM`,
     icon: 'user',
     path: '',
     items: [
       {
-        text: 'Contact List',
+        text: $localize`Lista de contactos`,
         path: '/crm-contact-list',
       },
       {
-        text: 'Contact Details',
+        text: $localize`Detalles del contacto`,
         path: '/crm-contact-details',
       },
     ],
   },
   {
-    text: 'Planning',
+    text: $localize`Planificación`,
     icon: 'event',
     path: '',
     items: [
       {
-        text: 'Task List',
+        text: $localize`Lista de tareas`,
         path: '/planning-task-list',
       },
       {
-        text: 'Task Details',
+        text: $localize`Detalles de la tarea`,
         path: '/planning-task-details',
       },
       {
-        text: 'Scheduler',
+        text: $localize`Calendario`,
         path: '/planning-scheduler',
       },
     ],
   },
   {
-    text: 'Analytics',
+    text: $localize`Analítica`,
     icon: 'chart',
     path: '',
     items: [
       {
-        text: 'Dashboard',
+        text: $localize`Tablero`,
         path: '/analytics-dashboard',
       },
       {
-        text: 'Sales Report',
+        text: $localize`Informe de ventas`,
         path: '/analytics-sales-report',
       },
       {
-        text: 'Geography',
+        text: $localize`Geografía`,
         path: '/analytics-geography',
       },
     ],
   },
   {
-    text: 'Authentication',
+    text: $localize`Autenticación`,
     icon: 'card',
     path: '',
     items: [
       {
-        text: 'Sign In Form',
+        text: $localize`Iniciar sesión`,
         path: '/sign-in-form',
       },
       {
-        text: 'Sign Up Form',
+        text: $localize`Crear una cuenta`,
         path: '/sign-up-form',
       },
       {
-        text: 'Reset Password Form',
+        text: $localize`Restablecer contraseña`,
         path: '/reset-password-form',
       }
     ],
   },
   {
-    text: 'Common',
+    text: $localize`General`,
     icon: 'box',
     path: '',
     items: [
       {
-        text: 'User Profile',
+        text: $localize`Perfil de usuario`,
         path: '/user-profile',
       },
     ]

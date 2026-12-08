@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
+import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 
 import { DxHttpModule } from 'devextreme-angular/http';
 
@@ -26,6 +27,8 @@ import { AnalyticsGeographyModule } from './pages/analytics-geography/analytics-
 import { ThemeService } from './services';
 import { HTTP_INTERCEPTORS } from '@angular/common/http';
 import { AuthInterceptor } from './core/interceptors/auth.interceptor';
+import { CookieConsentModule } from './components/utils/cookie-consent/cookie-consent.component';
+import { CookiePolicyModule } from './pages/cookie-policy/cookie-policy.component';
 
 @NgModule({
   declarations: [
@@ -33,7 +36,10 @@ import { AuthInterceptor } from './core/interceptors/auth.interceptor';
   ],
   imports: [
     BrowserModule,
+    BrowserAnimationsModule,
     DxHttpModule,
+    CookieConsentModule,
+    CookiePolicyModule,
     SideNavOuterToolbarModule,
     SingleCardModule,
     AppFooterModule,

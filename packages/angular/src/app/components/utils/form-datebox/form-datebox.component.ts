@@ -21,8 +21,7 @@ import { CommonModule } from '@angular/common';
       [elementAttr]="{class: 'form-editor'}"
       [inputAttr]="{class: 'form-editor-input'}"
       stylingMode="filled"
-      placeholder="MM/dd/y"
-      displayFormat="MM/dd/y"
+      displayFormat="shortdate"
       pickerType="calendar"
   ></dx-date-box>`,
 })

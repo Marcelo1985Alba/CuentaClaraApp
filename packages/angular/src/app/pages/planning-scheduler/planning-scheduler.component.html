@@ -4,11 +4,13 @@
       <div class="left-side-panel-content">
         <div class="buttons">
           <dx-button
-            text="Today"
+            text="Hoy"
+            i18n-text
             (onClick)="onSelectedDateChange()"
           ></dx-button>
           <dx-button
-            text="Create event"
+            text="Crear evento"
+            i18n-text
             type="default"
             (onClick)="showAppointmentCreationForm()"
           ></dx-button>
@@ -44,7 +46,8 @@
       >
         <dxi-resource
           fieldExpr="calendarId"
-          label="Calendar"
+          label="Calendario"
+          i18n-label
           [dataSource]="resourcesList"
         >
         </dxi-resource>

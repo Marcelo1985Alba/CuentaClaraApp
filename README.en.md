@@ -26,6 +26,10 @@
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Configuration](#configuration)
+- [Languages](#languages)
+- [Analytics and privacy](#analytics-and-privacy)
+- [SEO and Google Search Console](#seo-and-google-search-console)
+- [End-to-end tests](#end-to-end-tests)
 - [Useful scripts](#useful-scripts)
 - [Authors](#authors)
 - [Credits](#credits)
@@ -47,6 +51,11 @@ The project has two parts:
 | Authentication: login/logout with JWT in an `HttpOnly` cookie and role-based authorization | ✅ Implemented |
 | User management: list, edit and profile photo | ✅ Implemented |
 | Role management: list and create from the UI; edit via API | ✅ Implemented |
+| UI: typography, emerald + navy palette, animations (Morph, Stagger, Spring) | ✅ Implemented |
+| Languages: Spanish, English and Portuguese (Brazil) | ✅ Implemented |
+| Cookie banner and product analytics (GA4) that waits for consent | ✅ Implemented |
+| SEO: OpenGraph, `robots.txt` and `sitemap.xml` | ✅ Implemented |
+| Creating users from the UI | 🚧 Pending (it currently shows a "coming soon" notice) |
 | Bank reconciliation | 🚧 Pending |
 | Sign-up and password recovery forms | 🧩 From the template, not wired to the API |
 | CRM, Planning and Analytics modules | 🧩 From the DevExtreme template, with demo data; pending adaptation |
@@ -63,10 +72,12 @@ The project has two parts:
 
 | Layer | Technologies |
 | --- | --- |
-| Frontend | Angular 17 (NgModules), DevExtreme 24.2, RxJS, TypeScript 5.2 |
+| Frontend | Angular 17 (NgModules), DevExtreme 24.2, `@angular/localize`, RxJS, TypeScript 5.2 |
+| Design | Self-hosted Plus Jakarta Sans + Inter (`@fontsource-variable`), View Transitions API, Angular animations |
 | Backend | ASP.NET Core 9 Web API, ASP.NET Identity, JWT Bearer, Swagger (Swashbuckle) |
 | Data | Entity Framework Core 9, SQL Server |
-| Quality | ESLint, Stylelint, Prettier |
+| Analytics | Google Analytics 4 (only with consent) |
+| Quality | ESLint, Stylelint, Prettier, Playwright (e2e) |
 
 ## Architecture
 
@@ -124,6 +135,9 @@ CuentaClaraApp/
 │   ├── CuentaClara.Domain/        # Entities and repository interfaces
 │   └── CuentaClara.Infrastructure/# EF Core, Identity, JWT, repositories and migrations
 ├── packages/angular/              # Angular 17 + DevExtreme frontend
+│   ├── src/locale/                # Extracted texts (es) and translations (en, pt)
+│   ├── tools/                     # postbuild (SEO), robots/sitemap templates, brand assets and translation check
+│   └── e2e/                       # Consent and analytics end-to-end tests (Playwright)
 ├── docs/images/                   # Screenshots used in this README
 ├── specs/                         # Change specifications (spec-driven development)
 └── packages/{react,vue,shell,…}   # Leftovers from the DevExtreme template (unused)
@@ -174,7 +188,8 @@ CuentaClaraApp/
 
    ```bash
    cd packages/angular
-   npm start
+   npm start            # Spanish
+   npm run start:en     # English (npm run start:pt for Portuguese)
    # Optional, over HTTPS with the bundled mkcert certificates:
    npx ng serve --ssl --ssl-cert localhost+2.pem --ssl-key localhost+2-key.pem
    ```
@@ -193,19 +208,78 @@ CuentaClaraApp/
 | `JwtSettings:Issuer` / `JwtSettings:Audience` | `appsettings.json` | JWT issuer and audience |
 | `JwtSettings:DurationInMinutes` | `appsettings.json` | Session length. Used by both the JWT and the `AuthToken` cookie (default 180) |
 | `apiUrl` | `packages/angular/src/environments/environment*.ts` | Base URL of the API used by the frontend |
+| `gaMeasurementId` | `packages/angular/src/environments/environment*.ts` | GA4 measurement ID (`G-XXXXXXXXXX`). Empty = analytics disabled even if the user accepts |
+| `SITE_URL` | environment variable at build time | Public URL of the site, without a trailing slash. The build fails without it: it fills in OpenGraph, `hreflang`, `robots.txt` and `sitemap.xml` |
 
 **Production:**
 
 - Set the secrets as environment variables: `ConnectionStrings__DefaultConnection` and `JwtSettings__Key`.
-- Replace `apiUrl` in `environment.prod.ts`.
+- Replace `apiUrl` and fill in `gaMeasurementId` in `environment.prod.ts`.
+- Build with the public URL: `SITE_URL=https://your-domain npm run build` (PowerShell: `$env:SITE_URL="https://your-domain"; npm run build`). Publish the whole `packages/angular/build/` folder: its root redirects to a language and holds `robots.txt` and `sitemap.xml`.
+- Fill in the marked data in the cookie policy (`[RAZÓN SOCIAL]`, `[CUIT]`, `[EMAIL DE CONTACTO]`, in `src/app/pages/cookie-policy/cookie-policy.component.ts`) and have it reviewed by a legal advisor before publishing.
 - Adjust the allowed origins of the `AllowAngularApp` CORS policy in `Program.cs`, which currently only allows `localhost:4200`.
+
+## Languages
+
+The app is available in **Spanish** (source language), **English** and **Brazilian Portuguese**, using [`@angular/localize`](https://angular.dev/guide/i18n):
+
+- Each language is its own build: `build/es/`, `build/en/` and `build/pt/`. The root `/` redirects to the saved language (`localStorage['cc-lang']`), otherwise to the browser language, otherwise to Spanish.
+- The language switcher (header and sign-in screens) reloads the app in the other language's folder, keeping the route and the session. `ng serve` serves one language at a time: `npm start`, `npm run start:en` or `npm run start:pt`. To try the whole site: `SITE_URL=http://localhost:8080 npm run build` and `npm run serve:build`.
+- Texts are written in Spanish in the code and marked with `i18n`, `i18n-<attribute>` or `` $localize`...` ``. After adding or changing texts:
+
+  ```bash
+  cd packages/angular
+  npm run extract-i18n   # updates src/locale/messages.json
+  # translate the new keys in src/locale/messages.en.json and messages.pt.json
+  npm run i18n:check     # fails if any key is missing or extra
+  ```
+
+- The build fails when a translation is missing (`i18nMissingTranslation: "error"`). DevExtreme messages, dates and numbers are localized too.
+
+## Analytics and privacy
+
+- A cookie banner with equally weighted **Accept** and **Reject** buttons is shown on entry. The choice is kept for 12 months in `localStorage['cc-consent']` and can be changed from "Cookie preferences" (footer, sign-in screens and cookie policy).
+- **Google Analytics 4 is not downloaded until the user accepts**, and only if `gaMeasurementId` is set. If the user later rejects, the `_ga*` cookies are deleted and the page reloads without GA.
+- No personal data is sent: no `user_id`, names, emails or form values; routes are sent without `#` or ids (for example `/en/auth/change-password/:recoveryCode`), with `allow_google_signals` and `allow_ad_personalization_signals` turned off.
+- Events to find where users get stuck: `page_view`, `login_attempt`, `login_success`, `login_error`, `api_error`, `user_save`, `role_create`, `form_validation_error` and `photo_upload`.
+- The cookie policy lives at `#/cookies` (public, in all three languages).
+
+## SEO and Google Search Console
+
+- Each language has its own `title`, `description`, OpenGraph, Twitter card and `hreflang`; the share image (1200×630) is `src/assets/og/og-image-<language>.png`.
+- `npm run brand` regenerates the OpenGraph images, `favicon.ico` and `apple-touch-icon.png` from `tools/brand/og-image.html`, `tools/seo/meta.json` and `src/favicon.svg`.
+- The build generates `robots.txt` (with `Sitemap: <SITE_URL>/sitemap.xml`) and `sitemap.xml` (with `/es/`, `/en/` and `/pt/` and their alternates).
+
+Once the site is live on its domain:
+
+1. Open [Google Search Console](https://search.google.com/search-console) and add the property (*Domain* type, or *URL prefix* with `SITE_URL`).
+2. Verify it with a DNS TXT record (domain property) or by uploading the HTML verification file to the root of `build/`.
+3. Under **Sitemaps**, submit `<SITE_URL>/sitemap.xml`.
+
+## End-to-end tests
+
+Playwright tests for the cookie banner and analytics (`packages/angular/e2e`). The API is mocked and `gtag.js` is stubbed: no backend or connection to Google is needed.
+
+```bash
+cd packages/angular
+npx playwright install chromium   # once
+npm run e2e                       # starts ng serve on ports 4300 and 4301
+# With the installed Chrome instead of Playwright's Chromium:
+PW_CHANNEL=chrome npm run e2e
+```
 
 ## Useful scripts
 
 | Command | Where | What it does |
 | --- | --- | --- |
-| `npm start` | `packages/angular` | Angular development server |
-| `npm run build` | `packages/angular` | Production build |
+| `npm start` | `packages/angular` | Angular development server (Spanish) |
+| `npm run start:en` / `npm run start:pt` | `packages/angular` | Development server in English / Portuguese |
+| `npm run build` | `packages/angular` | Production build of the three languages (requires `SITE_URL`) |
+| `npm run serve:build` | `packages/angular` | Serves `build/` at `http://localhost:8080` |
+| `npm run extract-i18n` | `packages/angular` | Extracts texts to `src/locale/messages.json` |
+| `npm run i18n:check` | `packages/angular` | Compares the translation keys with the Spanish ones |
+| `npm run brand` | `packages/angular` | Generates OpenGraph images and favicons |
+| `npm run e2e` | `packages/angular` | Consent and analytics end-to-end tests (Playwright) |
 | `npm test` | `packages/angular` | Unit tests (Karma/Jasmine) |
 | `npm run lint-angular` | root | ESLint on the frontend |
 | `npm run lint-css` | root | Stylelint on CSS/SCSS |

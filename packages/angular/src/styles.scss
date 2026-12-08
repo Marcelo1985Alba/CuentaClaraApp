@@ -1,4 +1,29 @@
+// Fuentes autoalojadas (SPEC 02): no se pide nada a Google Fonts.
+@use "@fontsource-variable/inter/index" as inter;
+@use "@fontsource-variable/plus-jakarta-sans/index" as jakarta;
 @use "variables.scss" as *;
+@use "app/theme/styles/motion";
+@use "app/theme/styles/layout";
+
+:root {
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
+  --font-display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", var(--font-sans);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+.header-text,
+.title-text {
+  font-family: var(--font-display);
+}
 
 html,
 body {
@@ -236,12 +261,12 @@ body {
 }
 
 .dx-theme-fluent-typography {
-  font-family: "Inter", sans-serif;
+  font-family: var(--font-sans);
 }
 
 .dx-theme-fluent {
   .dx-widget {
-    font-family: "Inter", sans-serif;
+    font-family: var(--font-sans);
   }
 
   .dx-drawer-panel-content {

@@ -17,4 +17,7 @@
   position: relative;
   flex-grow: 1;
   width: 100%;
+
+  // Solo el área de contenido participa del cambio de página (SPEC 02, M5).
+  view-transition-name: cc-page;
 }

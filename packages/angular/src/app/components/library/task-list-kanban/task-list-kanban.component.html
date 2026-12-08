@@ -5,6 +5,7 @@
 >
   <dx-sortable
     class="sortable-lists"
+    [@listStagger]="kanbanDataSource?.length"
     itemOrientation="horizontal"
     handle=".list-title"
     (onReorder)="onListReorder($event)"
@@ -21,6 +22,7 @@
       >
         <dx-sortable
           class="sortable-cards"
+          [@listStagger]="board.cards?.length"
           group="cardsGroup"
           [data]="board"
           (onDragStart)="onTaskDragStart($event)"
@@ -35,7 +37,8 @@
         <div class="add-task">
           <dx-button
             icon="plus"
-            text="Add Task"
+            text="Agregar tarea"
+            i18n-text
             stylingMode="text"
             width="100%"
             (onClick)="addTask()"

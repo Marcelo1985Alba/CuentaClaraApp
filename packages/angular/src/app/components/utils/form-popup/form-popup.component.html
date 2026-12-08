@@ -13,13 +13,15 @@
       [class.flex-buttons]="width <= 360"
     >
       <dx-button
-        text="Cancel"
+        text="Cancelar"
+        i18n-text
         stylingMode="outlined"
         type="normal"
         (onClick)="close()"
       ></dx-button>
       <dx-button
-        text="Save"
+        text="Guardar"
+        i18n-text
         stylingMode="contained"
         type="default"
         [disabled]="isSaveDisabled"

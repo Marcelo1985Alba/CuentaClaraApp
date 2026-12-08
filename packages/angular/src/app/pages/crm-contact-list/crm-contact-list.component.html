@@ -23,7 +23,8 @@
     <dxo-column-chooser [enabled]="true"></dxo-column-chooser>
     <dxo-search-panel
       [visible]="true"
-      placeholder="Contact Search"
+      placeholder="Buscar contacto"
+      i18n-placeholder
     ></dxo-search-panel>
     <dxo-export
       [enabled]="true"
@@ -34,7 +35,7 @@
 
     <dxo-toolbar>
       <dxi-item location="before">
-        <div class="grid-header">Contacts</div>
+        <div class="grid-header" i18n>Contactos</div>
       </dxi-item>
       <dxi-item location="before" locateInMenu="auto">
         <dx-drop-down-button
@@ -48,7 +49,8 @@
       </dxi-item>
       <dxi-item location="after" locateInMenu="auto">
         <dx-button
-          text="Add Contact"
+          text="Agregar contacto"
+          i18n-text
           icon="plus"
           type="default"
           stylingMode="contained"
@@ -61,7 +63,7 @@
         showText="inMenu"
         widget="dxButton"
         [options]="{
-          text: 'Refresh',
+          text: refreshText,
           icon: 'refresh',
           onClick: refresh,
           stylingMode: 'text'
@@ -80,7 +82,8 @@
 
     <dxi-column
       dataField="name"
-      caption="Name"
+      caption="Nombre"
+      i18n-caption
       sortOrder="asc"
       [hidingPriority]="5"
       [minWidth]="150"
@@ -88,13 +91,15 @@
     ></dxi-column>
     <dxi-column
       dataField="company"
-      caption="Company"
+      caption="Empresa"
+      i18n-caption
       [hidingPriority]="5"
       [minWidth]="150"
     ></dxi-column>
     <dxi-column
       dataField="status"
-      caption="Status"
+      caption="Estado"
+      i18n-caption
       cellTemplate="cellStatus"
       editCellTemplate="editCellStatus"
       [hidingPriority]="3"
@@ -102,18 +107,21 @@
     ></dxi-column>
     <dxi-column
       dataField="assignedTo"
-      caption="Assigned to"
+      caption="Asignado a"
+      i18n-caption
       [hidingPriority]="4"
     ></dxi-column>
     <dxi-column
       dataField="phone"
-      caption="Phone"
+      caption="Teléfono"
+      i18n-caption
       [customizeText]="customizePhoneCell"
       [hidingPriority]="2"
     ></dxi-column>
     <dxi-column
       dataField="email"
-      caption="Email"
+      caption="Correo electrónico"
+      i18n-caption
       [hidingPriority]="1"
     ></dxi-column>
 
@@ -156,7 +164,7 @@
   >
   </contact-panel>
 
-  <form-popup [(visible)]="isAddContactPopupOpened" (save)= "onClickSaveNewContact()" titleText="New Contact">
+  <form-popup [(visible)]="isAddContactPopupOpened" (save)= "onClickSaveNewContact()" titleText="Nuevo contacto" i18n-titleText>
     <contact-new-form></contact-new-form>
   </form-popup>
 </div>

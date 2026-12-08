@@ -7,6 +7,7 @@ import { DomSanitizer, SafeStyle } from '@angular/platform-browser';
 import { DxFileUploaderModule } from 'devextreme-angular/ui/file-uploader';
 import notify from 'devextreme/ui/notify';
 import { environment } from 'src/environments/environment';
+import { AnalyticsService } from 'src/app/core/analytics/analytics.service';
 
 @Component({
   selector: 'form-photo',
@@ -29,7 +30,7 @@ export class FormPhotoComponent implements OnInit {
   hostRef = this.elRef.nativeElement;
 
 
-  constructor(private elRef:ElementRef, private sanitizer: DomSanitizer) {}
+  constructor(private elRef:ElementRef, private sanitizer: DomSanitizer, private analytics: AnalyticsService) {}
 
   ngOnInit() {
     if (this.link) { // verifica que no sea null, undefined ni ''
@@ -47,15 +48,24 @@ export class FormPhotoComponent implements OnInit {
     const response = e.request.response;
     //verificr si la respuesta es correcta
     if (e.request.status === 200) {
+      this.analytics.track('photo_upload', { result: 'ok' });
       this.link = response.body.imageUrl;
       this.imageUrl = this.sanitizer.bypassSecurityTrustStyle(`url('${this.link}')`);
       this.updateLink(this.link); // emite el nuevo valor
     }
     else {
       // Manejar el error de carga aquí
+      this.analytics.track('photo_upload', { result: 'error', reason: 'server' });
       console.error('Error uploading file:', e.request.statusText);
-      notify('Error uploading file', 'error', 4000);
+      notify($localize`Error al subir el archivo`, 'error', 4000);
     }
+  }
+
+  // Error de red o respuesta de error del servidor (status 0 = sin red).
+  onUploadError(e: { request?: XMLHttpRequest }): void {
+    const status = e.request?.status ?? 0;
+    this.analytics.track('photo_upload', { result: 'error', reason: status === 0 ? 'network' : 'server' });
+    notify($localize`Error al subir el archivo`, 'error', 4000);
   }
 
   updateLink(newUrl: string) {

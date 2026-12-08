@@ -1,4 +1,4 @@
-<card-analytics titleText="Revenue by States" contentClass="sales-by-state-map">
+<card-analytics titleText="Ingresos por provincia" i18n-titleText contentClass="sales-by-state-map">
   <dx-vector-map id="vector-map" [bounds]="[-118, 50, -80, 25]">
     <dxi-layer [dataSource]="usaMap" [hoverEnabled]="false"></dxi-layer>
     <dxi-layer
@@ -7,6 +7,7 @@
       [maxSize]="40"
       [sizeGroups]="[0, 80000, 100000, 400000, 500000]"
       [opacity]="0.8"
+      color="#059669"
       name="bubbles"
       elementType="bubble"
       dataField="value"

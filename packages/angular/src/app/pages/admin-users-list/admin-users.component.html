@@ -1,12 +1,15 @@
-<div class="view-wrapper list-page">
+<div class="view-wrapper list-page grid-host">
+  <grid-skeleton *ngIf="loading" [columns]="6"></grid-skeleton>
   <dx-data-grid class="grid theme-dependent" noDataText="" height="100%" [dataSource]="dataSource"
     [allowColumnReordering]="true"
     [focusedRowEnabled]="true"
     [showBorders]="true"
     [(focusedRowKey)]="userId"
+    [customizeColumns]="customizeColumns"
     (onRowClick)="rowClick($event)"
     (onExporting)="onExporting($event)">
-    <dxo-load-panel [showPane]="false"></dxo-load-panel>
+    <!-- Mientras carga se muestra el skeleton (SPEC 02, M7) en lugar del load panel. -->
+    <dxo-load-panel [enabled]="false"></dxo-load-panel>
     <dxo-scrolling mode="virtual"></dxo-scrolling>
     <dxo-selection
       selectAllMode="allPages"
@@ -17,21 +20,23 @@
     <dxo-header-filter [visible]="true"></dxo-header-filter>
     <dxo-column-chooser [enabled]="true"></dxo-column-chooser>
     <dxi-item location="before">
-      <span class="toolbar-header">Usuarios</span>
+      <span class="toolbar-header" i18n>Usuarios</span>
     </dxi-item>
 
     <dxi-item location="after" locateInMenu="auto">
       <dx-button
         icon="plus"
-        text="Add User"
+        text="Agregar usuario"
+        i18n-text
         type="default"
         stylingMode="contained"
-        (onClick)="addUser()"
+        (onClick)="addUser($event)"
       ></dx-button>
     </dxi-item>
     <dxo-search-panel
       [visible]="true"
-      placeholder="User Search"
+      placeholder="Buscar usuario"
+      i18n-placeholder
     ></dxo-search-panel>
     <dxo-export
       [enabled]="true"
@@ -42,7 +47,7 @@
 
     <dxo-toolbar>
       <dxi-item location="before">
-        <div class="grid-header">Usuarios</div>
+        <div class="grid-header" i18n>Usuarios</div>
       </dxi-item>
       <dxi-item location="before" locateInMenu="auto">
         <!-- <dx-drop-down-button
@@ -56,11 +61,12 @@
       </dxi-item>
       <dxi-item location="after" locateInMenu="auto">
         <dx-button
-          text="Add User"
+          text="Agregar usuario"
+          i18n-text
           icon="plus"
           type="default"
           stylingMode="contained"
-          (onClick)="addUser()"
+          (onClick)="addUser($event)"
         ></dx-button>
       </dxi-item>
       <dxi-item
@@ -69,7 +75,7 @@
         showText="inMenu"
         widget="dxButton"
         [options]="{
-          text: 'Refresh',
+          text: refreshText,
           icon: 'refresh',
           onClick: refreshData,
           stylingMode: 'text'
@@ -86,6 +92,29 @@
       <dxi-item name="searchPanel" locateInMenu="auto"></dxi-item>
     </dxo-toolbar>
   </dx-data-grid>
+
+  <!-- "Agregar usuario" todavía no existe: el botón se transforma en este aviso (SPEC 02, M4 c). -->
+  <dx-popup
+    [(visible)]="isComingSoonOpened"
+    [width]="360"
+    height="auto"
+    [showTitle]="true"
+    title="Agregar usuario"
+    i18n-title
+    [hideOnOutsideClick]="true"
+    [wrapperAttr]="{ class: 'cc-coming-soon-popup' }"
+  >
+    <div *dxTemplate="let data of 'content'" class="coming-soon">
+      <p i18n>El alta de usuarios estará disponible próximamente.</p>
+      <dx-button
+        text="Entendido"
+        i18n-text
+        type="default"
+        stylingMode="contained"
+        (onClick)="isComingSoonOpened = false"
+      ></dx-button>
+    </div>
+  </dx-popup>
 
   <user-panel-edit
         [userId]="user?.id" [(isOpened)]="isPanelOpened" (isOpenedChange)="onOpenedChange($event)"

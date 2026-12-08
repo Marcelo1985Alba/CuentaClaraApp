@@ -1,7 +1,10 @@
 import { Component, NgModule, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
 import { DxScrollViewModule } from 'devextreme-angular/ui/scroll-view';
-import { CardAuthModule } from '../../components/library/card-auth/card-auth.component'
+import { CardAuthModule } from '../../components/library/card-auth/card-auth.component';
+import { LanguageSwitcherModule } from '../../components/utils/language-switcher/language-switcher.component';
+import { ConsentService } from '../../core/consent/consent.service';
 
 @Component({
   selector: 'app-single-card',
@@ -15,11 +18,15 @@ export class SingleCardComponent {
   @Input()
   description!: string;
 
-  constructor() { }
+  constructor(private consent: ConsentService) { }
+
+  openCookiePreferences(): void {
+    this.consent.openPreferences();
+  }
 }
 
 @NgModule({
-  imports: [CommonModule, DxScrollViewModule, CardAuthModule],
+  imports: [CommonModule, RouterModule, DxScrollViewModule, CardAuthModule, LanguageSwitcherModule],
   exports: [SingleCardComponent],
   declarations: [SingleCardComponent],
 })

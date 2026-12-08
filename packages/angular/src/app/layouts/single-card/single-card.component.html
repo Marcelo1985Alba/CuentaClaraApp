@@ -1,9 +1,22 @@
-<dx-scroll-view
-  height="100%"
-  width="100%"
-  class="view-wrapper-scroll single-card"
->
-  <app-card-auth [title]="title" [description]="description">
-    <ng-content></ng-content>
-  </app-card-auth>
-</dx-scroll-view>
+<div class="auth-shell">
+  <div class="auth-bg" aria-hidden="true"></div>
+  <dx-scroll-view height="100%" width="100%" class="view-wrapper-scroll single-card">
+    <div class="auth-layout">
+      <div class="auth-topbar">
+        <language-switcher [onDark]="true"></language-switcher>
+      </div>
+      <div class="auth-brand cc-stagger">
+        <span class="cc-wordmark cc-wordmark-lg">Cuenta<span>Clara</span></span>
+        <span class="auth-tagline" i18n>Conciliación bancaria para empresas</span>
+      </div>
+      <app-card-auth [title]="title" [description]="description">
+        <ng-content></ng-content>
+      </app-card-auth>
+      <nav class="auth-links">
+        <a routerLink="/cookies" i18n>Política de cookies</a>
+        <span aria-hidden="true">·</span>
+        <button type="button" (click)="openCookiePreferences()" i18n>Preferencias de cookies</button>
+      </nav>
+    </div>
+  </dx-scroll-view>
+</div>

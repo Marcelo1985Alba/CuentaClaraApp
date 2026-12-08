@@ -3,7 +3,7 @@ import {
   NgModule,
   Output,
   Input,
-  EventEmitter, HostBinding,
+  EventEmitter, HostBinding, ElementRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -11,6 +11,7 @@ import {
 } from 'devextreme-angular';
 import { DxButtonTypes } from 'devextreme-angular/ui/button';
 import {DataService, ScreenService} from 'src/app/services';
+import { MorphService } from 'src/app/core/motion/morph.service';
 
 @Component({
   selector: 'right-side-panel',
@@ -35,16 +36,25 @@ export class RightSidePanelComponent {
 
   isLarge = this.screen.sizes['screen-large'];
 
-  constructor(protected screen: ScreenService) {
+  constructor(protected screen: ScreenService, private morph: MorphService, private host: ElementRef<HTMLElement>) {
     screen.screenChanged.subscribe(({isLarge, isXLarge}) => {
       this.isLarge = isLarge || isXLarge;
     });
   }
 
 
-  toggleOpen = () => {
-    this.isOpened = !this.isOpened;
-    this.openedChange.emit(this.isOpened);
+  // Morph (SPEC 02, M4 a): al abrir, el botón se estira hasta convertirse en el panel de la agenda.
+  toggleOpen = (e?: DxButtonTypes.ClickEvent) => {
+    const toggle = () => {
+      this.isOpened = !this.isOpened;
+      this.openedChange.emit(this.isOpened);
+    };
+
+    if (this.isOpened) {
+      toggle();
+      return;
+    }
+    this.morph.run(e?.element, toggle, () => this.host.nativeElement.querySelector('.right-side-panel'));
   };
 }
 

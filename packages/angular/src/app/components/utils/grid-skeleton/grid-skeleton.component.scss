@@ -1,0 +1,49 @@
+:host {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: block;
+  padding: 56px 16px 16px;
+  background: var(--dx-component-color-bg);
+  pointer-events: none;
+}
+
+.grid-skeleton-row {
+  display: grid;
+  grid-template-columns: 32px repeat(auto-fit, minmax(80px, 1fr));
+  gap: 24px;
+  align-items: center;
+  height: 44px;
+  border-bottom: 1px solid var(--dx-color-border);
+  opacity: 0;
+  animation: cc-fade-up var(--dur-base) var(--ease-out) forwards;
+  animation-delay: calc(var(--row, 0) * var(--stagger-step));
+}
+
+.grid-skeleton-row-head {
+  height: 40px;
+}
+
+.grid-skeleton-cell {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--dx-color-text) 7%, transparent) 25%,
+    color-mix(in srgb, var(--dx-color-text) 14%, transparent) 50%,
+    color-mix(in srgb, var(--dx-color-text) 7%, transparent) 75%
+  );
+  background-size: 200% 100%;
+  animation: cc-shimmer 1.4s var(--ease-in-out) infinite;
+}
+
+.grid-skeleton-cell:first-child {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+}
+
+.grid-skeleton-row-head .grid-skeleton-cell {
+  height: 10px;
+  width: 60%;
+}

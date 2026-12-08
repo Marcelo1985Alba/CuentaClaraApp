@@ -1,0 +1,29 @@
+// Tema DevExtreme Fluent con la paleta de marca CuentaClara (modo light).
+
+// Reemplaza a devextreme/scss/bundles/dx.fluent.blue.light.compact.scss (misma lista de módulos).
+@use "palette" as palette;
+@use "devextreme/scss/widgets/fluent/colors" with (
+  $color: "blue",
+  $mode: "light",
+  $base-font-family: palette.$cc-font-sans,
+  $base-accent: palette.cc("light", "accent"),
+  $base-accent-hover: palette.cc("light", "accent-hover"),
+  $base-success: palette.$cc-success,
+  $base-danger: palette.$cc-danger,
+  $base-warning: palette.$cc-accent,
+  $base-typography-bg: palette.cc("light", "bg"),
+  $base-bg: palette.cc("light", "surface"),
+  $base-text-color: palette.cc("light", "text"),
+  $base-border-color: palette.cc("light", "border")
+);
+@use "devextreme/scss/widgets/fluent/sizes" with ($size: "compact");
+@use "devextreme/scss/widgets/fluent/typography";
+@use "devextreme/scss/widgets/fluent/icons";
+@use "devextreme/scss/widgets/fluent/widget";
+@use "devextreme/scss/widgets/fluent/card";
+@use "devextreme/scss/widgets/fluent/fieldset";
+@use "devextreme/scss/widgets/fluent/common";
+@use "devextreme/scss/widgets/base/resizable";
+@use "devextreme/scss/widgets/base/draggable";
+@use "devextreme/scss/widgets/base/ui";
+@use "devextreme/scss/widgets/fluent";

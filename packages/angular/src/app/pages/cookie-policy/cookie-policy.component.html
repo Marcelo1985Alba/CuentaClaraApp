@@ -1,0 +1,140 @@
+<div class="policy-page">
+  <header class="policy-header">
+    <a routerLink="/" class="cc-wordmark" aria-label="CuentaClara">Cuenta<span>Clara</span></a>
+    <div class="policy-header-tools">
+      <language-switcher [onDark]="true"></language-switcher>
+      <theme-switcher></theme-switcher>
+    </div>
+  </header>
+
+  <main class="policy-content cc-stagger">
+    <a routerLink="/" class="policy-back" i18n>← Volver a CuentaClara</a>
+
+    <h1 i18n>Política de cookies</h1>
+    <p class="policy-updated" i18n>Última actualización: {{ lastUpdated | date: 'longDate' }}</p>
+
+    <p class="policy-legal-note" role="note" i18n>
+      Texto base pendiente de revisión con un asesor legal. Antes de publicar hay que completar los datos marcados entre corchetes.
+    </p>
+
+    <section>
+      <h2 i18n>Qué son las cookies</h2>
+      <p i18n>
+        Las cookies son pequeños archivos que un sitio guarda en tu navegador. Algunas son necesarias para que el sitio funcione
+        y otras, como las de analítica, solo se usan si las aceptás.
+      </p>
+    </section>
+
+    <section>
+      <h2 i18n>Cookies que usamos</h2>
+      <div class="policy-table-wrapper">
+        <table class="policy-table">
+          <thead>
+            <tr>
+              <th i18n>Nombre</th>
+              <th i18n>Proveedor</th>
+              <th i18n>Tipo</th>
+              <th i18n>Para qué se usa</th>
+              <th i18n>Duración</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>AuthToken</code></td>
+              <td>CuentaClara</td>
+              <td i18n>Necesaria</td>
+              <td i18n>Mantiene tu sesión iniciada. Es HttpOnly y segura: el navegador no la expone a scripts.</td>
+              <td i18n>Hasta que cerrás sesión o vence la sesión</td>
+            </tr>
+            <tr>
+              <td><code>_ga</code></td>
+              <td>Google Analytics</td>
+              <td i18n>Analítica (solo si aceptás)</td>
+              <td i18n>Distingue visitas de forma anónima para medir el uso de la app.</td>
+              <td i18n>2 años</td>
+            </tr>
+            <tr>
+              <td><code>_ga_&lt;ID&gt;</code></td>
+              <td>Google Analytics</td>
+              <td i18n>Analítica (solo si aceptás)</td>
+              <td i18n>Mantiene el estado de la sesión de analítica.</td>
+              <td i18n>2 años</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p i18n>
+        Google Analytics se carga solo después de que aceptás. No enviamos tu nombre, tu correo ni los datos que cargás en los
+        formularios, no usamos las señales de Google ni la personalización de anuncios, y las direcciones de las páginas se
+        envían sin identificadores.
+      </p>
+    </section>
+
+    <section>
+      <h2 i18n>Almacenamiento local del navegador</h2>
+      <p i18n>Además de cookies, la app guarda estos datos en el almacenamiento local (localStorage) de tu navegador:</p>
+      <div class="policy-table-wrapper">
+        <table class="policy-table">
+          <thead>
+            <tr>
+              <th i18n>Clave</th>
+              <th i18n>Tipo</th>
+              <th i18n>Para qué se usa</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>currentUser</code></td>
+              <td i18n>Necesaria</td>
+              <td i18n>Datos básicos del usuario con sesión iniciada. Se borra al cerrar sesión.</td>
+            </tr>
+            <tr>
+              <td><code>cc-consent</code></td>
+              <td i18n>Necesaria</td>
+              <td i18n>Tu elección sobre las cookies de analítica. Se vuelve a preguntar a los {{ consentMonths }} meses.</td>
+            </tr>
+            <tr>
+              <td><code>cc-lang</code></td>
+              <td i18n>Preferencia</td>
+              <td i18n>El idioma que elegiste.</td>
+            </tr>
+            <tr>
+              <td><code>app-theme</code></td>
+              <td i18n>Preferencia</td>
+              <td i18n>El tema claro u oscuro que elegiste.</td>
+            </tr>
+            <tr>
+              <td><code>rolesList</code></td>
+              <td i18n>Preferencia</td>
+              <td i18n>Cómo dejaste la grilla de roles: orden, filtros y columnas.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 i18n>Cómo cambiar tu elección</h2>
+      <p i18n>
+        Podés aceptar o rechazar la analítica cuando quieras desde "Preferencias de cookies", al pie de la app o en esta página.
+        Si la rechazás después de haberla aceptado, borramos las cookies de Google Analytics.
+      </p>
+      <dx-button
+        class="policy-preferences"
+        text="Preferencias de cookies"
+        i18n-text
+        type="default"
+        stylingMode="outlined"
+        (onClick)="openPreferences()"
+      ></dx-button>
+    </section>
+
+    <section>
+      <h2 i18n="Título de sección de la política de cookies (responsable del tratamiento de datos)|">Responsable</h2>
+      <p i18n>
+        Responsable del tratamiento: <mark>{{ companyName }}</mark>, CUIT <mark>{{ taxId }}</mark>. Para consultas sobre esta
+        política escribinos a <mark>{{ contactEmail }}</mark>.
+      </p>
+    </section>
+  </main>
+</div>

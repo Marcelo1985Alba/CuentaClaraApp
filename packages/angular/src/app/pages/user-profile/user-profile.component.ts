@@ -70,10 +70,11 @@ export class UserProfileComponent {
 
   getBasicInfoItems(){
     return [
-      { dataField: 'firstName', colSpan: 2 },
-      { dataField: 'lastName', colSpan: 2 },
+      { dataField: 'firstName', label: $localize`Nombre`, colSpan: 2 },
+      { dataField: 'lastName', label: $localize`Apellido`, colSpan: 2 },
       {
         dataField: 'department',
+        label: $localize`Departamento`,
         editorType: 'dxSelectBox',
         colSpan: 1,
         editorOptions: {
@@ -82,6 +83,7 @@ export class UserProfileComponent {
       },
       {
         dataField: 'position',
+        label: $localize`Cargo`,
         editorType: 'dxSelectBox',
         colSpan: 1,
         editorOptions: {
@@ -90,6 +92,7 @@ export class UserProfileComponent {
       },
       {
         dataField: 'hiredDate',
+        label: $localize`Fecha de contratación`,
         editorType: 'dxDateBox',
         colSpan: 1,
         editorOptions: {
@@ -98,6 +101,7 @@ export class UserProfileComponent {
       },
       {
         dataField: 'birthDate',
+        label: $localize`Fecha de nacimiento`,
         colSpan: 1,
         editorType: 'dxDateBox',
         editorOptions: {
@@ -111,27 +115,31 @@ export class UserProfileComponent {
     return [
       {
         dataField: 'phone',
+        label: $localize`Teléfono`,
         editorOptions: {
           mask: '+1(000)000-0000',
         }
       },
       {
         dataField: 'email',
+        label: $localize`Correo electrónico`,
         validators: [
           {type: 'email'}
         ]
       },
       {
         dataField: 'domainUsername',
+        label: $localize`Usuario de dominio`,
         colSpan: 2,
       },
       {
         dataField: 'status',
+        label: $localize`Estado`,
         colSpan: 2,
       },
       {
         dataField: 'supervisor',
-        label: 'Supervisor',
+        label: $localize`Supervisor`,
         colSpan: 2,
         itemsList: this.supervisorsList,
         editorType: 'dxSelectBox',
@@ -141,22 +149,24 @@ export class UserProfileComponent {
 
   getAddressItems() {
     return [
-      { dataField: 'country' },
-      { dataField: 'city' },
+      { dataField: 'country', label: $localize`País` },
+      { dataField: 'city', label: $localize`Ciudad` },
       {
         dataField: 'state',
         colSpan: 2,
-        label: 'State/province/area',
+        label: $localize`Provincia/estado/región`,
         editorOptions: {
-          label: 'State/province/area',
+          label: $localize`Provincia/estado/región`,
         }
       },
       {
         dataField: 'address',
+        label: $localize`Dirección`,
         colSpan: 2,
       },
       {
         dataField: 'zipCode',
+        label: $localize`Código postal`,
         editorType: 'dxNumberBox',
         colSpan: 2,
       },
@@ -173,7 +183,7 @@ export class UserProfileComponent {
 
   copyToClipboard(text, evt) {
     window.navigator.clipboard?.writeText(text);
-    const tipText = 'Text copied';
+    const tipText = $localize`Texto copiado`;
     notify({
         message: tipText,
         minWidth: `${tipText.length + 2}ch`,
@@ -198,7 +208,7 @@ export class UserProfileComponent {
   }
 
   save() {
-    notify({message: 'Data saved', position: {at: 'bottom center', my: 'bottom center'}}, 'success');
+    notify({message: $localize`Datos guardados`, position: {at: 'bottom center', my: 'bottom center'}}, 'success');
     this.isDataChanged = false;
     this.setSavedData();
   }

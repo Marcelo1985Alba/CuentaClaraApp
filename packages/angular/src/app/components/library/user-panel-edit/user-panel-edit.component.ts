@@ -16,6 +16,7 @@ import { DxButtonTypes } from 'devextreme-angular/ui/button';
 import { UsersService } from 'src/app/pages/admin-users-list/users.service';
 import { FormPhotoModule } from '../../utils/form-photo/form-photo.component';
 import notify from 'devextreme/ui/notify';
+import { AnalyticsService } from 'src/app/core/analytics/analytics.service';
 
 @Component({
   selector: 'user-panel-edit',
@@ -76,7 +77,16 @@ export class UserPanelEditComponent implements OnInit, OnChanges, AfterViewCheck
 
     userPanelSubscriptions: Subscription[] = [];
 
-    constructor(private screen: ScreenService,  private router: Router, private userService: UsersService) {
+    actionsText = $localize`Acciones`;
+
+    actionItems = [$localize`Llamar`, $localize`Enviar fax`, $localize`Enviar correo electrónico`, $localize`Programar una reunión`];
+
+    constructor(
+      private screen: ScreenService,
+      private router: Router,
+      private userService: UsersService,
+      private analytics: AnalyticsService,
+    ) {
         this.userPanelSubscriptions.push(
           this.screen.changed.subscribe(this.calculatePin),
           this
@@ -124,7 +134,11 @@ export class UserPanelEditComponent implements OnInit, OnChanges, AfterViewCheck
       };
 
       onSaveClick = ({ validationGroup } : DxButtonTypes.ClickEvent) => {
-        if (!validationGroup.validate().isValid) return;
+        const validation = validationGroup.validate();
+        if (!validation.isValid) {
+          this.analytics.trackValidation('user', validation.brokenRules);
+          return;
+        }
 
         this.contactData = { ...this.formData };
 
@@ -135,12 +149,14 @@ export class UserPanelEditComponent implements OnInit, OnChanges, AfterViewCheck
             /* this.formData = response.data;
             this.contactData = { ...this.formData }; */
             this.isEditing = !this.isEditing;
-            notify('User updated successfully', 'success', 2000);
+            this.analytics.track('user_save', { result: 'ok' });
+            notify($localize`Usuario actualizado correctamente`, 'success', 2000);
           },
           error: (error) => {
             this.isEditing = !this.isEditing;
+            this.analytics.track('user_save', { result: 'error' });
             console.error(error);
-            notify('Error updating user', 'error', 2000);
+            notify($localize`Error al actualizar el usuario`, 'error', 2000);
           }
         });
       };

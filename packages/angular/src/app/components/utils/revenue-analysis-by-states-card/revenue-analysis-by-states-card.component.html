@@ -1,5 +1,6 @@
 <card-analytics
-  titleText="Revenue Analysis by States"
+  titleText="Análisis de ingresos por provincia"
+  i18n-titleText
   contentClass="sales-by-state-and-city grid"
 >
   <dx-data-grid
@@ -7,14 +8,15 @@
     [height]="290"
     [loadPanel]="{ enabled: false }"
   >
-    <dxi-column caption="State" dataField="stateName" [hidingPriority]="2">
+    <dxi-column caption="Provincia" i18n-caption dataField="stateName" [hidingPriority]="2">
     </dxi-column>
 
-    <dxi-column caption="City" dataField="city"> </dxi-column>
+    <dxi-column caption="Ciudad" i18n-caption dataField="city"> </dxi-column>
 
     <dxi-column
       alignment="left"
-      caption="Amount"
+      caption="Importe"
+      i18n-caption
       dataField="total"
       dataType="number"
       format="currency"
@@ -24,7 +26,8 @@
 
     <dxi-column
       alignment="left"
-      caption="Percentage"
+      caption="Porcentaje"
+      i18n-caption
       dataField="percentage"
       cellTemplate="salesBullet"
       [width]="200"
@@ -33,6 +36,7 @@
 
     <div *dxTemplate="let cellInfo of 'salesBullet'">
       <dx-bullet
+        color="#0ea5e9"
         [showTarget]="false"
         [showZeroLevel]="false"
         [value]="cellInfo.data.percentage * 100"

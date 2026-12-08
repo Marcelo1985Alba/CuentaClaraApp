@@ -32,6 +32,22 @@
       "root": "",
       "sourceRoot": "src",
       "prefix": "app",
+      "i18n": {
+        "sourceLocale": {
+          "code": "es",
+          "baseHref": ""
+        },
+        "locales": {
+          "en": {
+            "translation": "src/locale/messages.en.json",
+            "baseHref": ""
+          },
+          "pt": {
+            "translation": "src/locale/messages.pt.json",
+            "baseHref": ""
+          }
+        }
+      },
       "architect": {
         "build": {
           "builder": "@angular-devkit/build-angular:browser",
@@ -57,17 +73,18 @@
             "inlineStyleLanguage": "scss",
             "assets": [
               "src/favicon.ico",
+              "src/favicon.svg",
               "src/assets"
             ],
             "styles": [
               "src/styles.scss",
               "devexpress-gantt/dist/dx-gantt.css",
               {
-                "input": "devextreme/scss/bundles/dx.fluent.blue.light.compact.scss",
+                "input": "src/app/theme/styles/dx-theme-light.scss",
                 "bundleName": "theme-light"
               },
               {
-                "input": "devextreme/scss/bundles/dx.fluent.blue.dark.compact.scss",
+                "input": "src/app/theme/styles/dx-theme-dark.scss",
                 "bundleName": "theme-dark"
               },
               {
@@ -79,7 +96,9 @@
                 "bundleName": "theme-dark"
               }
             ],
-            "scripts": []
+            "scripts": [],
+            "localize": true,
+            "i18nMissingTranslation": "error"
           },
           "configurations": {
             "production": {
@@ -117,7 +136,37 @@
               "vendorChunk": true,
               "extractLicenses": false,
               "sourceMap": true,
-              "namedChunks": true
+              "namedChunks": true,
+              "localize": [
+                "es"
+              ]
+            },
+            "en": {
+              "localize": [
+                "en"
+              ]
+            },
+            "pt": {
+              "localize": [
+                "pt"
+              ]
+            },
+            "e2e": {
+              "buildOptimizer": false,
+              "optimization": false,
+              "vendorChunk": true,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "namedChunks": true,
+              "localize": [
+                "es"
+              ],
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.e2e.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -130,6 +179,15 @@
             },
             "development": {
               "browserTarget": "angular:build:development"
+            },
+            "en": {
+              "browserTarget": "angular:build:development,en"
+            },
+            "pt": {
+              "browserTarget": "angular:build:development,pt"
+            },
+            "e2e": {
+              "browserTarget": "angular:build:e2e"
             }
           },
           "defaultConfiguration": "development"
@@ -150,6 +208,7 @@
             "inlineStyleLanguage": "scss",
             "assets": [
               "src/favicon.ico",
+              "src/favicon.svg",
               "src/assets"
             ],
             "styles": [

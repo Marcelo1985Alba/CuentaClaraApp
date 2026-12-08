@@ -2,7 +2,8 @@
   <div class="notes">
     <div class="input-content">
       <dx-text-area
-        label="New Note"
+        label="Nueva nota"
+        i18n-label
         stylingMode="filled"
         [(value)]="nodeText"
       >
@@ -15,7 +16,7 @@
           location="after"
           widget="dxButton"
           [options]="{
-            text: 'Add',
+            text: addText,
             stylingMode: 'contained',
             type: 'default',
             onClick: add
@@ -26,10 +27,10 @@
     </div>
     <div class="messages-content">
       <dx-scroll-view>
-        <div class="message-list">
-          <div class="note dx-card" *ngFor="let note of items">
+        <div class="message-list" [@listStagger]="shown ? items?.length : 0">
+          <div class="note dx-card" *ngFor="let note of shown ? items : []">
             <div class="note-title">
-              <div>{{ note.date | date: 'MM/dd/y' }} - {{ note.manager }}</div>
+              <div>{{ note.date | date: 'shortDate' }} - {{ note.manager }}</div>
               <div>
                 <dx-button icon="overflow" stylingMode="text"></dx-button>
               </div>

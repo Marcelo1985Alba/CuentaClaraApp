@@ -23,6 +23,8 @@ export class CreateAccountFormComponent implements OnInit {
 
   formData: any = {};
 
+  emailPlaceholder = $localize`Correo electrónico`;
+
   constructor(private authService: AuthService, private router: Router) { }
 
   async onSubmit(e: Event) {

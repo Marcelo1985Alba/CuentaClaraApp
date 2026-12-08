@@ -33,7 +33,7 @@ export class ChangeProfilePasswordFormComponent {
   confirmPasswordValidators: ValidationRule[] = [
     {
       type: 'compare',
-      message: 'Passwords do not match',
+      message: $localize`Las contraseñas no coinciden`,
       comparisonTarget: () => this.formData.password,
     },
   ];
@@ -45,7 +45,7 @@ export class ChangeProfilePasswordFormComponent {
   }
 
   saveNewPassword(): void {
-    notify({ message: 'Password Changed', position: {at: 'bottom center', my: 'bottom center'}}, 'success');
+    notify({ message: $localize`Contraseña cambiada`, position: {at: 'bottom center', my: 'bottom center'}}, 'success');
   }
 
   checkConfirm(): void {

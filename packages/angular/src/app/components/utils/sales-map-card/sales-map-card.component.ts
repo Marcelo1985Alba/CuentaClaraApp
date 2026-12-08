@@ -20,7 +20,7 @@ export class SalesMapCardComponent {
   usaMap: any = mapsData.usa;
 
   customizeLegendText(arg: { index: number }) {
-    return ['< 80000$', '80000$ to 100000$', '100000$ to 400000$', '> 400000$'][arg.index];
+    return ['< 80000$', $localize`80000$ a 100000$`, $localize`100000$ a 400000$`, '> 400000$'][arg.index];
   }
 
   customizeItems(items: Array<DxVectorMapTypes.LegendItem>) {

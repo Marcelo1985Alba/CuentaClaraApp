@@ -1,12 +1,12 @@
 export const taskPanelItems: Array<{ text: string }> = [
   {
-    text: 'List',
+    text: $localize`Lista`,
   },
   {
-    text: 'Kanban Board',
+    text: $localize`Tablero Kanban`,
   },
   {
-    text: 'Gantt',
+    text: $localize`Gantt`,
   },
 ];
 
@@ -16,23 +16,23 @@ export type Dates = { startDate: string, endDate: string};
 
 export const analyticsPanelItems: Array<PanelItem> = [
   {
-    text: 'Week',
+    text: $localize`Semana`,
     value: '2020-01-24/2020-01-31',
     key: 1,
   }, {
-    text: '2 Weeks',
+    text: $localize`2 semanas`,
     value: '2020-01-14/2020-01-31',
     key: 2,
   }, {
-    text: 'Month',
+    text: $localize`Mes`,
     value: '2020-01-01/2020-02-01',
     key: 3,
   }, {
-    text: 'Year',
+    text: $localize`Año`,
     value: '2020-01-01/2021-01-01',
     key: 4,
   }, {
-    text: 'All',
+    text: $localize`Todo`,
     value: '2018-01-01/2022-01-01',
     key: 5,
   }];

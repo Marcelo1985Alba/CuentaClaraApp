@@ -5,7 +5,7 @@ export class AppInfoService {
   constructor() {}
 
   public get title() {
-    return 'Cuenta Clara!';
+    return 'CuentaClara';
   }
 
   public get currentYear() {

@@ -25,14 +25,16 @@
   <div class="buttons">
     <dx-button
       class="button-danger"
-      text="Delete"
+      text="Eliminar"
+      i18n-text
       type="danger"
       stylingMode="text"
       (onClick)="clickDeleteAppointment.emit(selectedAppointmentData)"
     ></dx-button>
     <dx-button
       class="button-success"
-      text="Edit"
+      text="Editar"
+      i18n-text
       type="success"
       stylingMode="text"
       (onClick)="clickEditAppointment.emit()"

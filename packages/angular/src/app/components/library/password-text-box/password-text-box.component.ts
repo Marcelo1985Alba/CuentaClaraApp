@@ -40,6 +40,8 @@ export class PasswordTextBoxComponent {
 
   isPasswordMode = true;
 
+  defaultValidators: ValidationRule[] = [{ type: 'required', message: $localize`La contraseña es obligatoria` }];
+
   constructor() {
   }
 

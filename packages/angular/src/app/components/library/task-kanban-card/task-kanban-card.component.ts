@@ -24,7 +24,7 @@ export class TaskKanbanCardComponent {
 
   notify = (e) => {
     e.event.stopPropagation();
-    notify(`Edit '${this.task.text}' card event`);
+    notify($localize`Evento de edición de la tarjeta '${this.task.text}:tarea:'`);
   };
 
   navigateToDetails = () => {

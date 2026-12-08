@@ -15,7 +15,7 @@ export class OpportunityTileComponent {
   @Input() data: Opportunity;
 
   opportunityClick() {
-    notify('Click opportunity event');
+    notify($localize`Evento de clic en la oportunidad`);
   }
 }
 

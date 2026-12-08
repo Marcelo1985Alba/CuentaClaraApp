@@ -6,6 +6,8 @@ export const environment = {
   production: false,
   // URL base de la API de CuentaClara (sin barra final)
   apiUrl: 'https://localhost:7062',
+  // Measurement ID de Google Analytics 4 ('G-XXXXXXXXXX'). Vacío = analítica desactivada aunque se acepten las cookies.
+  gaMeasurementId: '',
 };
 
 /*

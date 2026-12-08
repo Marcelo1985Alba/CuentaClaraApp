@@ -18,7 +18,9 @@
     <dxi-item>
       <div *dxTemplate>
         <form-textbox
-          label="Name"
+          label="Nombre"
+          i18n-label
+          field="name"
           [(value)]="newRole.name"
           [isEditing]="true"
         >
@@ -28,7 +30,9 @@
     <dxi-item>
       <div *dxTemplate>
         <form-textbox
-          label="Description"
+          label="Descripción"
+          i18n-label
+          field="description"
           [(value)]="newRole.description"
           [isEditing]="true"
         >

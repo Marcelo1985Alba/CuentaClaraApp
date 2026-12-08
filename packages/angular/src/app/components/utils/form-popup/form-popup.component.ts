@@ -11,6 +11,7 @@ import {
   DxPopupModule,
   DxValidationGroupModule,
   DxValidationGroupComponent,
+  DxPopupComponent,
 } from 'devextreme-angular';
 import { ScreenService } from 'src/app/services';
 import { ApplyPipeModule } from 'src/app/pipes/apply.pipe';
@@ -23,6 +24,9 @@ import { ApplyPipeModule } from 'src/app/pipes/apply.pipe';
 
 export class FormPopupComponent {
   @ViewChild('validationGroup', { static: true }) validationGroup: DxValidationGroupComponent;
+
+  // Expuesto para el Morph (MorphService.toPopup).
+  @ViewChild(DxPopupComponent, { static: true }) popup: DxPopupComponent;
 
   @Input() titleText = '';
 
@@ -38,12 +42,19 @@ export class FormPopupComponent {
 
   @Output() save = new EventEmitter();
 
+  // Reglas que fallaron al guardar (para la analítica de validación).
+  @Output() validationFailed = new EventEmitter<readonly unknown[]>();
+
   @Output() visibleChange = new EventEmitter<boolean>();
 
   constructor(protected screen: ScreenService) { }
 
   isValid() {
-    return this.validationGroup.instance.validate().isValid;
+    const result = this.validationGroup.instance.validate();
+    if (!result.isValid) {
+      this.validationFailed.emit(result.brokenRules ?? []);
+    }
+    return result.isValid;
   }
 
   onSaveClick() {

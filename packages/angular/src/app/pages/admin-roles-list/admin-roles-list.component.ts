@@ -1,5 +1,7 @@
 
 import { Component, NgModule, OnInit, ViewChild } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { GridSkeletonModule } from 'src/app/components/utils/grid-skeleton/grid-skeleton.component';
 import { error } from 'console';
 import notify from 'devextreme/ui/notify';
 import { DxToolbarModule } from 'devextreme-angular/ui/toolbar';
@@ -14,7 +16,10 @@ import { exportDataGrid as exportDataGridToXLSX } from 'devextreme/excel_exporte
 import { IRoleDTO } from 'src/app/core/models/role/role-dto';
 import { RolesService } from './roles.service';
 import DataSource from 'devextreme/data/data_source';
-import { FormPopupModule } from 'src/app/components';
+import { FormPopupComponent, FormPopupModule } from 'src/app/components';
+import { DxButtonTypes } from 'devextreme-angular/ui/button';
+import { MorphService } from 'src/app/core/motion/morph.service';
+import { AnalyticsService } from 'src/app/core/analytics/analytics.service';
 import { IApiResponseData } from 'src/app/core/models/response/response';
 import { Router } from '@angular/router';
 import { RoleNewFormComponent, RoleNewFormModule } from 'src/app/components/library/role-new-form/role-new-form.component';
@@ -27,6 +32,7 @@ import { RoleNewFormComponent, RoleNewFormModule } from 'src/app/components/libr
 export class AdminRolesListComponent implements OnInit {
   @ViewChild(DxDataGridComponent, { static: true }) dataGrid: DxDataGridComponent;
   @ViewChild(RoleNewFormComponent, { static: false }) roleNewForm: RoleNewFormComponent;
+  @ViewChild(FormPopupComponent, { static: true }) rolePopup: FormPopupComponent;
   rolesList: IRoleDTO[] = [];
   roles = new DataSource<IRoleDTO[], string>({
         key: 'id',
@@ -42,11 +48,22 @@ export class AdminRolesListComponent implements OnInit {
               }
             })
         }),
+        onLoadingChanged: (isLoading: boolean) => {
+          this.loading = isLoading;
+        },
       });
   userId: string;
   isPanelOpened = false;
   isAddRolePopupOpened = false;
-  constructor(private roleService: RolesService, private router: Router) { }
+  // Skeleton (SPEC 02, M7): visible mientras el DataSource carga.
+  loading = true;
+  refreshText = $localize`Actualizar`;
+  constructor(
+    private roleService: RolesService,
+    private router: Router,
+    private morph: MorphService,
+    private analytics: AnalyticsService,
+  ) { }
 
   ngOnInit(): void {
     this.getRoles();
@@ -68,6 +85,9 @@ export class AdminRolesListComponent implements OnInit {
             }
           })
       }),
+      onLoadingChanged: (isLoading: boolean) => {
+        this.loading = isLoading;
+      },
     });
   }
 
@@ -108,8 +128,11 @@ export class AdminRolesListComponent implements OnInit {
       }
   }
 
-  addRole() {
-    this.isAddRolePopupOpened = true;
+  // Morph (SPEC 02, M4 b): el botón se transforma en el popup "Nuevo rol".
+  addRole(e?: DxButtonTypes.ClickEvent) {
+    this.morph.toPopup(e?.element, this.rolePopup?.popup?.instance, () => {
+      this.isAddRolePopupOpened = true;
+    }, 'cc-role-popup');
   }
 
   onClickSaveNewRole = () => {
@@ -117,9 +140,10 @@ export class AdminRolesListComponent implements OnInit {
     const newRole: IRoleDTO = { id: '', name, description };
     this.roleService.createRole(newRole).subscribe({
       next: (respose) => {
+        this.analytics.track('role_create', { result: 'ok' });
         this.isAddRolePopupOpened = false;
         notify({
-          message: `New role "${name} ${description}" saved`,
+          message: $localize`Nuevo rol "${name}:nombre: ${description}:descripcion:" guardado`,
           position: { at: 'bottom center', my: 'bottom center' }
         },
         'success');
@@ -128,15 +152,22 @@ export class AdminRolesListComponent implements OnInit {
         }
       ,
       error: ({message}) => {
+        this.analytics.track('role_create', { result: 'error' });
         notify({message}, 'error', 4000);
       }
     });
 
   };
+
+  onNewRoleInvalid(brokenRules: readonly unknown[]) {
+    this.analytics.trackValidation('role', brokenRules);
+  }
 }
 
 @NgModule({
   imports: [
+    CommonModule,
+    GridSkeletonModule,
     DxToolbarModule,
     DxDataGridModule,
     DxTabsModule,

@@ -6,10 +6,10 @@
       </dxi-item>
       <dxi-item location="before" [text]="taskName"></dxi-item>
       <dxi-item location="after" locateInMenu="auto">
-        <dx-drop-down-button text="Actions" stylingMode="text" [dropDownOptions]="{ width: 'auto' }">
-          <dxi-item text="Duplicate"></dxi-item>
-          <dxi-item text="Close"></dxi-item>
-          <dxi-item text="Delete"></dxi-item>
+        <dx-drop-down-button text="Acciones" i18n-text stylingMode="text" [dropDownOptions]="{ width: 'auto' }">
+          <dxi-item text="Duplicar" i18n-text></dxi-item>
+          <dxi-item text="Cerrar" i18n-text></dxi-item>
+          <dxi-item text="Eliminar" i18n-text></dxi-item>
         </dx-drop-down-button>
       </dxi-item>
       <dxi-item
@@ -18,7 +18,7 @@
         widget="dxButton"
         showText="inMenu"
         [options]="{
-          text: 'Attach',
+          text: attachText,
           icon: 'attach',
           stylingMode: 'text'
         }"
@@ -29,7 +29,7 @@
         widget="dxButton"
         showText="inMenu"
         [options]="{
-          text: 'Refresh',
+          text: refreshText,
           icon: 'refresh',
           onClick: refresh,
           stylingMode: 'text'
@@ -37,7 +37,7 @@
       ></dxi-item>
     </dx-toolbar>
 
-    <div class="panels">
+    <div class="panels cc-stagger">
       <div class="left">
         <dx-validation-group>
           <task-form [task]="task" [isLoading]="isLoading"></task-form>
@@ -52,20 +52,20 @@
             [showNavButtons]="true"
             [deferRendering]="false"
           >
-            <dxi-item title="Activities">
+            <dxi-item title="Actividades" i18n-title>
               <card-activities
                 [isLoading]="isLoading"
                 [activities]="task?.activities"
                 [showBy]="true"
               ></card-activities>
             </dxi-item>
-            <dxi-item title="Notes">
+            <dxi-item title="Notas" i18n-title>
               <card-notes
                 [items]="task?.notes"
                 [user]="task?.owner"
               ></card-notes>
             </dxi-item>
-            <dxi-item title="Messages">
+            <dxi-item title="Mensajes" i18n-title>
               <card-messages
                 [items]="task?.messages"
                 [user]="task?.owner"

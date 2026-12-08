@@ -1,0 +1,38 @@
+{
+  "es": {
+    "ogLocale": "es_AR",
+    "title": "CuentaClara — Conciliación bancaria para empresas",
+    "description": "CuentaClara es una plataforma web para la conciliación bancaria de empresas: cruza extractos bancarios con registros contables.",
+    "ogImageAlt": "CuentaClara — Conciliación bancaria para empresas",
+    "tagline": "Conciliación bancaria para empresas",
+    "subline": "Cruza extractos bancarios con registros contables.",
+    "languageName": "Español",
+    "ogBank": "Extracto bancario",
+    "ogLedger": "Registros contables",
+    "ogMatched": "Conciliado"
+  },
+  "en": {
+    "ogLocale": "en_US",
+    "title": "CuentaClara — Bank reconciliation for businesses",
+    "description": "CuentaClara is a web platform for business bank reconciliation: it matches bank statements against accounting records.",
+    "ogImageAlt": "CuentaClara — Bank reconciliation for businesses",
+    "tagline": "Bank reconciliation for businesses",
+    "subline": "Match bank statements against accounting records.",
+    "languageName": "English",
+    "ogBank": "Bank statement",
+    "ogLedger": "Accounting records",
+    "ogMatched": "Reconciled"
+  },
+  "pt": {
+    "ogLocale": "pt_BR",
+    "title": "CuentaClara — Conciliação bancária para empresas",
+    "description": "CuentaClara é uma plataforma web de conciliação bancária para empresas: cruza extratos bancários com registros contábeis.",
+    "ogImageAlt": "CuentaClara — Conciliação bancária para empresas",
+    "tagline": "Conciliação bancária para empresas",
+    "subline": "Cruze extratos bancários com registros contábeis.",
+    "languageName": "Português",
+    "ogBank": "Extrato bancário",
+    "ogLedger": "Registros contábeis",
+    "ogMatched": "Conciliado"
+  }
+}

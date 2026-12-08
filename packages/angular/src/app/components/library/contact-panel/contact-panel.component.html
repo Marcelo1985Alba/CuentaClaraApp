@@ -43,7 +43,8 @@
                   <dxi-item cssClass="accent">
                     <div *dxTemplate>
                       <form-textbox
-                        label="Company"
+                        label="Empresa"
+                        i18n-label
                         [(value)]="formData.company"
                         [isEditing]="isEditing"
                       ></form-textbox>
@@ -53,7 +54,8 @@
                   <dxi-item>
                     <div *dxTemplate>
                       <form-textbox
-                        label="Position"
+                        label="Cargo"
+                        i18n-label
                         [(value)]="formData.position"
                         [isEditing]="isEditing"
                       ></form-textbox>
@@ -63,7 +65,8 @@
                   <dxi-item cssClass="accent">
                     <div *dxTemplate>
                       <form-textbox
-                        label="Assigned to"
+                        label="Asignado a"
+                        i18n-label
                         [(value)]="formData.manager"
                         [isEditing]="isEditing"
                       ></form-textbox>
@@ -113,7 +116,8 @@
             <dx-toolbar>
               <dxi-item location="after" [visible]="!isEditing">
                 <dx-button
-                  text="Edit"
+                  text="Editar"
+                  i18n-text
                   icon="edit"
                   stylingMode="contained"
                   type="default"
@@ -123,7 +127,8 @@
               </dxi-item>
               <dxi-item location="after" [visible]="!isEditing">
                 <dx-button
-                  text="Details"
+                  text="Detalles"
+                  i18n-text
                   stylingMode="outlined"
                   type="normal"
                   (onClick)="navigateToDetails()"
@@ -136,7 +141,8 @@
                 [visible]="isEditing"
               >
                 <dx-button
-                  text="Save"
+                  text="Guardar"
+                  i18n-text
                   icon="save"
                   stylingMode="contained"
                   type="default"
@@ -150,7 +156,8 @@
                 [visible]="isEditing"
               >
                 <dx-button
-                  text="Cancel"
+                  text="Cancelar"
+                  i18n-text
                   stylingMode="outlined"
                   type="normal"
                   (onClick)="cancelHandler()"
@@ -160,11 +167,11 @@
                 location="before"
                 widget="dxDropDownButton"
                 [options]="{
-                  text: 'Actions',
+                  text: actionsText,
                   stylingMode: 'text',
                   dropDownOptions: { width: 'auto' },
                   width: 'auto',
-                  items: ['Call', 'Send Fax', 'Send Email', 'Make a Meeting']
+                  items: actionItems
                 }"
               ></dxi-item>
             </dx-toolbar>
@@ -177,8 +184,8 @@
               <span>{{ t.title }}</span>
             </div>
 
-            <dxi-item title="Opportunities">
-              <div *dxTemplate="let i of 'item'">
+            <dxi-item title="Oportunidades" i18n-title>
+              <div *dxTemplate="let i of 'item'" [@listStagger]="formData.opportunities?.length">
                 <div
                   class="opportunities"
                   *ngFor="let opportunity of formData.opportunities"
@@ -193,7 +200,7 @@
               </div>
             </dxi-item>
 
-            <dxi-item title="Activities">
+            <dxi-item title="Actividades" i18n-title>
               <card-activities [activities]="formData.activities"></card-activities>
             </dxi-item>
           </dx-accordion>

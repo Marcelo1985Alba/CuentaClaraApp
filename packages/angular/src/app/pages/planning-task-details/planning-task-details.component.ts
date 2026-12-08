@@ -30,9 +30,13 @@ export class PlanningTaskDetailsComponent implements OnInit {
 
   taskId = 1;
 
-  taskName = 'Loading...';
+  taskName = $localize`Cargando...`;
 
   isLoading = false;
+
+  attachText = $localize`Adjuntar`;
+
+  refreshText = $localize`Actualizar`;
 
   constructor(private service: DataService) {
   }

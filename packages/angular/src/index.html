@@ -1,24 +1,33 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="utf-8" />
-    <title>Cuenta Clara!</title>
+    <title data-cc-meta="title">CuentaClara — Conciliación bancaria para empresas</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/x-icon" href="favicon.ico" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter&family=Open+Sans:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
-    <!-- for preload theme fonts -->
-    <style>body::after { content: ''; font-family: 'Inter'; } </style>
-    <!-- Matomo Tag Manager -->
-    <script>
-        var _mtm = window._mtm = window._mtm || [];
-        _mtm.push({ 'mtm.startTime': (new Date().getTime()), 'event': 'mtm.Start' });
-        var d = document, g = d.createElement('script'), s = d.getElementsByTagName('script')[0];
-        g.async = true; g.src = 'https://matomo.devexpress.com/js/container_foTT0fJ8.js'; g.setAttributeNode(d.createAttribute('data-ot-ignore')); s.parentNode.insertBefore(g, s);
-    </script>
-    <!-- End Matomo Tag Manager -->
+    <meta name="description" data-cc-meta="description" content="CuentaClara es una plataforma web para la conciliación bancaria de empresas: cruza extractos bancarios con registros contables." />
+    <meta name="theme-color" content="#0F172A" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="favicon.ico" sizes="16x16 32x32" />
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+    <!-- SEO (SPEC 02): valores en español; tools/postbuild.mjs completa __SITE_URL__, __LOCALE__,
+         los textos de cada idioma (data-cc-meta, desde tools/seo/meta.json) y los alternates hreflang. -->
+    <link rel="canonical" href="__SITE_URL__/__LOCALE__/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="CuentaClara" />
+    <meta property="og:title" data-cc-meta="title" content="CuentaClara — Conciliación bancaria para empresas" />
+    <meta property="og:description" data-cc-meta="description" content="CuentaClara es una plataforma web para la conciliación bancaria de empresas: cruza extractos bancarios con registros contables." />
+    <meta property="og:url" content="__SITE_URL__/__LOCALE__/" />
+    <meta property="og:locale" data-cc-meta="ogLocale" content="es_AR" />
+    <meta property="og:image" content="__SITE_URL__/__LOCALE__/assets/og/og-image-__LOCALE__.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" data-cc-meta="ogImageAlt" content="CuentaClara — Conciliación bancaria para empresas" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" data-cc-meta="title" content="CuentaClara — Conciliación bancaria para empresas" />
+    <meta name="twitter:description" data-cc-meta="description" content="CuentaClara es una plataforma web para la conciliación bancaria de empresas: cruza extractos bancarios con registros contables." />
+    <meta name="twitter:image" content="__SITE_URL__/__LOCALE__/assets/og/og-image-__LOCALE__.png" />
   </head>
   <body class="dx-viewport">
     <app-root></app-root>

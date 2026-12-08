@@ -38,7 +38,7 @@ export class ContactFormComponent {
 
   isEditing = false;
 
-  zipCodeValidator: ValidationRule = { type: 'pattern', pattern: /^\d{5}$/, message: 'Zip is invalid' };
+  zipCodeValidator: ValidationRule = { type: 'pattern', pattern: /^\d{5}$/, message: $localize`El código postal no es válido` };
 
   handleEditClick() {
     this.savedData = { ...this.contactData };

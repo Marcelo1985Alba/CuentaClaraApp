@@ -1,7 +1,7 @@
 <div class="view-wrapper list-page">
   <dx-toolbar class="theme-dependent">
     <dxi-item location="before">
-      <span class="toolbar-header">Tasks</span>
+      <span class="toolbar-header" i18n>Tareas</span>
     </dxi-item>
     <dxi-item location="before">
       <dx-tabs
@@ -18,7 +18,8 @@
     <dxi-item location="after" locateInMenu="auto">
       <dx-button
         icon="plus"
-        text="Add Task"
+        text="Agregar tarea"
+        i18n-text
         type="default"
         stylingMode="contained"
         (onClick)="addTask()"
@@ -31,7 +32,7 @@
       widget="dxButton"
       showText="inMenu"
       [options]="{
-        text: 'Refresh',
+        text: refreshText,
         icon: 'refresh',
         onClick: refresh,
         stylingMode: 'text'
@@ -45,7 +46,7 @@
       showText="inMenu"
       [disabled]="!displayGrid"
       [options]="{
-        text: 'Column Chooser',
+        text: columnChooserText,
         icon: 'columnchooser',
         onClick: chooseColumnDataGrid,
         stylingMode: 'text'
@@ -63,7 +64,7 @@
       showText="inMenu"
       [disabled]="displayKanban"
       [options]="{
-        text: 'Export to PDF',
+        text: exportToPdfText,
         icon: 'exportpdf',
         onClick: exportToPdf,
         stylingMode: 'text'
@@ -77,7 +78,7 @@
       showText="inMenu"
       [disabled]="!displayGrid"
       [options]="{
-        text: 'Export to Exel',
+        text: exportToExcelText,
         icon: 'exportxlsx',
         onClick: exportDataGridToXSLX,
         stylingMode: 'text'
@@ -90,7 +91,7 @@
       widget="dxTextBox"
       [disabled]="!displayGrid"
       [options]="{
-        placeholder: 'Task Search',
+        placeholder: taskSearchText,
         mode: 'search',
         onInput: searchDataGrid
       }"
@@ -132,7 +133,7 @@
     >
     </dx-load-panel>
   </ng-template>
-  <form-popup [(visible)]="isAddTaskPopupOpened" (save)= "onClickSaveNewTask()" titleText="New Task">
+  <form-popup [(visible)]="isAddTaskPopupOpened" (save)= "onClickSaveNewTask()" titleText="Nueva tarea" i18n-titleText>
     <task-form [task]="newTask" [isCreateMode]="true"></task-form>
   </form-popup>
 </div>

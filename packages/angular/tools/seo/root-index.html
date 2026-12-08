@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>CuentaClara — Conciliación bancaria para empresas</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="CuentaClara es una plataforma web para la conciliación bancaria de empresas: cruza extractos bancarios con registros contables." />
+    <meta name="theme-color" content="#0F172A" />
+    <link rel="icon" href="es/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" hreflang="es" href="__SITE_URL__/es/" />
+    <link rel="alternate" hreflang="en" href="__SITE_URL__/en/" />
+    <link rel="alternate" hreflang="pt" href="__SITE_URL__/pt/" />
+    <link rel="alternate" hreflang="x-default" href="__SITE_URL__/" />
+    <script>
+      // Raíz del sitio (SPEC 02, I3): redirige al idioma guardado (cc-lang), si no al del navegador, si no a español.
+      (function () {
+        var supported = ['es', 'en', 'pt'];
+        var lang = null;
+        try {
+          lang = localStorage.getItem('cc-lang');
+        } catch (e) {
+          lang = null;
+        }
+        if (supported.indexOf(lang) === -1) {
+          lang = 'es';
+          var prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+          for (var i = 0; i < prefs.length; i++) {
+            var code = String(prefs[i]).slice(0, 2).toLowerCase();
+            if (supported.indexOf(code) !== -1) {
+              lang = code;
+              break;
+            }
+          }
+        }
+        window.location.replace(lang + '/' + window.location.hash);
+      })();
+    </script>
+  </head>
+  <body>
+    <noscript>
+      <a href="es/">Español</a> · <a href="en/">English</a> · <a href="pt/">Português</a>
+    </noscript>
+  </body>
+</html>

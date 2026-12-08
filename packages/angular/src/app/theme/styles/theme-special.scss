@@ -7,7 +7,9 @@ $theme: null !default;
 
   @if $theme == fluent {
     --icon-dark-warning-color: var(--dark-warning-color);
-    --card-shadow: 0 4px 20px 0 rgba(0, 0, 0, 0.04);
+
+    // Sombra en capas con el azul marino de la marca (SPEC 02, D3).
+    --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 10px 28px -14px rgba(15, 23, 42, 0.18);
     --background-color: var(--typography-bg);
   }
 }

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>__SITE_URL__/es/</loc>
+    <lastmod>__BUILD_DATE__</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="__SITE_URL__/es/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="__SITE_URL__/en/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="__SITE_URL__/pt/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="__SITE_URL__/"/>
+  </url>
+  <url>
+    <loc>__SITE_URL__/en/</loc>
+    <lastmod>__BUILD_DATE__</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="__SITE_URL__/es/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="__SITE_URL__/en/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="__SITE_URL__/pt/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="__SITE_URL__/"/>
+  </url>
+  <url>
+    <loc>__SITE_URL__/pt/</loc>
+    <lastmod>__BUILD_DATE__</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="__SITE_URL__/es/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="__SITE_URL__/en/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="__SITE_URL__/pt/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="__SITE_URL__/"/>
+  </url>
+</urlset>

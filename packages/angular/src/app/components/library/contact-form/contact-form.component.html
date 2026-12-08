@@ -36,7 +36,8 @@
           <dxi-item>
             <form-textbox
               *dxTemplate
-              label="First Name"
+              label="Nombre"
+              i18n-label
               [(value)]="contactData.firstName"
               [isEditing]="isEditing"
             ></form-textbox>
@@ -45,7 +46,8 @@
           <dxi-item>
             <form-textbox
               *dxTemplate
-              label="Last Name"
+              label="Apellido"
+              i18n-label
               [(value)]="contactData.lastName"
               [isEditing]="isEditing"
             ></form-textbox>
@@ -55,7 +57,8 @@
         <dxi-item>
           <form-textbox
             *dxTemplate
-            label="Position"
+            label="Cargo"
+            i18n-label
             [(value)]="contactData.position"
             [isEditing]="isEditing"
           ></form-textbox>
@@ -64,7 +67,8 @@
         <dxi-item cssClass="accent">
           <form-textbox
             *dxTemplate
-            label="Assigned to"
+            label="Asignado a"
+            i18n-label
             [(value)]="contactData.manager"
             [isEditing]="isEditing"
           ></form-textbox>
@@ -73,19 +77,21 @@
         <dxi-item cssClass="accent" [colSpan]="2">
           <form-textbox
             *dxTemplate
-            label="Company"
+            label="Empresa"
+            i18n-label
             [(value)]="contactData.company"
             [isEditing]="isEditing"
           ></form-textbox>
         </dxi-item>
       </dxi-item>
 
-      <dxi-item itemType="group" [colCount]="4" caption="Contacts">
+      <dxi-item itemType="group" [colCount]="4" caption="Contactos" i18n-caption>
         <dxo-col-count-by-screen [xs]="2"></dxo-col-count-by-screen>
         <dxi-item [colSpan]="4">
           <form-textbox
             *dxTemplate
-            label="Address"
+            label="Dirección"
+            i18n-label
             [(value)]="contactData.address"
             [isEditing]="isEditing"
           ></form-textbox>
@@ -94,7 +100,8 @@
         <dxi-item [colSpan]="2">
           <form-textbox
             *dxTemplate
-            label="City"
+            label="Ciudad"
+            i18n-label
             [(value)]="contactData.city"
             [isEditing]="isEditing"
           ></form-textbox>
@@ -103,7 +110,8 @@
         <dxi-item>
           <form-textbox
             *dxTemplate
-            label="State"
+            label="Provincia"
+            i18n-label
             [(value)]="contactData.state.stateShort"
             [isEditing]="isEditing"
           ></form-textbox>
@@ -112,7 +120,8 @@
         <dxi-item>
           <dx-number-box
             *dxTemplate
-            label="Zip Code"
+            label="Código postal"
+            i18n-label
             stylingMode="filled"
             valueChangeEvent="keyup input change"
             [(value)]="contactData.zipCode"
@@ -131,7 +140,8 @@
           <div *dxTemplate>
             <form-textbox
               mask="+1(000)000-0000"
-              label="Phone"
+              label="Teléfono"
+              i18n-label
               [(value)]="contactData.phone"
               [isEditing]="isEditing"
               [validators]="[]"
@@ -140,7 +150,8 @@
               class="form-item-button"
               stylingMode="outlined"
               [visible]="!isEditing"
-              [text]="'Call'"
+              text="Llamar"
+              i18n-text
               [icon]="'tel'"
               [type]="'default'"
             ></dx-button>
@@ -150,7 +161,8 @@
         <dxi-item>
           <div *dxTemplate>
             <form-textbox
-              label="Email"
+              label="Correo electrónico"
+              i18n-label
               [(value)]="contactData.email"
               [isEditing]="isEditing"
               [validators]="[{ type: 'email' }]"
@@ -159,7 +171,8 @@
               class="form-item-button"
               stylingMode="outlined"
               [visible]="!isEditing"
-              [text]="'Send Email'"
+              text="Enviar correo"
+              i18n-text
               [icon]="'email'"
               [type]="'default'"
             ></dx-button>

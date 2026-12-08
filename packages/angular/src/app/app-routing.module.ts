@@ -25,8 +25,14 @@ import { AppSignUpComponent } from './pages/sign-up-form/sign-up-form.component'
 import { AppResetPasswordComponent } from './pages/reset-password-form/reset-password-form.component';
 import { UserProfileComponent } from './pages/user-profile/user-profile.component';
 import { AdminUsersListComponent } from './pages/admin-users-list/admin-users-list.component';
+import { CookiePolicyComponent } from './pages/cookie-policy/cookie-policy.component';
 
 const routes: Routes = [
+  {
+    // Política de cookies (SPEC 02, P3): pública, sin guard y con layout propio.
+    path: 'cookies',
+    component: CookiePolicyComponent,
+  },
   {
     path: 'auth',
     component: UnauthenticatedContentComponent,
@@ -140,7 +146,8 @@ const routes: Routes = [
 
 @NgModule({
   imports: [
-    RouterModule.forRoot(routes, { useHash: true, }),
+    // enableViewTransitions: el cambio de página se anima con la View Transitions API (SPEC 02, M5).
+    RouterModule.forRoot(routes, { useHash: true, enableViewTransitions: true }),
     BrowserModule,
   ],
   providers: [AuthGuardService],

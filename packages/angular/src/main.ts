@@ -1,13 +1,24 @@
 import themes from 'devextreme/ui/themes';
+import { loadMessages, locale } from 'devextreme/localization';
+import esMessages from 'devextreme/localization/messages/es.json';
+import ptMessages from 'devextreme/localization/messages/pt.json';
 import { enableProdMode } from '@angular/core';
 import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';
 
 import { AppModule } from './app/app.module';
 import { environment } from './environments/environment';
+import { applyVizPalette } from './app/theme/viz-palette';
 
 if (environment.production) {
   enableProdMode();
 }
+
+applyVizPalette();
+
+// Idioma de DevExtreme (mensajes, fechas y números) = idioma de este build (@angular/localize).
+loadMessages(esMessages);
+loadMessages(ptMessages);
+locale($localize.locale || 'es');
 
 themes.initialized(() => {
   platformBrowserDynamic().bootstrapModule(AppModule)

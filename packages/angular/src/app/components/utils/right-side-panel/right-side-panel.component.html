@@ -10,7 +10,7 @@
         class="open-button"
         stylingMode="text"
         [icon]="isOpened ? (isLarge ? 'panelleft' : 'close') : 'panelright'"
-        (onClick)="toggleOpen()"
+        (onClick)="toggleOpen($event)"
       >
       </dx-button>
     </div>

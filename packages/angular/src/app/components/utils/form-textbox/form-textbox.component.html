@@ -5,7 +5,7 @@
   [(value)]="value"
   [readOnly]="!isEditing"
   [mask]="mask"
-  [elementAttr]="{ class: 'form-editor' }"
+  [elementAttr]="{ class: 'form-editor', 'data-field': field }"
   [inputAttr]="{ class: 'form-editor-input' }"
   (onValueChanged)="valueChanged($event)"
 >

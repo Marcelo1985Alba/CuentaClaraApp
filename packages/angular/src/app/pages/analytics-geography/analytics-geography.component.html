@@ -1,18 +1,19 @@
 <dx-scroll-view class="view-wrapper-scroll">
   <div class="view-wrapper">
     <toolbar-analytics
-      titleText="Geography"
+      titleText="Geografía"
+      i18n-titleText
       [panelItems]="analyticsPanelItems"
       [selectedItems]="[5]"
       (selectionChanged)="selectionChange($event)"
     >
     </toolbar-analytics>
 
-    <div class="cards wide">
+    <div class="cards wide cc-stagger">
       <sales-map-card [data]="salesByStateMarkers"></sales-map-card>
     </div>
 
-    <div class="cards">
+    <div class="cards cc-stagger">
       <revenue-analysis-by-states-card [data]="salesByStateAndCity">
       </revenue-analysis-by-states-card>
       <revenue-snapshot-by-states-card [data]="salesByState">

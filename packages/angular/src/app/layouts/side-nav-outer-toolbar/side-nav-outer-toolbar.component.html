@@ -24,10 +24,13 @@
     (selectedItemChanged)="navigationChanged($event)"
     (openMenu)="navigationClick()"
   >
-    <app-footer
-      >Copyright © {{ appInfo.currentYear }} <br />
-      Developer Express Inc.</app-footer
-    >
+    <app-footer>
+      <span class="footer-copy">© {{ appInfo.currentYear }} CuentaClara</span>
+      <span class="footer-links">
+        <a routerLink="/cookies" i18n>Política de cookies</a>
+        <button type="button" (click)="openCookiePreferences()" i18n>Preferencias de cookies</button>
+      </span>
+    </app-footer>
   </side-navigation-menu>
 
   <div class="content">

@@ -19,6 +19,9 @@ export class FormTextboxComponent {
 
   @Input() label = '';
 
+  // Nombre técnico del campo para la analítica (SPEC 02, P5): nunca se envía el valor.
+  @Input() field = '';
+
   @Input() mask: string = null;
 
   @Input() icon: string = null;

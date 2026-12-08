@@ -1,0 +1,49 @@
+<section
+  *ngIf="consent.bannerVisible$ | async"
+  class="cookie-consent cc-spring-in"
+  role="dialog"
+  aria-live="polite"
+  aria-labelledby="cookie-consent-title"
+  aria-describedby="cookie-consent-text"
+>
+  <div class="cookie-consent-body">
+    <h2 id="cookie-consent-title" class="cookie-consent-title" i18n>Usamos cookies</h2>
+    <p id="cookie-consent-text" class="cookie-consent-text" i18n>
+      Usamos las cookies necesarias para que CuentaClara funcione y, solo si aceptás, cookies de analítica
+      (Google Analytics) para entender en qué pasos se traban los usuarios y mejorar la app. No usamos cookies
+      publicitarias. Más información en la <a routerLink="/cookies">Política de cookies</a>.
+    </p>
+    <p *ngIf="consent.decision as decision" class="cookie-consent-current">
+      <ng-container *ngIf="decision === 'granted'" i18n>Elección actual: aceptaste la analítica.</ng-container>
+      <ng-container *ngIf="decision === 'denied'" i18n>Elección actual: rechazaste la analítica.</ng-container>
+    </p>
+  </div>
+  <div class="cookie-consent-actions">
+    <dx-button
+      class="cookie-consent-reject"
+      text="Rechazar"
+      i18n-text
+      type="default"
+      stylingMode="contained"
+      [width]="140"
+      (onClick)="reject()"
+    ></dx-button>
+    <dx-button
+      class="cookie-consent-accept"
+      text="Aceptar"
+      i18n-text
+      type="default"
+      stylingMode="contained"
+      [width]="140"
+      (onClick)="accept()"
+    ></dx-button>
+  </div>
+  <button
+    *ngIf="consent.decision"
+    type="button"
+    class="cookie-consent-close"
+    aria-label="Cerrar"
+    i18n-aria-label
+    (click)="close()"
+  >×</button>
+</section>

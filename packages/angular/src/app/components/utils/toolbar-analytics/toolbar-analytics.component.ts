@@ -26,6 +26,10 @@ export class ToolbarAnalyticsComponent {
 
   @Output() selectionChanged = new EventEmitter<Dates>();
 
+  refreshText = $localize`Actualizar`;
+
+  exportText = $localize`Exportar`;
+
   constructor(protected screen: ScreenService) { }
 
   selectionChange(e: DxTabsTypes.SelectionChangedEvent) {

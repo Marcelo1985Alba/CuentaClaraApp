@@ -19,10 +19,13 @@ type Board = {
   cards: Task[]
 };
 
+import { listStagger } from 'src/app/core/motion/animations';
+
 @Component({
   selector: 'task-list-kanban',
   templateUrl: './task-list-kanban.component.html',
   styleUrls: ['./task-list-kanban.component.scss'],
+  animations: [listStagger],
 })
 export class TaskListKanbanComponent implements OnChanges {
   @ViewChild(DxSortableComponent, { static: false }) sortable: DxSortableComponent;
@@ -36,9 +39,9 @@ export class TaskListKanbanComponent implements OnChanges {
   statuses = taskStatusList;
 
   boardMenuItems: Array<{ text: string }> = [
-    { text: 'Add card' },
-    { text: 'Copy list' },
-    { text: 'Move list' },
+    { text: $localize`Agregar tarjeta` },
+    { text: $localize`Copiar lista` },
+    { text: $localize`Mover lista` },
   ];
 
   refresh() {

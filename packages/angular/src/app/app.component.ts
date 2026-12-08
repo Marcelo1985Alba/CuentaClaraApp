@@ -2,6 +2,8 @@ import { Component, HostBinding, OnDestroy, } from '@angular/core';
 import { AppInfoService, AuthService, ScreenService, ThemeService } from './services';
 import config from "devextreme/core/config";
 import { licenseKey } from '../devextreme-license';
+import { AnalyticsService } from './core/analytics/analytics.service';
+import { prefersReducedMotion } from './core/motion/reduced-motion';
 
 @Component({
   selector: 'app-root',
@@ -13,12 +15,18 @@ export class AppComponent implements OnDestroy {
     return Object.keys(this.screen.sizes).filter((cl) => this.screen.sizes[cl]).join(' ');
   }
 
+  // Con prefers-reduced-motion se apagan las animaciones de Angular (stagger) en toda la app (SPEC 02).
+  @HostBinding('@.disabled') animationsDisabled = prefersReducedMotion();
+
   constructor(private authService: AuthService,
               private themeService: ThemeService,
               private screen: ScreenService,
-              public appInfo: AppInfoService) {
+              public appInfo: AppInfoService,
+              analytics: AnalyticsService) {
     config({ licenseKey });
     themeService.setAppTheme();
+    // GA4 espera al consentimiento del cartel de cookies (SPEC 02, P4).
+    analytics.init();
 
   }
 

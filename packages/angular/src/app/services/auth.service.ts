@@ -99,7 +99,7 @@ export class AuthService {
     } catch {
       return {
         isOk: false,
-        message: 'Failed to create account',
+        message: $localize`No se pudo crear la cuenta`,
       };
     }
   }
@@ -114,7 +114,7 @@ export class AuthService {
     } catch {
       return {
         isOk: false,
-        message: 'Failed to change password',
+        message: $localize`No se pudo cambiar la contraseña`,
       };
     }
   }
@@ -129,7 +129,7 @@ export class AuthService {
     } catch {
       return {
         isOk: false,
-        message: 'Failed to reset password',
+        message: $localize`No se pudo restablecer la contraseña`,
       };
     }
   }
@@ -149,12 +149,10 @@ export class AuthService {
   }
 
 private clearSessionData() {
-  // Limpiar localStorage
-  localStorage.clear();
-
-  // O limpiar keys específicas
-  // localStorage.removeItem('userProfile');
-  // localStorage.removeItem('permissions');
+  // Solo los datos de sesión: el consentimiento de cookies (cc-consent), el idioma (cc-lang)
+  // y el tema (app-theme) sobreviven al logout (SPEC 02, P7).
+  localStorage.removeItem('currentUser');
+  localStorage.removeItem('token');
 
   // Limpiar sessionStorage
   sessionStorage.clear();

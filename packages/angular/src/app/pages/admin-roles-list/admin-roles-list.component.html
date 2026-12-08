@@ -1,5 +1,6 @@
-<div class="view-wrapper list-page">
-  <dx-data-grid class="grid theme-dependent" noDataText="No data" height="100%" [dataSource]="roles"
+<div class="view-wrapper list-page grid-host">
+  <grid-skeleton *ngIf="loading" [columns]="3"></grid-skeleton>
+  <dx-data-grid class="grid theme-dependent" noDataText="Sin datos" i18n-noDataText height="100%" [dataSource]="roles"
     [allowColumnResizing]="true"
     [allowColumnReordering]="true"
     [focusedRowEnabled]="true"
@@ -8,7 +9,8 @@
     (onRowClick)="rowClick($event)"
     (onExporting)="onExporting($event)"
     [stateStoring]="{ enabled: true, type: 'localStorage', storageKey: 'rolesList' }">
-    <dxo-load-panel [showPane]="false"></dxo-load-panel>
+    <!-- Mientras carga se muestra el skeleton (SPEC 02, M7) en lugar del load panel. -->
+    <dxo-load-panel [enabled]="false"></dxo-load-panel>
     <dxo-scrolling mode="virtual"></dxo-scrolling>
     <dxo-selection
       selectAllMode="allPages"
@@ -21,7 +23,8 @@
 
     <dxo-search-panel
       [visible]="true"
-      placeholder="User Search"
+      placeholder="Buscar rol"
+      i18n-placeholder
     ></dxo-search-panel>
     <dxo-export
       [enabled]="true"
@@ -32,7 +35,7 @@
 
     <dxo-toolbar>
       <dxi-item location="before">
-        <div class="grid-header">Roles</div>
+        <div class="grid-header" i18n>Roles</div>
       </dxi-item>
       <dxi-item location="before" locateInMenu="auto">
         <!-- <dx-drop-down-button
@@ -46,11 +49,12 @@
       </dxi-item>
       <dxi-item location="after" locateInMenu="auto">
         <dx-button
-          text="Add Role"
+          text="Agregar rol"
+          i18n-text
           icon="plus"
           type="default"
           stylingMode="contained"
-          (onClick)="addRole()"
+          (onClick)="addRole($event)"
         ></dx-button>
       </dxi-item>
       <dxi-item
@@ -59,7 +63,7 @@
         showText="inMenu"
         widget="dxButton"
         [options]="{
-          text: 'Refresh',
+          text: refreshText,
           icon: 'refresh',
           onClick: refreshData,
           stylingMode: 'text'
@@ -79,6 +83,7 @@
     <dxi-column
       dataField="id"
       caption="Id"
+      i18n-caption
       [allowEditing]="false"
       [visible]="false"
       [hidingPriority]="5"
@@ -86,21 +91,30 @@
     ></dxi-column>
     <dxi-column
       dataField="name"
-      caption="Name"
+      caption="Nombre"
+      i18n-caption
       [allowEditing]="false"
       [hidingPriority]="5"
       [minWidth]="150"
     ></dxi-column>
     <dxi-column
       dataField="description"
-      caption="Description"
+      caption="Descripción"
+      i18n-caption
       [allowEditing]="false"
       [hidingPriority]="5"
       [minWidth]="150"
     ></dxi-column>
   </dx-data-grid>
 
-  <form-popup [(visible)]="isAddRolePopupOpened" (save)= "onClickSaveNewRole()" titleText="New role">
+  <form-popup
+    [(visible)]="isAddRolePopupOpened"
+    (save)="onClickSaveNewRole()"
+    (validationFailed)="onNewRoleInvalid($event)"
+    titleText="Nuevo rol"
+    i18n-titleText
+    [wrapperAttr]="{ class: 'cc-role-popup' }"
+  >
     <role-new-form></role-new-form>
   </form-popup>
 </div>

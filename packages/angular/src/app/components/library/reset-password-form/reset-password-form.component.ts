@@ -6,7 +6,7 @@ import { DxLoadIndicatorModule } from 'devextreme-angular/ui/load-indicator';
 import notify from 'devextreme/ui/notify';
 import { AuthService, IResponse } from 'src/app/services';
 
-const notificationText = 'We\'ve sent a link to reset your password. Check your inbox.';
+const notificationText = $localize`Te enviamos un enlace para restablecer tu contraseña. Revisá tu bandeja de entrada.`;
 
 @Component({
   selector: 'reset-password-form',

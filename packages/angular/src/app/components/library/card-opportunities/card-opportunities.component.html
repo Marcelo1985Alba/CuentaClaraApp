@@ -1,7 +1,8 @@
 <div id="card-opportunies">
   <ng-container *ngIf="!isLoading">
     <dx-button
-      text="Add Opportunity"
+      text="Agregar oportunidad"
+      i18n-text
       icon="add"
       width="300"
       height="115"
@@ -11,18 +12,18 @@
     ></dx-button>
 
     <div class="opportunities-block">
-      <div class="dx-form-group-caption">Active</div>
-      <div class="opportunities-container">
-        <div class="opportunities" *ngFor="let data of openedOpportunities">
+      <div class="dx-form-group-caption" i18n>Activas</div>
+      <div class="opportunities-container" [@listStagger]="shown ? openedOpportunities?.length : 0">
+        <div class="opportunities" *ngFor="let data of shown ? openedOpportunities : []">
           <opportunity-tile [data]="data"></opportunity-tile>
         </div>
       </div>
     </div>
 
     <div class="opportunities-block">
-      <div class="dx-form-group-caption">Closed</div>
-      <div class="opportunities-container">
-        <div class="opportunities" *ngFor="let data of closedOpportunities">
+      <div class="dx-form-group-caption" i18n>Cerradas</div>
+      <div class="opportunities-container" [@listStagger]="shown ? closedOpportunities?.length : 0">
+        <div class="opportunities" *ngFor="let data of shown ? closedOpportunities : []">
           <opportunity-tile [data]="data"></opportunity-tile>
         </div>
       </div>

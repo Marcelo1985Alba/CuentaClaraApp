@@ -10,6 +10,7 @@ import { DxToolbarModule } from 'devextreme-angular/ui/toolbar';
 import { UserPanelModule } from '../user-panel/user-panel.component';
 import { AuthService, IUser } from 'src/app/services';
 import { ThemeSwitcherModule } from 'src/app/components/library/theme-switcher/theme-switcher.component';
+import { LanguageSwitcherModule } from 'src/app/components/utils/language-switcher/language-switcher.component';
 
 @Component({
   selector: 'app-header',
@@ -29,9 +30,11 @@ export class AppHeaderComponent implements OnInit {
 
   user: IUserDto | null = {id: '', userName: '', email: '', firstName:'', lastName:'', imageUrl: '', phoneNumber:'' };
 
+  searchPlaceholder = $localize`Buscar`;
+
   userMenuItems = [
   {
-    text: 'Logout',
+    text: $localize`Cerrar sesión`,
     icon: 'runner',
     onClick: () => {
       this.authService.logOut();
@@ -58,6 +61,7 @@ export class AppHeaderComponent implements OnInit {
     DxButtonModule,
     DxToolbarModule,
     ThemeSwitcherModule,
+    LanguageSwitcherModule,
     UserPanelModule,
   ],
   declarations: [AppHeaderComponent],

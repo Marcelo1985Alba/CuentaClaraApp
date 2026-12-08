@@ -44,3 +44,6 @@ export * from './utils/sales-map-card/sales-map-card.component';
 export * from './utils/sales-performance-card/sales-performance-card.component';
 export * from './utils/sales-range-card/sales-range-card.component';
 export * from './utils/toolbar-form/toolbar-form.component';
+export * from './utils/cookie-consent/cookie-consent.component';
+export * from './utils/grid-skeleton/grid-skeleton.component';
+export * from './utils/language-switcher/language-switcher.component';

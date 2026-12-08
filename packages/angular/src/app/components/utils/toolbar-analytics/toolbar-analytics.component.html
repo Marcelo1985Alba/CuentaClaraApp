@@ -20,7 +20,8 @@
     <dx-button
       class="add-card"
       icon="plus"
-      text="Add Card"
+      text="Agregar tarjeta"
+      i18n-text
       type="default"
       stylingMode="contained"
     ></dx-button>
@@ -32,7 +33,7 @@
     widget="dxButton"
     showText="inMenu"
     [options]="{
-      text: 'Refresh',
+      text: refreshText,
       icon: 'refresh',
       stylingMode: 'text'
     }"
@@ -49,7 +50,7 @@
     showText="inMenu"
     [options]="{
       icon: 'export',
-      text: 'Export',
+      text: exportText,
       stylingMode: 'text'
     }"
   ></dxi-item>

@@ -1,0 +1,239 @@
+// Movimiento de CuentaClara (SPEC 02): tokens, keyframes, utilidades y microinteracciones.
+
+// Regla: toda transition/animation nueva usa var(--ease-*) y var(--dur-*), en una sola línea.
+
+:root {
+
+  // Easing: "sale rápido y frena suave", como un auto que llega al semáforo.
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  // Spring: el rebotecito. Fallback con cubic-bezier donde no hay linear().
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 150ms;
+  --dur-base: 240ms;
+  --dur-slow: 420ms;
+  --dur-spring: 600ms;
+  --stagger-step: 40ms;
+  --shadow-lift: 0 12px 28px -12px rgba(15, 23, 42, 0.28), 0 4px 10px -4px rgba(15, 23, 42, 0.12);
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+
+    // Resorte real: sobrepasa ~6 % y se asienta.
+    --ease-spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.6%, 1);
+  }
+}
+
+// ---------- Keyframes ----------
+
+@keyframes cc-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cc-spring-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cc-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes cc-gradient {
+  0% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes cc-focus-in {
+  from {
+    outline-color: transparent;
+    outline-offset: 6px;
+  }
+}
+
+@keyframes cc-page-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes cc-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+// ---------- Utilidades ----------
+
+// Stagger CSS para grupos estáticos: cada hijo entra 40 ms después del anterior.
+.cc-stagger > * {
+  animation: cc-fade-up var(--dur-slow) var(--ease-out) both;
+  animation-delay: calc(var(--stagger-step) * 12);
+}
+
+@for $i from 1 through 12 {
+  .cc-stagger > *:nth-child(#{$i}) {
+    animation-delay: calc(var(--stagger-step) * #{$i - 1});
+  }
+}
+
+// Elevación con resorte al pasar el mouse.
+.cc-hover-lift {
+  transition: transform var(--dur-spring) var(--ease-spring), box-shadow var(--dur-base) var(--ease-out);
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+// Presión con resorte.
+.cc-press {
+  transition: transform var(--dur-spring) var(--ease-spring);
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+// Entrada con resorte (cartel de cookies, paneles).
+.cc-spring-in {
+  animation: cc-spring-in var(--dur-spring) var(--ease-spring) both;
+}
+
+// ---------- Microinteracciones globales ----------
+
+// Tarjetas y tiles: elevación al pasar el mouse.
+.cards .card,
+.opportunity,
+task-kanban-card .card {
+  transition: transform var(--dur-spring) var(--ease-spring), box-shadow var(--dur-base) var(--ease-out);
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+// Botones: presión con resorte (DevExtreme marca .dx-state-active mientras se presiona).
+.dx-button {
+  transition: transform var(--dur-spring) var(--ease-spring), background-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+
+  &.dx-state-active {
+    transform: scale(0.97);
+  }
+}
+
+// Filas de grilla: hover suave.
+.dx-datagrid-rowsview .dx-data-row > td {
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.dx-datagrid-rowsview .dx-data-row:hover > td {
+  background-color: color-mix(in srgb, var(--dx-color-primary) 7%, transparent);
+}
+
+// Foco visible animado en esmeralda (solo navegación por teclado).
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+.dx-button:focus-visible {
+  outline: 2px solid var(--dx-color-primary);
+  outline-offset: 2px;
+  animation: cc-focus-in var(--dur-base) var(--ease-out);
+}
+
+// ---------- Transiciones de página (View Transitions del router) ----------
+
+::view-transition-old(cc-page) {
+  animation: cc-page-out var(--dur-fast) var(--ease-in-out) both;
+}
+
+::view-transition-new(cc-page) {
+  animation: cc-page-in var(--dur-base) var(--ease-out) both;
+}
+
+// Morph: el elemento de origen se estira hasta el destino y se asienta con resorte.
+::view-transition-group(cc-morph) {
+  animation-duration: var(--dur-spring);
+  animation-timing-function: var(--ease-spring);
+}
+
+::view-transition-old(cc-morph),
+::view-transition-new(cc-morph) {
+  height: 100%;
+  animation-duration: var(--dur-base);
+  animation-timing-function: var(--ease-out);
+}
+
+// ---------- Movimiento reducido ----------
+
+// Durante un Morph (MorphService) solo se anima el elemento que se transforma: el área de contenido
+
+// deja de ser un grupo propio y la raíz cambia sin fundido.
+html.cc-morphing .content {
+  view-transition-name: none;
+}
+
+// El destino del Morph se abre sin su transición propia: si no, se mediría a mitad de camino.
+html.cc-morphing user-panel-edit .panel,
+html.cc-morphing contact-panel .panel {
+  transition-property: none !important;
+}
+
+html.cc-morphing::view-transition-old(root),
+html.cc-morphing::view-transition-new(root) {
+  animation-name: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-name: none !important;
+  }
+}

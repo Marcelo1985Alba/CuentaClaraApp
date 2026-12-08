@@ -3,10 +3,13 @@ import { HttpRequest, HttpHandler, HttpEvent, HttpInterceptor, HttpErrorResponse
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { Router } from '@angular/router';
+import { environment } from 'src/environments/environment';
+import { AnalyticsService } from '../analytics/analytics.service';
+import { normalizeApiEndpoint } from '../analytics/normalize';
 
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
-  constructor(private router: Router) {}
+  constructor(private router: Router, private analytics: AnalyticsService) {}
 
   intercept(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
     console.log('Interceptor ejecutándose:', request.url);
@@ -38,6 +41,12 @@ export class AuthInterceptor implements HttpInterceptor {
     // Continuar con la solicitud y manejar errores
     return next.handle(request).pipe(
       catchError((error: HttpErrorResponse) => {
+        // Analítica (SPEC 02, P5): ruta normalizada (ids → :id, sin query), método y status. Nunca el cuerpo.
+        this.analytics.track('api_error', {
+          endpoint: normalizeApiEndpoint(request.url, environment.apiUrl),
+          method: request.method,
+          status: error.status,
+        });
         // Si el error es 401 (no autorizado), redirigir al login
         if (error.status === 401) {
           // Sesión inválida o expirada: limpiar el estado local para que AuthGuardService no la considere activa

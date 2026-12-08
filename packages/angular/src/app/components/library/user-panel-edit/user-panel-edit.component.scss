@@ -15,7 +15,9 @@
   top: 0;
   bottom: 0;
   background: var(--base-bg);
-  transition: right 400ms;
+
+  // Apertura con resorte (SPEC 02, M3).
+  transition: right var(--dur-spring) var(--ease-spring);
 
   .embedded.dx-viewport & {
     top: 0;

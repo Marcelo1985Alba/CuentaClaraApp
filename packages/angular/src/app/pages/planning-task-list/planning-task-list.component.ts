@@ -48,6 +48,16 @@ export class PlanningTaskListComponent implements OnInit {
 
   taskCollections$: Observable<{ allTasks: Task[]; filteredTasks: Task[] }>;
 
+  refreshText = $localize`Actualizar`;
+
+  columnChooserText = $localize`Selector de columnas`;
+
+  exportToPdfText = $localize`Exportar a PDF`;
+
+  exportToExcelText = $localize`Exportar a Excel`;
+
+  taskSearchText = $localize`Buscar tarea`;
+
   constructor(private service: DataService, protected screen: ScreenService) {
   }
 
@@ -75,7 +85,7 @@ export class PlanningTaskListComponent implements OnInit {
 
   onClickSaveNewTask = () => {
     notify({
-        message: `New task "${this.taskForm.getNewTaskData().text}" saved`,
+        message: $localize`Nueva tarea "${this.taskForm.getNewTaskData().text}:tarea:" guardada`,
         position: { at: 'bottom center', my: 'bottom center' }
       },
       'success');

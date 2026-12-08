@@ -24,7 +24,7 @@ export class UnauthenticatedContentComponent {
   get description() {
     const path = this.router.url.split('/').at(-1);
     switch (path) {
-      case 'reset-password': return 'Please enter the email address that you used to register, and we will send you a link to reset your password via Email.';
+      case 'reset-password': return $localize`Ingresá el correo electrónico con el que te registraste y te enviaremos por correo un enlace para restablecer tu contraseña.`;
       default: return '';
     }
   }
@@ -32,10 +32,10 @@ export class UnauthenticatedContentComponent {
   get title() {
     const path = this.router.url.split('/').at(-1);
     switch (path) {
-      case 'login': return 'Sign In';
-      case 'reset-password': return 'Reset Password';
-      case 'create-account': return 'Sign Up';
-      case 'change-password': return 'Change Password';
+      case 'login': return $localize`Iniciar sesión`;
+      case 'reset-password': return $localize`Restablecer contraseña`;
+      case 'create-account': return $localize`Crear una cuenta`;
+      case 'change-password': return $localize`Cambiar contraseña`;
       default: return '';
     }
   }

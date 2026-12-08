@@ -28,6 +28,7 @@ import notify from "devextreme/ui/notify";
 import { formatPhone } from 'src/app/pipes/phone.pipe';
 import { FormPopupModule } from 'src/app/components';
 import { ContactPanelModule } from 'src/app/components/library/contact-panel/contact-panel.component';
+import { MorphService } from 'src/app/core/motion/morph.service';
 import { ContactNewFormComponent, ContactNewFormModule } from 'src/app/components/library/contact-new-form/contact-new-form.component';
 
 type FilterContactStatus = ContactStatus | 'All';
@@ -52,6 +53,8 @@ export class CrmContactListComponent {
 
   userId: number;
 
+  refreshText = $localize`Actualizar`;
+
   dataSource = new DataSource<Contact[], string>({
     key: 'id',
     load: () => new Promise((resolve, reject) => {
@@ -62,7 +65,7 @@ export class CrmContactListComponent {
     }),
   });
 
-  constructor(private service: DataService) {}
+  constructor(private service: DataService, private morph: MorphService) {}
 
   addContact() {
     this.isAddContactPopupOpened = true;
@@ -72,11 +75,19 @@ export class CrmContactListComponent {
     this.dataGrid.instance.refresh();
   };
 
+  // Morph (SPEC 02, M4 d): la fila se transforma en el panel de detalle del contacto.
   rowClick(e: DxDataGridTypes.RowClickEvent) {
     const { data } = e;
+    const open = () => {
+      this.userId = data.id;
+      this.isPanelOpened = true;
+    };
 
-    this.userId = data.id;
-    this.isPanelOpened = true;
+    if (this.isPanelOpened) {
+      open();
+      return;
+    }
+    this.morph.run(e.rowElement, open, () => document.querySelector('contact-panel .panel.open'));
   }
 
   onOpenedChange = (value: boolean) => {
@@ -130,7 +141,7 @@ export class CrmContactListComponent {
   onClickSaveNewContact = () => {
     const { firstName, lastName} = this.contactNewForm.getNewContactData();
     notify({
-        message: `New contact "${firstName} ${lastName}" saved`,
+        message: $localize`Nuevo contacto "${firstName}:nombre: ${lastName}:apellido:" guardado`,
         position: { at: 'bottom center', my: 'bottom center' }
       },
       'success');

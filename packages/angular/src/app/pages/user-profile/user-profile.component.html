@@ -1,11 +1,13 @@
 <div class="view-wrapper">
   <dx-toolbar class="theme-dependent" [class.scrolled]="isContentScrolled">
     <dxi-item location="before">
-      <div class="header-text">User Profile</div>
+      <div class="header-text" i18n>Perfil de usuario</div>
     </dxi-item>
     <dxi-item location="after" locateInMenu="never">
       <dx-button
-        text="Cancel"
+        class="cancel-button"
+        text="Cancelar"
+        i18n-text
         stylingMode="outlined"
         type="normal"
         [disabled]="!isDataChanged"
@@ -16,7 +18,8 @@
     <dxi-item location="after" locateInMenu="never">
       <dx-button
         [disabled]="!isDataChanged"
-        text="Save"
+        text="Guardar"
+        i18n-text
         icon="save"
         type="default"
         stylingMode="contained"
@@ -37,7 +40,8 @@
     <div *ngIf="!isLoading" class="cards-container">
       <profile-card
         class="profile-card basic-info-card"
-        title="Basic Info"
+        title="Información básica"
+        i18n-title
         [colCount]="4"
         [cardData]="profileData"
         [items]="basicInfoItems"
@@ -52,7 +56,7 @@
           <div>
             <div class="title-text">{{ profileData.name }}</div>
             <div class="subtitle-text with-clipboard-copy">
-              <span>ID: {{ profileData.id }}</span>
+              <span i18n>ID: {{ profileData.id }}</span>
               <dx-button
                 icon="copy"
                 class="copy-clipboard-button"
@@ -64,7 +68,8 @@
               ></dx-button>
             </div>
             <dx-button
-              text="Change Password"
+              text="Cambiar contraseña"
+              i18n-text
               class="change-password-button"
               stylingMode="contained"
               [icon]="(screen.xSmallScreenChanged | async) ? null : 'lock'"
@@ -77,7 +82,8 @@
 
       <profile-card
         class="profile-card contacts-card"
-        title="Contacts"
+        title="Contactos"
+        i18n-title
         [cardData]="profileData"
         [items]="contactItems"
         (dataChanged)="dataChanged()"
@@ -106,7 +112,8 @@
 
       <profile-card
         class="profile-card address-card"
-        title="Address"
+        title="Dirección"
+        i18n-title
         [cardData]="profileData"
         [items]="addressItems"
         (dataChanged)="dataChanged()"

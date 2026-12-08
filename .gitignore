@@ -53,3 +53,7 @@ swa-cli.config.json
 /api/CuentaClaraAPI/.vs/CuentaClaraAPI/CopilotIndices/17.13.444.19527
 /api/CuentaClaraAPI/CuentaClara.Infrastructure/obj/project.assets.json
 /api/CuentaClaraAPI/CuentaClara.Infrastructure/obj/project.nuget.cache
+
+# Salida de Playwright (e2e)
+packages/angular/test-results
+packages/angular/playwright-report

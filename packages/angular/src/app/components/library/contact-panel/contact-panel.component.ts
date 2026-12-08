@@ -34,10 +34,13 @@ import { ScreenService, DataService } from 'src/app/services';
 import { distinctUntilChanged, Subject, Subscription} from 'rxjs';
 import { Contact } from 'src/app/types/contact';
 
+import { listStagger } from 'src/app/core/motion/animations';
+
 @Component({
   selector: 'contact-panel',
   templateUrl: './contact-panel.component.html',
   styleUrls: ['./contact-panel.component.scss'],
+  animations: [listStagger],
   providers: [DataService],
 })
 export class ContactPanelComponent implements OnInit, OnChanges, AfterViewChecked, OnDestroy {
@@ -62,6 +65,15 @@ export class ContactPanelComponent implements OnInit, OnChanges, AfterViewChecke
   isEditing = false;
 
   isPinEnabled = false;
+
+  actionsText = $localize`Acciones`;
+
+  actionItems = [
+    $localize`Llamar`,
+    $localize`Enviar fax`,
+    $localize`Enviar correo`,
+    $localize`Programar una reunión`,
+  ];
 
   userPanelSubscriptions: Subscription[] = [];
 

@@ -23,7 +23,8 @@
     <dxi-item>
       <div *dxTemplate>
         <form-textbox
-          label="First Name"
+          label="Nombre"
+          i18n-label
           [(value)]="newUser.firstName"
           [isEditing]="true"
         >
@@ -33,7 +34,8 @@
     <dxi-item>
       <div *dxTemplate>
         <form-textbox
-          label="Last Name"
+          label="Apellido"
+          i18n-label
           [(value)]="newUser.lastName"
           [isEditing]="true"
         >
@@ -43,7 +45,8 @@
     <dxi-item>
       <div *dxTemplate>
         <form-textbox
-          label="Company"
+          label="Empresa"
+          i18n-label
           [(value)]="newUser.company"
           [isEditing]="true"
         >
@@ -53,7 +56,8 @@
     <dxi-item>
       <div *dxTemplate>
         <form-textbox
-          label="Position"
+          label="Cargo"
+          i18n-label
           [(value)]="newUser.position"
           [isEditing]="true"
         >
@@ -72,7 +76,8 @@
     <dxi-item>
       <div *dxTemplate>
         <form-textbox
-          label="Assigned to"
+          label="Asignado a"
+          i18n-label
           [(value)]="newUser.manager"
           [isEditing]="true"
         >
@@ -83,7 +88,8 @@
       <div *dxTemplate>
         <form-textbox
           icon="tel"
-          label="Phone"
+          label="Teléfono"
+          i18n-label
           mask="+1(000)000-0000"
           [(value)]="newUser.phone"
           [isEditing]="true"
@@ -95,7 +101,8 @@
       <div *dxTemplate>
         <form-textbox
           icon="email"
-          label="Email"
+          label="Correo electrónico"
+          i18n-label
           [(value)]="newUser.email"
           [validators]="[{ type: 'email' }, { type: 'required' }]"
           [isEditing]="true"
@@ -106,7 +113,8 @@
       <div *dxTemplate>
         <form-textbox
           icon="home"
-          label="Address"
+          label="Dirección"
+          i18n-label
           [(value)]="newUser.address"
           [isEditing]="true"
         ></form-textbox>

@@ -1,0 +1,118 @@
+:host {
+  display: block;
+
+  // app-root es flex: sin esto la página se encoge al ancho del contenido.
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 100vh;
+  background: var(--dx-color-main-bg);
+  color: var(--dx-color-text);
+}
+
+.policy-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  background: #0f172a;
+  color: #fff;
+}
+
+.policy-header .cc-wordmark {
+  color: #fff;
+}
+
+.policy-header-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  ::ng-deep .dx-button-mode-text .dx-icon,
+  ::ng-deep .dx-button-mode-text .dx-button-text {
+    color: #e2e8f0;
+  }
+}
+
+.policy-content {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 32px 24px 160px;
+  line-height: 1.6;
+  font-size: 15px;
+}
+
+.policy-back {
+  display: inline-block;
+  margin-bottom: 16px;
+  color: var(--dx-color-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+h1 {
+  margin: 0 0 4px;
+  font-size: 32px;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  margin: 32px 0 8px;
+  font-size: 20px;
+}
+
+.policy-updated {
+  margin: 0 0 20px;
+  opacity: 0.7;
+}
+
+.policy-legal-note {
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid #f59e0b;
+  background: color-mix(in srgb, #f59e0b 12%, transparent);
+}
+
+mark {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, #f59e0b 35%, transparent);
+  color: inherit;
+  font-weight: 600;
+}
+
+.policy-table-wrapper {
+  overflow-x: auto;
+  margin: 12px 0;
+  border: 1px solid var(--dx-color-border);
+  border-radius: 12px;
+}
+
+.policy-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+
+  th,
+  td {
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--dx-color-border);
+  }
+
+  th {
+    font-weight: 600;
+    background: color-mix(in srgb, var(--dx-color-text) 4%, transparent);
+  }
+
+  tr:last-child td {
+    border-bottom: 0;
+  }
+}
+
+.policy-preferences {
+  margin-top: 8px;
+}

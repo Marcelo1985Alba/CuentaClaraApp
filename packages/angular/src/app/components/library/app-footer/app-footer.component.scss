@@ -3,7 +3,7 @@
 :host {
   display: block;
   color: var(--base-text-color-alpha);
-  padding: 20px 0 16px var(--footer-left-padding);
+  padding: 14px 12px 14px var(--footer-left-padding);
   background-color: var(--side-panel-background);
   height: var(--footer-height);
   position: absolute;
@@ -14,6 +14,6 @@
 
   .dx-drawer-opened & {
     opacity: 1;
-    transition: opacity 0.4s;
+    transition: opacity var(--dur-slow) var(--ease-out);
   }
 }

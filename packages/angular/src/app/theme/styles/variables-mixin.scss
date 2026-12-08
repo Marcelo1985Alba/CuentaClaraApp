@@ -1,6 +1,22 @@
 $theme-mode: null !default;
 
-@use "devextreme/scss/widgets/fluent/colors" as * with ($color: "blue", $mode: $theme-mode);
+@use "palette" as palette;
+
+// Misma configuración que dx-theme-light.scss / dx-theme-dark.scss: los tokens propios salen de la paleta de marca.
+@use "devextreme/scss/widgets/fluent/colors" as * with (
+  $color: "blue",
+  $mode: $theme-mode,
+  $base-font-family: palette.$cc-font-sans,
+  $base-accent: palette.cc($theme-mode, "accent"),
+  $base-accent-hover: palette.cc($theme-mode, "accent-hover"),
+  $base-success: palette.$cc-success,
+  $base-danger: palette.$cc-danger,
+  $base-warning: palette.$cc-accent,
+  $base-typography-bg: palette.cc($theme-mode, "bg"),
+  $base-bg: palette.cc($theme-mode, "surface"),
+  $base-text-color: palette.cc($theme-mode, "text"),
+  $base-border-color: palette.cc($theme-mode, "border")
+);
 @use "devextreme/scss/widgets/fluent/sizes" as * with ($size: "default");
 @use "devextreme/scss/widgets/fluent/fieldset/sizes" as *;
 @use "theme-special" as * with ($theme: "fluent");
@@ -19,7 +35,7 @@ $theme-mode: null !default;
   --content-padding: 24px;
   --page-padding: 32px;
   --header-toolbar-vertical-padding: 10px;
-  --footer-height: 70px;
+  --footer-height: 96px;
   --toolbar-vertical-padding: 16px;
   --toolbar-margin-bottom: var(--content-padding);
   --base-bg: var(--dx-component-color-bg);

@@ -14,6 +14,16 @@ import { Sale, SalesOrOpportunitiesByCategory } from '../types/analytics';
 
 const API_URL = 'https://js.devexpress.com/Demos/RwaService/api';
 
+// Rótulos de los calendarios demo del Calendario (grupos y categorías), traducidos.
+const CALENDARS = {
+  mine: $localize`Mis calendarios`,
+  other: $localize`Otros calendarios`,
+  tasks: $localize`Tareas`,
+  reminder: $localize`Recordatorios`,
+  contacts: $localize`Contactos`,
+  holidays: $localize`Feriados`,
+};
+
 @Injectable()
 export class DataService {
   constructor(private http: HttpClient) {}
@@ -136,15 +146,15 @@ export class DataService {
   public getListDS = () => from([[
     {
       key: 'id',
-      items: ['Brett Johnson', 'Tasks', 'Reminder', 'Contacts']
-        .map((text) => ({ list: 'My Calendars', text }))
-        .concat({ list: 'Other Calendars', text: 'Holidays' }),
+      items: ['Brett Johnson', CALENDARS.tasks, CALENDARS.reminder, CALENDARS.contacts]
+        .map((text) => ({ list: CALENDARS.mine, text }))
+        .concat({ list: CALENDARS.other, text: CALENDARS.holidays }),
     },
   ]]);
 
   public getDefaultListDS = () => from([[
     {
-      key: 'My Calendars',
+      key: CALENDARS.mine,
       items: [
         {
           id: 0,
@@ -154,28 +164,28 @@ export class DataService {
         },
         {
           id: 1,
-          text: 'Tasks',
+          text: CALENDARS.tasks,
           color: '#C8E6C9',
           checkboxColor: '#66BB6A',
         },
         {
           id: 2,
-          text: 'Reminder',
+          text: CALENDARS.reminder,
           color: '#FFCDD2',
           checkboxColor: '#EF5350',
         },
         {
           id: 3,
-          text: 'Contacts',
+          text: CALENDARS.contacts,
           color: '#FFE0B2',
           checkboxColor: '#FFA726',
         }],
     },
     {
-      key: 'Other Calendars',
+      key: CALENDARS.other,
       items: [{
         id: 4,
-        text: 'Holidays',
+        text: CALENDARS.holidays,
         color: '#F3E5F5',
         checkboxColor: '#AB47BC',
       }],

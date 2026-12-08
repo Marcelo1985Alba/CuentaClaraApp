@@ -1,0 +1,42 @@
+// Paleta de marca CuentaClara (SPEC 02): "Esmeralda + azul marino".
+
+// Única fuente de los colores: la usan los bundles de DevExtreme (dx-theme-*.scss),
+
+// los tokens propios (variables-mixin.scss) y la paleta de gráficos (theme/viz-palette.ts).
+@use "sass:map";
+
+$cc-primary: #059669;
+$cc-primary-hover: #047857;
+$cc-primary-dark: #34d399;
+$cc-navy: #0f172a;
+$cc-navy-soft: #1e293b;
+$cc-accent: #f59e0b;
+$cc-success: #16a34a;
+$cc-danger: #dc2626;
+
+$cc-font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
+$cc-font-display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", $cc-font-sans;
+
+$cc-modes: (
+  "light": (
+    "accent": $cc-primary,
+    "accent-hover": $cc-primary-hover,
+    "bg": #f1f5f9,
+    "surface": #fff,
+    "text": $cc-navy,
+    "border": #e2e8f0,
+  ),
+  "dark": (
+    "accent": $cc-primary-dark,
+    "accent-hover": #6ee7b7,
+    "bg": #020617,
+    "surface": $cc-navy,
+    "text": #e2e8f0,
+    "border": #1e293b,
+  ),
+);
+
+// Devuelve un color de la paleta para el modo ("light" | "dark").
+@function cc($mode, $name) {
+  @return map.get(map.get($cc-modes, $mode), $name);
+}

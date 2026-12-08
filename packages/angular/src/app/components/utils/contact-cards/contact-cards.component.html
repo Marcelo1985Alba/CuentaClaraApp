@@ -4,26 +4,26 @@
     [focusStateEnabled]="false"
     [showNavButtons]="true"
   >
-    <dxi-item title="Tasks">
+    <dxi-item title="Tareas" i18n-title>
       <card-tasks [tasks]="tasks" [isLoading]="isLoading"></card-tasks>
     </dxi-item>
-    <dxi-item title="Activities">
+    <dxi-item title="Actividades" i18n-title>
       <card-activities
         [activities]="activities"
         [showBy]="true"
         [isLoading]="isLoading"
       ></card-activities>
     </dxi-item>
-    <dxi-item title="Opportunities">
+    <dxi-item title="Oportunidades" i18n-title>
       <card-opportunities
         [openedOpportunities]="activeOpportunities"
         [closedOpportunities]="closedOpportunities"
       ></card-opportunities>
     </dxi-item>
-    <dxi-item title="Notes">
+    <dxi-item title="Notas" i18n-title>
       <card-notes [user]="contactName" [items]="notes"></card-notes>
     </dxi-item>
-    <dxi-item title="Messages">
+    <dxi-item title="Mensajes" i18n-title>
       <card-messages [user]="contactName" [items]="messages"></card-messages>
     </dxi-item>
   </dx-tab-panel>

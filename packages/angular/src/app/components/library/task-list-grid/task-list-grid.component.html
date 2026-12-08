@@ -23,15 +23,16 @@
   <dxo-sorting mode="multiple"></dxo-sorting>
   <dxo-header-filter [visible]="true"></dxo-header-filter>
 
-  <dxi-column dataField="text" caption="Subject" [hidingPriority]="7">
+  <dxi-column dataField="text" caption="Asunto" i18n-caption [hidingPriority]="7">
     <dxi-validation-rule type="required"></dxi-validation-rule>
   </dxi-column>
-  <dxi-column dataField="company" caption="Company" [hidingPriority]="6">
+  <dxi-column dataField="company" caption="Empresa" i18n-caption [hidingPriority]="6">
     <dxi-validation-rule type="required"></dxi-validation-rule>
   </dxi-column>
   <dxi-column
     dataField="priority"
-    caption="Priority"
+    caption="Prioridad"
+    i18n-caption
     [hidingPriority]="4"
     cellTemplate="cellPriority"
     editCellTemplate="editCellPriority"
@@ -41,7 +42,8 @@
   </dxi-column>
   <dxi-column
     dataField="startDate"
-    caption="Start Date"
+    caption="Fecha de inicio"
+    i18n-caption
     dataType="date"
     [hidingPriority]="2"
   >
@@ -49,19 +51,21 @@
   </dxi-column>
   <dxi-column
     dataField="dueDate"
-    caption="Due Date"
+    caption="Vencimiento"
+    i18n-caption
     dataType="date"
     sortOrder="asc"
     [hidingPriority]="1"
   >
     <dxi-validation-rule type="required"></dxi-validation-rule>
   </dxi-column>
-  <dxi-column dataField="owner" caption="Owner" [hidingPriority]="5">
+  <dxi-column dataField="owner" caption="Responsable" i18n-caption [hidingPriority]="5">
     <dxi-validation-rule type="required"></dxi-validation-rule>
   </dxi-column>
   <dxi-column
     dataField="status"
-    caption="Status"
+    caption="Estado"
+    i18n-caption
     [hidingPriority]="3"
     [minWidth]="120"
     cellTemplate="cellStatus"

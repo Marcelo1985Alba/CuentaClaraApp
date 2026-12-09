@@ -47,4 +47,5 @@ export * from './utils/toolbar-form/toolbar-form.component';
 export * from './utils/cookie-consent/cookie-consent.component';
 export * from './utils/grid-skeleton/grid-skeleton.component';
 export * from './utils/language-switcher/language-switcher.component';
+export * from './utils/logo/logo.component';
 export * from './utils/wizard-steps/wizard-steps.component';

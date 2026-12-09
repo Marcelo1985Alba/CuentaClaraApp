@@ -1,16 +1,18 @@
 import { IUserDto } from './../../../core/models/user/user-dto';
 import {
-  Component, NgModule, Input, Output, EventEmitter, OnInit,
+  ChangeDetectorRef, Component, NgModule, Input, Output, EventEmitter, OnDestroy, OnInit, ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Subscription } from 'rxjs';
 
 import { DxButtonModule } from 'devextreme-angular/ui/button';
-import { DxToolbarModule } from 'devextreme-angular/ui/toolbar';
+import { DxToolbarComponent, DxToolbarModule } from 'devextreme-angular/ui/toolbar';
 
 import { UserPanelModule } from '../user-panel/user-panel.component';
-import { AuthService, IUser } from 'src/app/services';
+import { AuthService, IUser, ScreenService } from 'src/app/services';
 import { ThemeSwitcherModule } from 'src/app/components/library/theme-switcher/theme-switcher.component';
 import { LanguageSwitcherModule } from 'src/app/components/utils/language-switcher/language-switcher.component';
+import { LogoModule, LogoVariante } from 'src/app/components/utils/logo/logo.component';
 
 @Component({
   selector: 'app-header',
@@ -18,7 +20,7 @@ import { LanguageSwitcherModule } from 'src/app/components/utils/language-switch
   styleUrls: ['./app-header.component.scss'],
 })
 
-export class AppHeaderComponent implements OnInit {
+export class AppHeaderComponent implements OnInit, OnDestroy {
   @Output()
   menuToggle = new EventEmitter<boolean>();
 
@@ -28,9 +30,17 @@ export class AppHeaderComponent implements OnInit {
   @Input()
   title!: string;
 
+  @ViewChild(DxToolbarComponent)
+  toolbar?: DxToolbarComponent;
+
   user: IUserDto | null = {id: '', userName: '', email: '', firstName:'', lastName:'', imageUrl: '', phoneNumber:'' };
 
   searchPlaceholder = $localize`Buscar`;
+
+  /** SPEC 04, A2: en pantallas XSmall (ScreenService) el header ya está cargado de controles y queda solo el símbolo. */
+  logoVariante: LogoVariante = 'horizontal';
+
+  private pantallaSub?: Subscription;
 
   userMenuItems = [
   {
@@ -41,13 +51,28 @@ export class AppHeaderComponent implements OnInit {
     },
   }];
 
-  constructor(private authService: AuthService) { }
+  constructor(private authService: AuthService, private screen: ScreenService, private cdr: ChangeDetectorRef) { }
 
   ngOnInit() {
+    this.pantallaSub = this.screen.xSmallScreenChanged.subscribe((esXSmall) => {
+      const variante: LogoVariante = esXSmall ? 'simbolo' : 'horizontal';
+      if (variante === this.logoVariante) {
+        return;
+      }
+      this.logoVariante = variante;
+      // dx-toolbar midió el ítem con la variante anterior: si no se vuelve a medir, al agrandar la ventana
+      // el buscador puede quedar encima del nombre (critique SPEC 04, F1).
+      this.cdr.detectChanges();
+      this.toolbar?.instance.repaint();
+    });
     // this.authService.getUser().subscribe((e) => this.user = e.data);
     const userJson = localStorage.getItem('currentUser');
     this.user = JSON.parse(userJson) as IUserDto;
     this.user.imageUrl = 'https://js.devexpress.com/Demos/WidgetsGallery/JSDemos/images/employees/01.png'
+  }
+
+  ngOnDestroy() {
+    this.pantallaSub?.unsubscribe();
   }
 
   toggleMenu = () => {
@@ -62,6 +87,7 @@ export class AppHeaderComponent implements OnInit {
     DxToolbarModule,
     ThemeSwitcherModule,
     LanguageSwitcherModule,
+    LogoModule,
     UserPanelModule,
   ],
   declarations: [AppHeaderComponent],

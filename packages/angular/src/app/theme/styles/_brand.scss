@@ -1,0 +1,143 @@
+/*
+ * Logo de CuentaClara (SPEC 04): colores por tono, entrada en auth, hover en el header y movimiento reducido.
+ * Va global (como _layout.scss) para no sumar al budget de 10 kB por componente.
+ * La geometría la genera `npm run brand` en components/utils/logo/logo-paths.ts.
+ */
+
+.cc-logo {
+  display: inline-flex;
+  flex: none;
+  line-height: 0;
+  vertical-align: middle;
+
+  svg {
+    display: block;
+    overflow: visible;
+  }
+
+  .cc-logo-acento {
+    color: var(--cc-logo-acento);
+  }
+
+  .cc-logo-neutro {
+    color: var(--cc-logo-neutro);
+  }
+
+  .cc-logo-texto {
+    color: var(--cc-logo-wordmark);
+  }
+}
+
+.cc-logo-fondo-oscuro {
+  --cc-logo-acento: #34d399;
+  --cc-logo-neutro: #fff;
+  --cc-logo-wordmark: #fff;
+}
+
+.cc-logo-fondo-claro {
+  --cc-logo-acento: #059669;
+  --cc-logo-neutro: #0f172a;
+  --cc-logo-wordmark: #0f172a;
+}
+
+// Un solo color: el del texto que lo rodea.
+.cc-logo-mono {
+  --cc-logo-acento: currentcolor;
+  --cc-logo-neutro: currentcolor;
+  --cc-logo-wordmark: currentcolor;
+}
+
+/*
+ * M1: entrada (auth). La C y el tilde se dibujan (stroke-dashoffset sobre pathLength="1") y después aparece el nombre.
+ * Total: 2 × 40 ms + 420 ms = 500 ms el símbolo; 360 ms + 240 ms = 600 ms el nombre (≤ 700 ms).
+ */
+
+@keyframes cc-logo-trazo {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes cc-logo-revelado {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cc-logo-aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.cc-logo-entrada {
+  .cc-logo-forma-trazo {
+    stroke-dasharray: 1;
+    animation: cc-logo-trazo var(--dur-slow) var(--ease-out) both;
+    animation-delay: calc(var(--i) * var(--stagger-step) * 2);
+  }
+
+  .cc-logo-forma-revelado {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: cc-logo-revelado var(--dur-slow) var(--ease-spring) both;
+    animation-delay: calc(var(--i) * var(--stagger-step));
+  }
+
+  .cc-logo-wordmark {
+    animation: cc-logo-aparecer var(--dur-base) var(--ease-out) both;
+    animation-delay: calc(var(--stagger-step) * 9);
+  }
+}
+
+// M2: hover (header y política de cookies). El tilde "se puntea": se vuelve a trazar en 240 ms, como en la entrada.
+
+.cc-logo-hover:hover .cc-logo-neutro {
+  stroke-dasharray: 1;
+  animation: cc-logo-trazo var(--dur-base) var(--ease-out);
+}
+
+// Colores forzados (alto contraste): Chrome no fuerza el color de los paths del SVG; todo pasa al color del texto.
+@media (forced-colors: active) {
+  .cc-logo {
+    --cc-logo-acento: canvastext;
+    --cc-logo-neutro: canvastext;
+    --cc-logo-wordmark: canvastext;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-logo-entrada {
+    .cc-logo-forma-trazo,
+    .cc-logo-forma-revelado,
+    .cc-logo-wordmark {
+      animation-name: none;
+    }
+  }
+
+  .cc-logo-hover:hover .cc-logo-neutro {
+    animation-name: none;
+  }
+}

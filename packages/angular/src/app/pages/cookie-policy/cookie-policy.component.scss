@@ -21,8 +21,11 @@
   color: #fff;
 }
 
-.policy-header .cc-wordmark {
-  color: #fff;
+.policy-logo {
+  display: inline-flex;
+  padding: 4px;
+  margin: -4px;
+  border-radius: 6px;
 }
 
 .policy-header-tools {

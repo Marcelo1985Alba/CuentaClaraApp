@@ -51,15 +51,18 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 14px;
   margin-top: auto;
   color: #fff;
   text-align: center;
 }
 
+// El logo se dibuja solo (movimiento="entrada"); el tagline aparece cuando termina el nombre.
 .auth-tagline {
   color: #cbd5e1;
   font-size: 15px;
+  animation: cc-fade-up var(--dur-base) var(--ease-out) both;
+  animation-delay: calc(var(--stagger-step) * 10);
 }
 
 .auth-links {

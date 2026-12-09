@@ -8,8 +8,55 @@
     <meta name="description" data-cc-meta="description" content="CuentaClara es una plataforma web para la conciliación bancaria de empresas: cruza extractos bancarios con registros contables." />
     <meta name="theme-color" content="#0F172A" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="icon" href="favicon.ico" sizes="16x16 32x32" />
+    <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <style>
+      /* Pantalla de carga (SPEC 04, P1/M3). El símbolo y el script los genera `npm run brand`;
+         la retira ocultarSplash() (src/app/core/brand/splash.ts) cuando arranca Angular. */
+      #cc-splash {
+        --cc-splash-fondo: #f1f5f9;
+        --cc-splash-acento: #059669;
+        --cc-splash-neutro: #0f172a;
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        display: grid;
+        place-items: center;
+        background: var(--cc-splash-fondo);
+        pointer-events: none;
+        transition: opacity var(--dur-base, 240ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+        /* Grupo propio en la view transition de la primera navegación: si no, la captura "vieja" de la
+           pantalla raíz incluye la pantalla de carga y se funde sobre la app con un segundo símbolo. */
+        view-transition-name: cc-splash;
+      }
+      #cc-splash[data-tema="oscuro"] {
+        --cc-splash-fondo: #020617;
+        --cc-splash-acento: #34d399;
+        --cc-splash-neutro: #ffffff;
+      }
+      #cc-splash svg {
+        height: 64px;
+        width: auto;
+        animation: cc-splash-pulso 1.2s var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)) infinite;
+      }
+      #cc-splash .cc-splash-acento { color: var(--cc-splash-acento); }
+      #cc-splash .cc-splash-neutro { color: var(--cc-splash-neutro); }
+      #cc-splash.cc-splash-saliendo { opacity: 0; }
+      @keyframes cc-splash-pulso {
+        50% { opacity: 0.55; transform: scale(0.94); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #cc-splash,
+        #cc-splash svg { animation: none; transition: none; }
+      }
+      @media (forced-colors: active) {
+        #cc-splash {
+          --cc-splash-acento: CanvasText;
+          --cc-splash-neutro: CanvasText;
+        }
+      }
+    </style>
     <!-- SEO (SPEC 02): valores en español; tools/postbuild.mjs completa __SITE_URL__, __LOCALE__,
          los textos de cada idioma (data-cc-meta, desde tools/seo/meta.json) y los alternates hreflang. -->
     <link rel="canonical" href="__SITE_URL__/__LOCALE__/" />
@@ -30,6 +77,18 @@
     <meta name="twitter:image" content="__SITE_URL__/__LOCALE__/assets/og/og-image-__LOCALE__.png" />
   </head>
   <body class="dx-viewport">
+    <!-- cc-splash:inicio (lo genera `npm run brand`; no editar a mano) -->
+    <div id="cc-splash" data-tema="claro" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 71.18 84" focusable="false"><path class="cc-splash-acento" d="M74.31 24.82A35 35 0 1 0 74.31 75.18" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="butt" stroke-linejoin="round"/><path class="cc-splash-neutro" d="M38 54.5L45.5 62L63.5 43" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <script>
+      (function () {
+        var tema = 'claro';
+        try { if (localStorage.getItem('app-theme') === 'dark') { tema = 'oscuro'; } } catch (e) { /* sin acceso: claro */ }
+        document.getElementById('cc-splash').setAttribute('data-tema', tema);
+      })();
+    </script>
+    <!-- cc-splash:fin -->
     <app-root></app-root>
   </body>
 </html>

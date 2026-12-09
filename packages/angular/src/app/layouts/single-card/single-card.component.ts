@@ -4,6 +4,7 @@ import { RouterModule } from '@angular/router';
 import { DxScrollViewModule } from 'devextreme-angular/ui/scroll-view';
 import { CardAuthModule } from '../../components/library/card-auth/card-auth.component';
 import { LanguageSwitcherModule } from '../../components/utils/language-switcher/language-switcher.component';
+import { LogoModule } from '../../components/utils/logo/logo.component';
 import { ConsentService } from '../../core/consent/consent.service';
 
 @Component({
@@ -26,7 +27,7 @@ export class SingleCardComponent {
 }
 
 @NgModule({
-  imports: [CommonModule, RouterModule, DxScrollViewModule, CardAuthModule, LanguageSwitcherModule],
+  imports: [CommonModule, RouterModule, DxScrollViewModule, CardAuthModule, LanguageSwitcherModule, LogoModule],
   exports: [SingleCardComponent],
   declarations: [SingleCardComponent],
 })

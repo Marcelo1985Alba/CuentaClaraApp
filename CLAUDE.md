@@ -28,9 +28,10 @@ SITE_URL=http://localhost:8080 npm run build   # ng build de es/en/pt + postbuil
 npm run serve:build              # sirve build/ en http://localhost:8080 (raíz que redirige + 3 idiomas)
 npm run extract-i18n             # textos → src/locale/messages.json
 npm run i18n:check               # compara claves de messages.json con messages.en.json / messages.pt.json
-npm run e2e                      # Playwright (e2e/): consentimiento, analítica y liquidaciones; levanta ng serve en 4300 (config e2e) y 4301 (development)
+npm run e2e                      # Playwright (e2e/): consentimiento, analítica, liquidaciones y marca; levanta ng serve en 4300 (config e2e) y 4301 (development)
 PW_CHANNEL=chrome npm run e2e    # usa el Chrome instalado si no está el Chromium de Playwright
-npm run brand                    # regenera imágenes OpenGraph, favicon.ico y apple-touch-icon
+npm run brand                    # kit de marca desde tools/brand/logo.mjs: SVG, favicons, íconos, OG, logo-paths.ts y splash
+npm run brand:conceptos          # regenera docs/marca/conceptos.html/.png (exploración de símbolos del SPEC 04)
 npm test                         # Karma/Jasmine (hoy no hay archivos *.spec.ts)
 npx ng lint
 ```
@@ -163,6 +164,30 @@ Subida de imágenes: `FormPhotoComponent` (`components/utils/form-photo`) hace P
 - Paleta en `theme/styles/_palette.scss` (esmeralda `#059669` / `#34d399` en oscuro, azul marino `#0F172A`). El tema DevExtreme se compila desde `dx-theme-light.scss` / `dx-theme-dark.scss` (módulos Fluent con `with (...)`) conservando los `bundleName` `theme-light` / `theme-dark` que usa `ThemeService`. Los gráficos usan la paleta viz `cuentaclara` (`theme/viz-palette.ts`).
 - Tokens de movimiento en `theme/styles/_motion.scss` (`--ease-out`, `--ease-spring`, `--dur-*`, `--stagger-step`). Toda `transition`/`animation` nueva usa `var(--ease-...)`. Estilos de marca y layout (header y menú azul marino, footer, auth) en `theme/styles/_layout.scss`: van globales para no romper el budget de 10 kB por componente.
 - Stagger: `listStagger` (`core/motion/animations.ts`) en listas `*ngFor`, `.cc-stagger` en grupos estáticos y `.cc-form-stagger` en `dx-form`. `dx-tab-panel` crea sus pestañas ocultas al cargar, así que una lista dentro de una pestaña anima a escondidas: esas tarjetas (`card-notes`, `card-messages`, `card-opportunities`) pintan sus ítems recién cuando se ven, con `whenVisible()` y el campo `shown`. Morph: `MorphService.run()` / `toPopup()` con la View Transitions API; durante un Morph `<html>` lleva `cc-morphing`. El router usa `enableViewTransitions` y `.content` es el grupo `cc-page`. Todo respeta `prefers-reduced-motion`.
+
+## Marca (SPEC 04)
+
+- **Fuente única:** `tools/brand/logo.mjs` (símbolo "C con check", colores por tono y composición). El nombre "CuentaClara" sale de `tools/brand/wordmark.mjs`: Plus Jakarta Sans 800 de `@fontsource/plus-jakarta-sans`, pasada a trazos con `opentype.js`, con tracking −0,03 em y `AJUSTES_KERNING`.
+- **Qué genera `npm run brand`** (`tools/brand/generate.mjs`):
+  - el kit `src/assets/brand/cuentaclara-{horizontal,vertical,simbolo}-{fondo-oscuro,fondo-claro,mono}.svg` y `src/favicon.svg`;
+  - `src/app/components/utils/logo/logo-paths.ts` y el bloque entre `<!-- cc-splash:inicio -->` y `<!-- cc-splash:fin -->` de `src/index.html`;
+  - `favicon.ico` (16, 32 y 48 px), `assets/icons/{apple-touch-icon,icon-192,icon-512,icon-maskable-512}.png` (falla si el maskable se sale del círculo seguro del 80 %) y las 3 imágenes OG.
+
+  Los archivos generados no se editan a mano, y dos corridas seguidas no dejan cambios en los textos. Sin el Chromium de Playwright, usa Chrome (`PW_CHANNEL=chrome`).
+- **`cc-logo`** (`LogoComponent`/`LogoModule` en `components/utils/logo/`):
+  - inputs `variante` (`horizontal` | `vertical` | `simbolo`), `tono` (`fondo-oscuro` | `fondo-claro` | `mono`, que usa `currentColor`), `movimiento` (`ninguno` | `entrada` | `hover`) y `alto` en px;
+  - host con `role="img"` y `aria-label="CuentaClara"`, sin traducir;
+  - estilos y keyframes en `theme/styles/_brand.scss` (global).
+
+  Se usa en el header (horizontal con `hover`; solo el símbolo con `ScreenService.xSmallScreenChanged`), en `single-card` (vertical con `entrada`) y en `#/cookies` (horizontal con `hover`, dentro del link a `/`). En el header y en cookies mide 24 px. Al cambiar de variante, el header llama a `repaint()` del `dx-toolbar`: si no, el buscador puede tapar el nombre. Con `forced-colors: active` todo el logo pasa a `CanvasText`. Ya no existe `.cc-wordmark`.
+- **Pantalla de carga:**
+  - `#cc-splash` en `src/index.html` va fuera de `<app-root>`, con `aria-hidden` y `pointer-events: none`; sus estilos están en el `<head>`.
+  - Un script inline lee `localStorage['app-theme']`: `dark` → `#020617`; si no, `#F1F5F9`.
+  - `core/brand/splash.ts` (`ocultarSplash()`) la retira desde `main.ts`, en el `then` y en el `catch` del bootstrap. El fundido arranca dos cuadros después (doble `requestAnimationFrame`), porque al resolver el bootstrap el hilo principal está ocupado.
+  - Tiene `view-transition-name: cc-splash`: sin eso, la view transition de la primera navegación (`enableViewTransitions`) la captura dentro de la raíz y la funde sobre la app como un segundo símbolo.
+  - Si algún día se agrega una CSP, hay que permitir ese script inline (hash o nonce).
+- **Web manifest:** la fuente es `src/manifest.webmanifest`, en español; está en los `assets` de `angular.json` y enlazado en `index.html`. `postbuild.mjs` escribe uno por idioma con `name`, `description` y `lang` de `tools/seo/meta.json`, y falla si no es JSON válido o si falta un ícono. No hay service worker.
+- **Guía de uso:** `docs/marca/logo.md` (archivos, tonos, resguardo, tamaños mínimos, usos incorrectos y movimiento). Los conceptos explorados están en `docs/marca/conceptos.html`. El e2e es `e2e/marca.spec.ts`.
 
 ## Consentimiento y analítica
 

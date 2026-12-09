@@ -1,14 +1,24 @@
-// Genera los recursos de marca (SPEC 02, S1/S2) con Playwright:
-//   src/assets/og/og-image-{es,en,pt}.png  (1200×630, uno por idioma porque lleva texto)
-//   src/favicon.ico                        (16 y 32 px, PNG dentro de ICO)
-//   src/assets/icons/apple-touch-icon.png  (180×180)
-// a partir de tools/brand/og-image.html, tools/seo/meta.json y src/favicon.svg.
+// Genera los recursos de marca de CuentaClara (SPEC 02 S1/S2 y SPEC 04 G1) a partir de tools/brand/logo.mjs,
+// la única fuente del logo:
+//   src/assets/brand/cuentaclara-{horizontal,vertical,simbolo}-{fondo-oscuro,fondo-claro,mono}.svg  (kit, 9 SVG)
+//   src/favicon.svg                                    (símbolo sobre azul marino redondeado)
+//   src/app/components/utils/logo/logo-paths.ts        (geometría para el componente cc-logo)
+//   src/index.html                                     (bloque de la pantalla de carga, entre <!-- cc-splash:… -->)
+//   src/favicon.ico                                    (16, 32 y 48 px, PNG dentro de ICO)
+//   src/assets/icons/apple-touch-icon.png              (180×180, a sangre)
+//   src/assets/icons/icon-192.png, icon-512.png        (web manifest)
+//   src/assets/icons/icon-maskable-512.png             (web manifest, purpose "maskable")
+//   src/assets/og/og-image-{es,en,pt}.png              (1200×630, uno por idioma porque lleva texto)
+// Los textos (SVG, TS, HTML) solo se reescriben si cambian, y la salida es determinística.
 // Uso: npm run brand   (si no está el Chromium de Playwright: npx playwright install chromium, o PW_CHANNEL=chrome)
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
+import {
+  AZUL_MARINO, componer, documentoSvg, iconoSvg, REMATES, SIMBOLO, TONOS, VARIANTES, wordmark,
+} from './logo.mjs';
 
 const require = createRequire(import.meta.url);
 const brandDir = dirname(fileURLToPath(import.meta.url));
@@ -17,7 +27,6 @@ const src = join(root, 'src');
 
 const meta = JSON.parse(readFileSync(join(brandDir, '..', 'seo', 'meta.json'), 'utf8'));
 const template = readFileSync(join(brandDir, 'og-image.html'), 'utf8');
-const faviconSvg = readFileSync(join(src, 'favicon.svg'), 'utf8');
 
 // Las fuentes van embebidas como data: URL (una página creada con setContent no puede leer file://).
 const fontFile = (pkg, file) => {
@@ -29,6 +38,136 @@ const FONT_SANS = fontFile('@fontsource-variable/inter', 'inter-latin-wght-norma
 
 const CHECK = '<span class="check"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
 const AMOUNTS = [184250.4, 12980, 3415.75];
+
+/** Ícono maskable: Android puede recortar todo lo que quede fuera del círculo central del 80 %. */
+const MASKABLE = { lado: 512, diametroSeguro: 410 };
+
+const log = (file) => console.log(`[brand] ${relative(root, file)}`);
+
+/** Escribe un archivo de texto solo si cambió (dos corridas seguidas no dejan cambios). */
+function escribirTexto(file, contenido) {
+  mkdirSync(dirname(file), { recursive: true });
+  if (existsSync(file) && readFileSync(file, 'utf8') === contenido) {
+    return;
+  }
+  writeFileSync(file, contenido);
+  log(file);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Vectores: kit, favicon.svg, logo-paths.ts y pantalla de carga
+// ---------------------------------------------------------------------------------------------
+
+function generarKit() {
+  for (const variante of VARIANTES) {
+    for (const tono of TONOS) {
+      escribirTexto(join(src, 'assets', 'brand', `cuentaclara-${variante}-${tono}.svg`), `${documentoSvg(SIMBOLO, variante, tono)}\n`);
+    }
+  }
+}
+
+/** Literal TypeScript con comillas simples (para logo-paths.ts). */
+function literalTs(valor, sangria = '') {
+  const interior = `${sangria}  `;
+  if (Array.isArray(valor)) {
+    return `[\n${valor.map((v) => `${interior}${literalTs(v, interior)},`).join('\n')}\n${sangria}]`;
+  }
+  if (valor && typeof valor === 'object') {
+    const claves = Object.entries(valor).filter(([, v]) => v !== undefined);
+    return `{\n${claves.map(([k, v]) => `${interior}${k}: ${literalTs(v, interior)},`).join('\n')}\n${sangria}}`;
+  }
+  if (typeof valor === 'string') {
+    return `'${valor.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+  }
+  return String(valor);
+}
+
+function logoPathsTs() {
+  const w = wordmark();
+  const lockup = (variante) => {
+    const c = componer(SIMBOLO, variante);
+    return { viewBox: c.viewBox, simbolo: c.simbolo, wordmark: c.wordmark };
+  };
+  const simbolo = {
+    viewBox: componer(SIMBOLO, 'simbolo').viewBox,
+    formas: SIMBOLO.formas.map(({ d, rol, animacion, anchoTrazo, remate }) => ({ d, rol, animacion, anchoTrazo, remate })),
+  };
+  return `// Generado por \`npm run brand\` (tools/brand/generate.mjs) a partir de tools/brand/logo.mjs. No editar a mano.
+
+/** acento = esmeralda; neutro = blanco o azul marino según el tono. */
+export type LogoRol = 'acento' | 'neutro';
+
+/** trazo: se dibuja con stroke-dashoffset; revelado: aparece con escala y opacidad. */
+export type LogoAnimacion = 'trazo' | 'revelado';
+
+export interface LogoForma {
+  d: string;
+  rol: LogoRol;
+  animacion: LogoAnimacion;
+  /** Si está, la forma es un trazo de ese ancho (en unidades del viewBox); si no, un relleno. */
+  anchoTrazo?: number;
+  remate?: 'recto' | 'redondo';
+}
+
+export interface LogoLockup {
+  viewBox: string;
+  /** transform del grupo del símbolo */
+  simbolo: string;
+  /** transform del grupo del wordmark */
+  wordmark: string;
+}
+
+export const SIMBOLO: { viewBox: string; formas: LogoForma[] } = ${literalTs(simbolo)};
+
+export const WORDMARK: { viewBox: string; d: string } = ${literalTs({ viewBox: `0 0 ${Math.round(w.ancho * 100) / 100} ${Math.round(w.alto * 100) / 100}`, d: w.d })};
+
+export const LOCKUPS: Record<'horizontal' | 'vertical', LogoLockup> = ${literalTs({ horizontal: lockup('horizontal'), vertical: lockup('vertical') })};
+`;
+}
+
+/**
+ * Bloque de la pantalla de carga (SPEC 04, P1/M3). Los estilos están en el <head> de src/index.html.
+ * El script solo lee el tema guardado por ThemeService; si no hay o falla, queda el claro.
+ */
+function bloqueSplash() {
+  const [x1, y1, x2, y2] = SIMBOLO.caja;
+  const formas = SIMBOLO.formas
+    .map((forma) => `<path class="cc-splash-${forma.rol}" d="${forma.d}" fill="none" stroke="currentColor" stroke-width="${forma.anchoTrazo}" stroke-linecap="${REMATES[forma.remate ?? 'redondo']}" stroke-linejoin="round"/>`)
+    .join('');
+  return [
+    '<!-- cc-splash:inicio (lo genera `npm run brand`; no editar a mano) -->',
+    '    <div id="cc-splash" data-tema="claro" aria-hidden="true">',
+    `      <svg xmlns="http://www.w3.org/2000/svg" viewBox="${x1} ${y1} ${Math.round((x2 - x1) * 100) / 100} ${y2 - y1}" focusable="false">${formas}</svg>`,
+    '    </div>',
+    '    <script>',
+    '      (function () {',
+    "        var tema = 'claro';",
+    "        try { if (localStorage.getItem('app-theme') === 'dark') { tema = 'oscuro'; } } catch (e) { /* sin acceso: claro */ }",
+    "        document.getElementById('cc-splash').setAttribute('data-tema', tema);",
+    '      })();',
+    '    </script>',
+    '    <!-- cc-splash:fin -->',
+  ].join('\n');
+}
+
+function generarSplash() {
+  const file = join(src, 'index.html');
+  const html = readFileSync(file, 'utf8');
+  const marcas = /<!-- cc-splash:inicio[\s\S]*?<!-- cc-splash:fin -->/;
+  if (!marcas.test(html)) {
+    throw new Error('src/index.html no tiene el bloque <!-- cc-splash:inicio --> … <!-- cc-splash:fin -->.');
+  }
+  escribirTexto(file, html.replace(marcas, bloqueSplash()));
+}
+
+generarKit();
+escribirTexto(join(src, 'favicon.svg'), `${iconoSvg(SIMBOLO, { ocupacion: 80, radio: 20 })}\n`);
+escribirTexto(join(src, 'app', 'components', 'utils', 'logo', 'logo-paths.ts'), logoPathsTs());
+generarSplash();
+
+// ---------------------------------------------------------------------------------------------
+// Raster: íconos y OpenGraph
+// ---------------------------------------------------------------------------------------------
 
 async function launch() {
   const channel = process.env.PW_CHANNEL;
@@ -49,7 +188,7 @@ function ogHtml(lang) {
     LANG: lang,
     FONT_DISPLAY,
     FONT_SANS,
-    LOGO: faviconSvg,
+    LOGO: documentoSvg(SIMBOLO, 'horizontal', 'fondo-oscuro'),
     TAGLINE: t.tagline,
     SUBLINE: t.subline,
     BANK: t.ogBank,
@@ -83,10 +222,42 @@ function toIco(pngs) {
   return Buffer.concat([header, ...entries, ...pngs.map((p) => p.data)]);
 }
 
-async function renderSvg(page, size, background) {
+async function renderSvg(page, svg, size) {
   await page.setViewportSize({ width: size, height: size });
-  await page.setContent(`<html><body style="margin:0;background:${background}">${faviconSvg.replace('<svg ', `<svg width="${size}" height="${size}" `)}</body></html>`);
-  return page.screenshot({ omitBackground: background === 'transparent', clip: { x: 0, y: 0, width: size, height: size } });
+  await page.setContent(`<html><body style="margin:0;background:transparent">${svg.replace('<svg ', `<svg width="${size}" height="${size}" style="display:block" `)}</body></html>`);
+  return page.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: size, height: size } });
+}
+
+/**
+ * Falla si algún píxel fuera del círculo seguro del ícono maskable no es azul marino:
+ * eso es lo que Android podría recortar.
+ */
+async function validarMaskable(page, png) {
+  const fuera = await page.evaluate(async ({ b64, lado, diametro, fondo }) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = lado;
+    canvas.height = lado;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const { data } = ctx.getImageData(0, 0, lado, lado);
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(fondo.slice(i, i + 2), 16));
+    const radio = diametro / 2;
+    let malos = 0;
+    for (let y = 0; y < lado; y++) {
+      for (let x = 0; x < lado; x++) {
+        if (Math.hypot(x + 0.5 - lado / 2, y + 0.5 - lado / 2) <= radio) continue;
+        const i = (y * lado + x) * 4;
+        if (data[i] !== r || data[i + 1] !== g || data[i + 2] !== b || data[i + 3] !== 255) malos++;
+      }
+    }
+    return malos;
+  }, { b64: png.toString('base64'), lado: MASKABLE.lado, diametro: MASKABLE.diametroSeguro, fondo: AZUL_MARINO });
+  if (fuera > 0) {
+    throw new Error(`icon-maskable-512.png: ${fuera} píxeles fuera del círculo seguro de ${MASKABLE.diametroSeguro} px no son ${AZUL_MARINO}.`);
+  }
 }
 
 const browser = await launch();
@@ -100,20 +271,34 @@ try {
     await page.evaluate(() => document.fonts.ready);
     const file = join(src, 'assets', 'og', `og-image-${lang}.png`);
     await page.screenshot({ path: file, clip: { x: 0, y: 0, width: 1200, height: 630 } });
-    console.log(`[brand] ${file}`);
+    log(file);
   }
 
+  const favicon = iconoSvg(SIMBOLO, { ocupacion: 80, radio: 20 });
   const icons = [];
-  for (const size of [16, 32]) {
-    icons.push({ size, data: await renderSvg(page, size, 'transparent') });
+  for (const size of [16, 32, 48]) {
+    icons.push({ size, data: await renderSvg(page, favicon, size) });
   }
   writeFileSync(join(src, 'favicon.ico'), toIco(icons));
-  console.log(`[brand] ${join(src, 'favicon.ico')}`);
+  log(join(src, 'favicon.ico'));
 
-  // iOS aplica su propia máscara redondeada: el ícono va a sangre sobre el azul marino.
-  mkdirSync(join(src, 'assets', 'icons'), { recursive: true });
-  writeFileSync(join(src, 'assets', 'icons', 'apple-touch-icon.png'), await renderSvg(page, 180, '#0F172A'));
-  console.log(`[brand] ${join(src, 'assets', 'icons', 'apple-touch-icon.png')}`);
+  const iconos = join(src, 'assets', 'icons');
+  mkdirSync(iconos, { recursive: true });
+  const raster = [
+    // iOS aplica su propia máscara redondeada: el ícono va a sangre sobre el azul marino.
+    ['apple-touch-icon.png', 180, iconoSvg(SIMBOLO, { ocupacion: 66, radio: 0 })],
+    ['icon-192.png', 192, iconoSvg(SIMBOLO, { ocupacion: 66, radio: 22 })],
+    ['icon-512.png', 512, iconoSvg(SIMBOLO, { ocupacion: 66, radio: 22 })],
+    ['icon-maskable-512.png', MASKABLE.lado, iconoSvg(SIMBOLO, { ocupacion: 66, radio: 0 })],
+  ];
+  for (const [nombre, size, svg] of raster) {
+    const png = await renderSvg(page, svg, size);
+    if (nombre.startsWith('icon-maskable')) {
+      await validarMaskable(page, png);
+    }
+    writeFileSync(join(iconos, nombre), png);
+    log(join(iconos, nombre));
+  }
 } finally {
   await browser.close();
 }

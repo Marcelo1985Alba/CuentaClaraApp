@@ -5,6 +5,7 @@ import { DxButtonModule } from 'devextreme-angular/ui/button';
 import { ConsentService, CONSENT_MAX_AGE_DAYS } from 'src/app/core/consent/consent.service';
 import { LanguageSwitcherModule } from 'src/app/components/utils/language-switcher/language-switcher.component';
 import { ThemeSwitcherModule } from 'src/app/components/library/theme-switcher/theme-switcher.component';
+import { LogoModule } from 'src/app/components/utils/logo/logo.component';
 
 /**
  * Política de cookies (SPEC 02, P3). Ruta pública #/cookies, igual en los tres idiomas.
@@ -35,7 +36,7 @@ export class CookiePolicyComponent {
 }
 
 @NgModule({
-  imports: [CommonModule, RouterModule, DxButtonModule, LanguageSwitcherModule, ThemeSwitcherModule],
+  imports: [CommonModule, RouterModule, DxButtonModule, LanguageSwitcherModule, LogoModule, ThemeSwitcherModule],
   declarations: [CookiePolicyComponent],
   exports: [CookiePolicyComponent],
 })

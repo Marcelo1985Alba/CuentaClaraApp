@@ -1,0 +1,16 @@
+{
+  "name": "CuentaClara — Conciliación bancaria para empresas",
+  "short_name": "CuentaClara",
+  "description": "CuentaClara es una plataforma web para la conciliación bancaria de empresas: cruza extractos bancarios con registros contables.",
+  "lang": "es-AR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#0F172A",
+  "background_color": "#0F172A",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

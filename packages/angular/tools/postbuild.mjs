@@ -2,6 +2,7 @@
 //
 // - Exige la variable de entorno SITE_URL (URL pública absoluta del sitio, p. ej. https://cuentaclara.com.ar).
 // - Completa __SITE_URL__ y __LOCALE__ y los metadatos por idioma en build/<idioma>/index.html.
+// - Escribe build/<idioma>/manifest.webmanifest con los textos de cada idioma (SPEC 04, P2).
 // - Escribe en la raíz del sitio: index.html (redirige al idioma), robots.txt y sitemap.xml.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -69,6 +70,35 @@ function localizeIndex(html, locale, meta, siteUrl) {
   return out.split('__SITE_URL__').join(siteUrl).split('__LOCALE__').join(locale);
 }
 
+/**
+ * Web manifest por idioma (SPEC 04, P2): name, description y lang salen de meta.json (lang desde ogLocale, con guion).
+ * Falla si el manifest no es JSON válido o si falta alguno de sus íconos.
+ */
+function localizeManifest(locale, meta) {
+  const file = join(buildDir, locale, 'manifest.webmanifest');
+  if (!existsSync(file)) {
+    fail(`No existe ${file}. ¿Está src/manifest.webmanifest en los assets de angular.json?`);
+  }
+  let manifest;
+  try {
+    manifest = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (error) {
+    fail(`${file} no es JSON válido: ${error.message}`);
+  }
+  const data = meta[locale];
+  manifest.name = data.title;
+  manifest.description = data.description;
+  manifest.lang = data.ogLocale.replace('_', '-');
+  for (const icon of manifest.icons ?? []) {
+    if (!existsSync(join(buildDir, locale, icon.src))) {
+      fail(`${file}: no existe el ícono ${icon.src}.`);
+    }
+  }
+  const content = `${JSON.stringify(manifest, null, 2)}\n`;
+  JSON.parse(content);
+  writeFileSync(file, content);
+}
+
 function assertNoPlaceholders(file, content) {
   const left = content.match(/__(SITE_URL|LOCALE|BUILD_DATE)__|data-cc-meta/);
   if (left) {
@@ -88,6 +118,7 @@ for (const locale of LOCALES) {
   const html = localizeIndex(readFileSync(file, 'utf8'), locale, meta, siteUrl);
   assertNoPlaceholders(file, html);
   writeFileSync(file, html);
+  localizeManifest(locale, meta);
 }
 
 const rootFiles = {
@@ -101,4 +132,4 @@ for (const [name, template] of Object.entries(rootFiles)) {
   writeFileSync(join(buildDir, name), content);
 }
 
-console.log(`[postbuild] SITE_URL=${siteUrl} · idiomas: ${LOCALES.join(', ')} · raíz: index.html, robots.txt, sitemap.xml`);
+console.log(`[postbuild] SITE_URL=${siteUrl} · idiomas: ${LOCALES.join(', ')} (index.html y manifest.webmanifest) · raíz: index.html, robots.txt, sitemap.xml`);

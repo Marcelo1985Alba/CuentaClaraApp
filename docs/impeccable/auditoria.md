@@ -276,3 +276,95 @@ La prueba de punta a punta (API y SQL Server reales, sin mocks) no encontró err
 | R1 | Las 3 rutas | Importes de 4 dígitos sin separador de miles ("-4000,00" junto a "100.000,00"): en `es`, Intl agrupa recién desde 5 dígitos (`minimumGroupingDigits` 2) | P2 | Corregido | `FORMATO_IMPORTE` y `formatImporte` usan `Intl.NumberFormat` con `useGrouping: 'always'` en el idioma del build (`core/liquidaciones/liquidaciones.formato.ts`), como el Excel. |
 | R2 | Historial | "Subido por" (H3) quedaba oculta por `hidingPriority` a 1440 px con el menú abierto | P2 | Corregido | Se reordenaron las prioridades: se ocultan primero "Comercio" y "Fecha de carga". |
 | R3 | Toda la app (títulos en Plus Jakarta Sans) | Con `letter-spacing` negativo, el espacio entre palabras medía ~3 px ("Revisá los conceptos" se leía casi pegado) | P3 | Corregido | `word-spacing: 0.08em` en la regla global de títulos (`styles.scss`) y en el mixin `header` (`variables.scss`). |
+
+## SPEC 04 — Logo y kit de marca
+
+### Critique de la página de conceptos (Q1, primer pase)
+
+Impeccable 4.13.2, `critique` sobre `docs/marca/conceptos.html` (D1), antes de mostrarle los conceptos al usuario. Corrió en dos subagentes aislados:
+- A: revisión de diseño, sin ver el detector;
+- B: el detector (`impeccable detect`), sobre el archivo y en el navegador a 1440 y 390 px.
+
+El snapshot está en `.impeccable/critique/` (ignorado por git).
+
+**Puntaje (A, heurísticas de Nielsen, 0–4):** H2 2, H4 2, H5 2, H6 2, H8 2 y H10 2, o sea **12/24 (50 %, Acceptable)**. H1, H3, H7 y H9 son n/a: es una página estática, sin estados ni errores.
+
+**Hallazgos de la revisión de diseño (A):**
+
+| N° | Dónde | Hallazgo | Sev. | Estado | Acción o motivo |
+| --- | --- | --- | :---: | --- | --- |
+| F1 | B | Las columnas no sumaban lo mismo (112 contra 122): la idea es "todo cuadra" y la geometría no cuadraba | P1 | Corregido | Arriba 51 / 24 / 37,5 y abajo 24 / 51 / 37,5: 112,5 = 112,5. |
+| F2 | B en el header | Junto al ☰ se leía como un segundo menú | P1 | Corregido | Columnas verticales en lugar de barras horizontales apiladas. |
+| F3 | B a 16 px | Ilegible | P1 | Corregido | Columnas de 22, separación 9 y radio 6. |
+| F4 | B en el logo horizontal | Demasiado denso al lado del nombre | P2 | Corregido | 1,32 mayúsculas (`proporciones` del símbolo). |
+| F5 | B en un color | El corte entre extracto y registros dependía solo del color | P2 | Corregido | La separación de 9 marca el corte sin color. |
+| F6 | B | Se aparta del spec, que habla de "dos barras" | P2 | Descartado | El spec describe la idea (extracto y registros que cuadran), no la geometría. Si se elige B, se anota en `docs/marca/logo.md`. |
+| F7 | C | Era el ícono "copiar" que la app ya usa (`icon="copy"` en user-profile y crm-contact-details) | P1 | Corregido | Hojas verticales de 46 × 60 con la franja compartida debajo de los contornos. Riesgo residual: el desfase vertical, necesario para que se lean dos hojas, todavía recuerda a "copiar". Se le informa al usuario al elegir. |
+| F8 | C | El relleno de la intersección parecía una hoja vegetal | P2 | Corregido | La franja es un rectángulo redondeado (la intersección real de las dos hojas). |
+| F9 | C | Trazo fino | P2 | Corregido | Trazo 12. |
+| F10 | C | Los "documentos" eran cuadrados | P3 | Corregido | Proporción de hoja (46 × 60). |
+| F11 | A | Check genérico, igual al glifo de éxito de la app | P2 | Corregido | Tilde de punteo más corto y cortes rectos de la C, paralelos al tilde (±46°). |
+| F12 | A | La punta del check tocaba la C | P2 | Corregido | `M38 54.5L45.5 62L63.5 43`, trazo 12. |
+| F13 | A en el logo horizontal | Se leía "C CuentaClara" | P3 | Corregido | Separación 0,40 del símbolo y tamaño óptico 1,52. |
+| F14 | A, texto | "Apunta a la salida" no coincidía con el dibujo | P3 | Corregido | Texto reescrito. |
+| F15 | Íconos | El símbolo ocupaba poco del cuadrado a 16–48 px | P2 | Corregido | 80 % del cuadrado hasta 48 px (66 % en el ícono de app), `rx` 20. |
+| F16 | Página | No había comparación lado a lado | P1 | Corregido | Matriz "Los tres, lado a lado" arriba de todo: pestaña real a 16 px (clara y oscura), píxeles de 16 y 32 px ampliados ×4, header de escritorio y de celular, inicio de sesión, un solo color y animación. |
+| F17 | Logos | Cada símbolo necesita su tamaño óptico | P2 | Corregido | A 1,52, B 1,32 y C 1,45 mayúsculas. |
+| F18 | Página | No decía cómo elegir ni que hay rondas de ajuste | P2 | Corregido | Bloque "Cómo elegir". |
+| F19 | Página | No mostraba la animación de entrada (M1) | P2 | Corregido | Vista previa por concepto con "Repetir animación"; respeta `prefers-reduced-motion`. |
+| F20 | Página | Numerar los conceptos 1–3 | P3 | Descartado | El spec los nombra A, B y C; la letra va en un distintivo en la matriz y en cada sección. |
+| F21 | Página | Jerga: Lockup, OG, Mono, SPEC | P3 | Corregido | "Logo horizontal (símbolo + nombre)", "Un solo color", "imágenes para compartir"; la referencia al SPEC quedó en el pie. |
+| F22 | Página | Faltaban el un color invertido, la superficie esmeralda y los 48 px | P3 | Corregido | Blanco sobre azul marino y sobre esmeralda, 48 px y pestaña oscura. En lugar de una pestaña a DPR 2, se muestran los píxeles ampliados ×4. |
+| F23 | Página | Usaba las fuentes del sistema del visor | P3 | Corregido | Inter y Plus Jakarta Sans incrustadas en base64: la página no hace requests. |
+| F24 | Rótulos h3 | Contraste al límite | P3 | Corregido | `#475569` (ver D1). |
+| F25 | Comparación | Sin rótulos | P3 | Corregido | Rótulo con explicación por fila y `figcaption` en los píxeles. |
+| F26 | Logo vertical | Símbolo chico sobre el nombre | P3 | Corregido | 2,8 mayúsculas (`PROPORCIONES.vertical` en `logo.mjs`). |
+| F27 | Figuras | `aria-label` genérico | P3 | Corregido | Cada SVG nombra el concepto y el contexto. |
+
+**Detector (B):**
+
+| N° | Hallazgo | Sev. | Estado | Acción o motivo |
+| --- | --- | :---: | --- | --- |
+| D1 | Rótulos h3 `#64748b` sobre `#f1f5f9` a 4,34:1 (×12) | P2 | Corregido | `#475569`. |
+| D2 | `figcaption` de `.referencia` a 4,4:1 por `opacity: .85` | P3 | Corregido | Sin opacidad. |
+| D3 | `p.bajada` de ~125 caracteres por línea | P3 | Corregido | `max-width: 720px`. |
+| D4 | Palabra suelta "conciliado." en el texto de C | P3 | Corregido | `text-wrap: pretty`. |
+| D5 | 1,6–1,7:1 en el degradado `.auth` | — | Descartado | Falso positivo: el análisis estático promedia el radial esmeralda, pero el texto está sobre la zona azul marino (verificado en la captura). |
+| D6 | `em-dash-overuse` | — | Descartado | Es el título real del producto en la pestaña ("CuentaClara — Conciliación bancaria…"). |
+| D7 | `body-text-viewport-edge` a 390 px | — | Descartado | La página es un lienzo fijo de 1440 px para la captura, no una página responsive. |
+| D8 | `cramped-padding` en la maqueta del header (segunda pasada) | — | Descartado | La maqueta tiene alto fijo de 60 px y los hijos centrados con flex, como el header real. |
+| D9 | `overused-font`: Plus Jakarta Sans e Inter (segunda pasada) | — | Descartado | Son las fuentes del sistema (SPEC 02); el brief manda. |
+
+### Critique de la integración (Q1, segundo pase)
+
+Fecha: 2026-12-09. Alcance: el logo integrado en el header, las pantallas de autenticación, `#/cookies` y la pantalla de carga, en tema claro y oscuro, a 1440 y 375 px. Método: dos evaluaciones aisladas (A, revisión de diseño; B, detector sobre archivos, URL, CDP e inyección) y síntesis.
+
+**Puntaje: 18/24 (Bueno).** H5, H6, H9 y H10 no aplican a un logo. El detector no marcó nada dentro de `cc-logo`, `.auth-brand`, `.policy-logo` ni `.header-title`, en ningún tema ni ancho.
+
+**Revisión de diseño (A):**
+
+| N° | Dónde | Hallazgo | Sev. | Estado | Acción o motivo |
+| --- | --- | --- | :---: | --- | --- |
+| F1 | Header | Al agrandar la ventana entre 576 y 600 px, el buscador tapaba parte del nombre: `dx-toolbar` medía el ítem con la variante anterior (solo el símbolo) | P2 | Corregido | Al cambiar de variante, `detectChanges()` y `repaint()` del toolbar (`app-header.component.ts`). e2e de 375 → 580, 590, 600 y 640 px sin superposición. |
+| F2 | Header | El tilde reacciona al hover pero el logo no es un link | P2 | Descartado | El spec deja afuera convertir el logo del header en un link, y el hover en el header lo eligió el usuario. Queda como pregunta abierta. |
+| F3 | Todas | Con colores forzados (alto contraste) desaparecían el nombre y el tilde: Chrome no fuerza el `color` de los paths del SVG | P2 | Corregido | `@media (forced-colors: active)` con `CanvasText` en `_brand.scss` y en el `<style>` de la pantalla de carga. e2e con `forcedColors: 'active'`. |
+| F4 | Pantalla de carga → login | La view transition de la primera navegación incluía la pantalla de carga en la captura "vieja" de la raíz y la fundía sobre el login: dos símbolos a la vez | P2 | Corregido | `view-transition-name: cc-splash`: la pantalla de carga tiene su propio grupo (verificado con `getAnimations()`: `::view-transition-old(cc-splash)` / `new(cc-splash)`). El salto de color claro → oscuro se mantiene: es la decisión del usuario registrada en el spec. |
+| F5 | `#/cookies` | El logo es un link pero no reaccionaba al hover | P3 | Corregido | `movimiento="hover"`. |
+| F6 | Header | El hover (`scale(1.15)` del tilde) lo apretujaba contra la C y casi no se percibía | P3 | Corregido | El tilde se vuelve a trazar con `stroke-dashoffset` (`--dur-base`, `--ease-out`), el mismo gesto que la entrada. Sin `transform`. |
+| F7 | Login | La entrada del logo compite con el resorte de la tarjeta | P3 | Descartado | La animación de la tarjeta es del SPEC 02. Este spec corrige solo el estilo y el movimiento del logo. |
+| F8 | Login | El bloque de marca duraba 820 ms por el tagline | P3 | Corregido | Tagline con `--dur-base`: termina a los 640 ms. |
+| F9 | Pantalla de carga | El fundido no llegaba a pintarse: arrancaba justo al resolver el bootstrap, con el hilo principal ocupado | P3 | Corregido | `ocultarSplash()` lo inicia dos cuadros después (`requestAnimationFrame` doble) y conserva el margen de 600 ms. |
+| F10 | Header | El logo era lo más pesado del header (26 px) | P3 | Corregido | 24 px. |
+| F11 | Header y `#/cookies` | El logo tenía tamaños y posiciones distintos en las dos barras | P3 | Corregido (alto) | 24 px en las dos barras. La posición (x = 24 contra 48) queda: es el layout de `.policy-header`, no el logo. |
+
+**Detector (B):**
+
+| N° | Hallazgo | Sev. | Estado | Acción o motivo |
+| --- | --- | :---: | --- | --- |
+| D1 | `bounce-easing` en la tarjeta del login (`cc-spring-in`) | — | Descartado | No es el logo: es la animación de la tarjeta del SPEC 02, con el token `--ease-spring` del sistema. |
+| D2 | `bounce-easing` en `body` con la pantalla de carga congelada | — | Descartado | Falso positivo: atribuye a `body` la declaración global de `--ease-spring`; la pantalla de carga usa `--ease-in-out` y `--ease-out`. |
+| D3 | `straggler` en la nota legal de `#/cookies` a 390 px | — | Descartado | No es el logo: texto legal del SPEC 02. |
+| D4 | `bounce-easing` en el cartel de cookies | — | Descartado | No es el logo. |
+| D5 | `straggler` en el texto del cartel de cookies a 390 px | — | Descartado | No es el logo. |
+
+El `--ease-spring` de `cc-logo-revelado` no se usa con el concepto A: sus dos formas son de trazo.

@@ -8,6 +8,7 @@ import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';
 import { AppModule } from './app/app.module';
 import { environment } from './environments/environment';
 import { applyVizPalette } from './app/theme/viz-palette';
+import { ocultarSplash } from './app/core/brand/splash';
 
 if (environment.production) {
   enableProdMode();
@@ -22,7 +23,11 @@ locale($localize.locale || 'es');
 
 themes.initialized(() => {
   platformBrowserDynamic().bootstrapModule(AppModule)
-    .catch((err) => console.error(err));
+    .then(() => ocultarSplash())
+    .catch((err) => {
+      ocultarSplash();
+      console.error(err);
+    });
 
 });
 

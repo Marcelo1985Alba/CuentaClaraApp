@@ -1,6 +1,9 @@
 <div align="center">
 
-# CuentaClara
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="packages/angular/src/assets/brand/cuentaclara-horizontal-fondo-oscuro.svg">
+  <img src="packages/angular/src/assets/brand/cuentaclara-horizontal-fondo-claro.svg" alt="CuentaClara" width="360">
+</picture>
 
 **CuentaClara es una plataforma web para la conciliación bancaria de empresas: cruza extractos bancarios con registros contables.**
 
@@ -295,7 +298,7 @@ La app está en **español** (idioma fuente), **inglés** y **portugués de Bras
 ## SEO y Google Search Console
 
 - Cada idioma tiene `title`, `description`, OpenGraph, Twitter card y `hreflang` propios; la imagen para compartir (1200×630) está en `src/assets/og/og-image-<idioma>.png`.
-- `npm run brand` vuelve a generar las imágenes OpenGraph, `favicon.ico` y `apple-touch-icon.png` a partir de `tools/brand/og-image.html`, `tools/seo/meta.json` y `src/favicon.svg`.
+- `npm run brand` genera todo el kit de marca a partir de `tools/brand/logo.mjs` (la única fuente del logo): los 9 SVG de `src/assets/brand/`, `src/favicon.svg`, `favicon.ico` (16, 32 y 48 px), los íconos de iOS y del web manifest, las imágenes OpenGraph, la geometría del componente `cc-logo` y la pantalla de carga de `src/index.html`. La guía de uso del logo está en [`docs/marca/logo.md`](docs/marca/logo.md).
 - El build genera `robots.txt` (con `Sitemap: <SITE_URL>/sitemap.xml`) y `sitemap.xml` (con `/es/`, `/en/` y `/pt/` y sus alternates).
 
 Cuando el sitio esté publicado en su dominio:
@@ -349,8 +352,9 @@ La interfaz se audita y se pule con [Impeccable](https://github.com/pbakaus/impe
 | `npm run serve:build` | `packages/angular` | Sirve `build/` en `http://localhost:8080` |
 | `npm run extract-i18n` | `packages/angular` | Extrae los textos a `src/locale/messages.json` |
 | `npm run i18n:check` | `packages/angular` | Compara las claves de las traducciones con las de español |
-| `npm run brand` | `packages/angular` | Genera imágenes OpenGraph y favicons |
-| `npm run e2e` | `packages/angular` | Tests e2e de consentimiento, analítica y liquidaciones (Playwright) |
+| `npm run brand` | `packages/angular` | Genera el kit de marca: logos SVG, favicons, íconos, imágenes OpenGraph y pantalla de carga |
+| `npm run brand:conceptos` | `packages/angular` | Regenera la página de conceptos del logo (`docs/marca/conceptos.html`) |
+| `npm run e2e` | `packages/angular` | Tests e2e de consentimiento, analítica, liquidaciones y marca (Playwright) |
 | `npm test` | `packages/angular` | Tests unitarios (Karma/Jasmine) |
 | `npm run lint-angular` | raíz | ESLint sobre el frontend |
 | `npm run lint-css` | raíz | Stylelint sobre CSS/SCSS |

@@ -53,7 +53,15 @@ swa-cli.config.json
 /api/CuentaClaraAPI/.vs/CuentaClaraAPI/CopilotIndices/17.13.444.19527
 /api/CuentaClaraAPI/CuentaClara.Infrastructure/obj/project.assets.json
 /api/CuentaClaraAPI/CuentaClara.Infrastructure/obj/project.nuget.cache
+/api/CuentaClaraAPI/CuentaClara.Tests/bin
+/api/CuentaClaraAPI/CuentaClara.Tests/obj
 
 # Salida de Playwright (e2e)
 packages/angular/test-results
 packages/angular/playwright-report
+
+# Configuración local de Claude Code (permisos de cada desarrollador)
+.claude/settings.local.json
+
+# Fotos de perfil subidas por los usuarios (datos personales, se generan en ejecución)
+api/CuentaClaraAPI/CuentaClaraAPI/wwwroot/uploads/

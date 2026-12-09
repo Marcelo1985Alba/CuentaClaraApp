@@ -11,9 +11,12 @@
   gap: var(--gap-padding);
   align-items: center;
 
+  // El texto usa los tokens de contraste por tema: el verde y el rojo de estado sobre su propio tinte
+
+  // quedaban en 2,9:1 y 3,4:1 (SPEC 03, I4).
   .positive {
     background-color: color-mix(in sRGB, var(--success-color) 12%, transparent);
-    color: var(--success-color);
+    color: var(--cc-success-text);
   }
 
   .warning {
@@ -28,7 +31,7 @@
 
   .negative {
     background-color: color-mix(in sRGB, var(--error-color) 12%, transparent);
-    color: var(--error-color);
+    color: var(--cc-danger-text);
   }
 
   .icon-wrapper {

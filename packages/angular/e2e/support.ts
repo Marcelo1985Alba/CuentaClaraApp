@@ -1,4 +1,4 @@
-import { Page, Route } from '@playwright/test';
+import { Page, Request, Route } from '@playwright/test';
 
 // Utilidades de los tests e2e (SPEC 02, Q1): API mockeada, gtag.js stubeado y lectura de dataLayer.
 
@@ -43,6 +43,57 @@ export async function fulfillJson(route: Route, status: number, body: unknown): 
 }
 
 export const ok = (data: unknown) => ({ success: true, message: '', errors: null, data });
+
+/** Cuerpo de error de la API (ApiResult con success: false), como el de BadRequestResult o ConflictResult. */
+export const fail = (message: string, data: unknown = null) => ({ success: false, message, errors: null, data });
+
+/**
+ * Archivo como lo devuelve `File(...)` de ASP.NET: Content-Disposition con filename y filename*, expuesto por CORS
+ * igual que en la API real (WithExposedHeaders), para que el front pueda leer el nombre.
+ */
+export async function fulfillFile(
+  route: Route,
+  filename: string,
+  contentType: string,
+  body: string | Buffer = 'archivo de prueba (e2e)',
+): Promise<void> {
+  const origin = route.request().headers().origin ?? '*';
+  await route.fulfill({
+    status: 200,
+    headers: {
+      ...corsHeaders(origin),
+      'access-control-expose-headers': 'Content-Disposition',
+      'content-type': contentType,
+      'content-disposition': `attachment; filename=${filename}; filename*=UTF-8''${encodeURIComponent(filename)}`,
+    },
+    body,
+  });
+}
+
+/** Campos de un body multipart/form-data: el valor de texto, o el nombre del archivo si la parte es un archivo. */
+export function multipartFields(request: Request): Record<string, string> {
+  const boundary = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(request.headers()['content-type'] ?? '');
+  const body = request.postDataBuffer()?.toString('latin1');
+  if (!boundary || !body) {
+    return {};
+  }
+  const fields: Record<string, string> = {};
+  for (const part of body.split(`--${boundary[1] ?? boundary[2]}`)) {
+    const separator = part.indexOf('\r\n\r\n');
+    if (separator < 0) {
+      continue;
+    }
+    const headers = part.slice(0, separator);
+    const name = /name="([^"]*)"/i.exec(headers)?.[1];
+    if (!name) {
+      continue;
+    }
+    const filename = /filename="([^"]*)"/i.exec(headers)?.[1];
+    // Los textos viajan en UTF-8: se vuelven a decodificar desde latin1.
+    fields[name] = filename ?? Buffer.from(part.slice(separator + 4).replace(/\r\n$/, ''), 'latin1').toString('utf8');
+  }
+  return fields;
+}
 
 /**
  * Prepara la página: stub de gtag.js, API mockeada (con overrides por "MÉTODO /ruta")

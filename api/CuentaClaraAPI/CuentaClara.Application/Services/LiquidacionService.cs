@@ -1,0 +1,341 @@
+﻿using System.Security.Cryptography;
+using CuentaClara.Application.DTOs.Liquidaciones;
+using CuentaClara.Application.Interfaces;
+using CuentaClara.Application.Liquidaciones;
+using CuentaClara.Domain.Entities.Liquidaciones;
+using CuentaClara.Domain.Interfaces;
+
+namespace CuentaClara.Application.Services
+{
+    /// <summary>
+    /// Lectura, control de cuadre, duplicados, guardado con correcciones, recategorización, borrado y descargas
+    /// de las liquidaciones (SPEC 03). Los errores de negocio vuelven en la tupla, sin excepciones.
+    /// </summary>
+    public class LiquidacionService : ILiquidacionService
+    {
+        // Largos de las columnas (ApplicationDbContext.ConfigurarLiquidaciones).
+        private const int LargoNumeroLiquidacion = 100;
+        private const int LargoNumeroComercio = 50;
+        private const int LargoNombreArchivo = 260;
+        private const int LargoSubidoPor = 200;
+        private const int LargoConcepto = 500;
+        private const int LargoReferencia = 100;
+
+        private const string NoEncontrada = "Liquidación no encontrada.";
+
+        private readonly ILiquidacionRepository _liquidaciones;
+        private readonly ICuentaContableRepository _cuentas;
+        private readonly IEnumerable<ILectorLiquidacion> _lectores;
+        private readonly IExportadorLiquidacionExcel _exportador;
+        private readonly IGeneradorEjemplos _generador;
+
+        public LiquidacionService(
+            ILiquidacionRepository liquidaciones,
+            ICuentaContableRepository cuentas,
+            IEnumerable<ILectorLiquidacion> lectores,
+            IExportadorLiquidacionExcel exportador,
+            IGeneradorEjemplos generador)
+        {
+            _liquidaciones = liquidaciones;
+            _cuentas = cuentas;
+            _lectores = lectores;
+            _exportador = exportador;
+            _generador = generador;
+        }
+
+        public async Task<(bool Success, LiquidacionPreviewDto? Preview, string? ErrorMessage, Guid? LiquidacionExistenteId)> LeerAsync(
+            Procesadora procesadora, string nombreArchivo, byte[] contenido)
+        {
+            var (liquidacion, error) = Construir(procesadora, nombreArchivo, contenido, null);
+            if (liquidacion == null)
+                return (false, null, error, null);
+
+            var existente = await BuscarDuplicadaAsync(liquidacion);
+            if (existente != null)
+                return (false, null, MensajesLiquidacion.Duplicada, existente);
+
+            var cuentas = await CuentasPorCategoriaAsync();
+            var preview = new LiquidacionPreviewDto();
+            CompletarPreview(preview, liquidacion, cuentas);
+            return (true, preview, null, null);
+        }
+
+        public async Task<(bool Success, Guid? Id, string? ErrorMessage, Guid? LiquidacionExistenteId)> GuardarAsync(
+            Procesadora procesadora, string nombreArchivo, byte[] contenido,
+            IReadOnlyList<CorreccionDto> correcciones, UsuarioActual usuario)
+        {
+            var (liquidacion, error) = Construir(procesadora, nombreArchivo, contenido, correcciones);
+            if (liquidacion == null)
+                return (false, null, error, null);
+
+            var existente = await BuscarDuplicadaAsync(liquidacion);
+            if (existente != null)
+                return (false, null, MensajesLiquidacion.Duplicada, existente);
+
+            liquidacion.SubidoPorUserId = string.IsNullOrWhiteSpace(usuario.Id) ? null : usuario.Id;
+            liquidacion.SubidoPorNombre = Truncar(
+                string.IsNullOrWhiteSpace(usuario.Nombre) ? "Usuario desconocido" : usuario.Nombre.Trim(), LargoSubidoPor);
+            liquidacion.FechaCargaUtc = DateTime.UtcNow;
+            liquidacion.Archivo = new LiquidacionArchivo
+            {
+                LiquidacionId = liquidacion.Id,
+                Contenido = contenido,
+                ContentType = FormatosLiquidacion.ContentType(liquidacion.Formato)
+            };
+
+            if (!await _liquidaciones.AgregarAsync(liquidacion))
+            {
+                // Otra petición la guardó entre el control de duplicados y el guardado.
+                existente = await BuscarDuplicadaAsync(liquidacion);
+                return existente != null
+                    ? (false, null, MensajesLiquidacion.Duplicada, existente)
+                    : (false, null, "No se pudo guardar la liquidación.", null);
+            }
+
+            return (true, liquidacion.Id, null, null);
+        }
+
+        public async Task<(bool Success, List<LiquidacionResumenDto> Liquidaciones, string? ErrorMessage)> ListarAsync()
+        {
+            var filas = await _liquidaciones.ListarAsync();
+            var items = filas.Select(l => new LiquidacionResumenDto
+            {
+                Id = l.Id,
+                Procesadora = l.Procesadora,
+                NumeroLiquidacion = l.NumeroLiquidacion,
+                FechaLiquidacion = l.FechaLiquidacion,
+                NumeroComercio = l.NumeroComercio,
+                ImporteBruto = l.ImporteBruto,
+                TotalDeducciones = l.TotalDeducciones,
+                ImporteNeto = l.ImporteNeto,
+                SinClasificar = l.SinClasificar,
+                SubidoPor = l.SubidoPorNombre,
+                FechaCarga = DateTime.SpecifyKind(l.FechaCargaUtc, DateTimeKind.Utc)
+            }).ToList();
+
+            return (true, items, null);
+        }
+
+        public async Task<(bool Success, LiquidacionDto? Liquidacion, string? ErrorMessage)> ObtenerAsync(Guid id)
+        {
+            var liquidacion = await _liquidaciones.ObtenerConConceptosAsync(id);
+            if (liquidacion == null)
+                return (false, null, NoEncontrada);
+
+            var cuentas = await CuentasPorCategoriaAsync();
+            var dto = new LiquidacionDto
+            {
+                Id = liquidacion.Id,
+                NombreArchivo = liquidacion.NombreArchivo,
+                SubidoPor = liquidacion.SubidoPorNombre,
+                FechaCarga = DateTime.SpecifyKind(liquidacion.FechaCargaUtc, DateTimeKind.Utc)
+            };
+            CompletarPreview(dto, liquidacion, cuentas);
+            return (true, dto, null);
+        }
+
+        public async Task<(bool Success, ConceptoDto? Concepto, string? ErrorMessage, bool NoEncontrado)> ActualizarCategoriaAsync(
+            Guid id, Guid conceptoId, CategoriaConcepto categoria)
+        {
+            if (!Enum.IsDefined(categoria))
+                return (false, null, "La categoría no es válida.", false);
+
+            var concepto = await _liquidaciones.ActualizarCategoriaConceptoAsync(id, conceptoId, categoria);
+            if (concepto == null)
+                return (false, null, "Concepto no encontrado.", true);
+
+            var cuentas = await CuentasPorCategoriaAsync();
+            return (true, MapearConcepto(concepto, cuentas, conId: true), null, false);
+        }
+
+        public async Task<(bool Success, string? ErrorMessage)> BorrarAsync(Guid id)
+        {
+            return await _liquidaciones.BorrarAsync(id)
+                ? (true, null)
+                : (false, NoEncontrada);
+        }
+
+        public async Task<(bool Success, ArchivoDescarga? Archivo, string? ErrorMessage)> ExportarExcelAsync(Guid id)
+        {
+            var liquidacion = await _liquidaciones.ObtenerConConceptosAsync(id);
+            if (liquidacion == null)
+                return (false, null, NoEncontrada);
+
+            var cuentas = await _cuentas.ListarAsync();
+            return (true, _exportador.Exportar(liquidacion, cuentas), null);
+        }
+
+        public async Task<(bool Success, ArchivoDescarga? Archivo, string? ErrorMessage)> ObtenerOriginalAsync(Guid id)
+        {
+            var liquidacion = await _liquidaciones.ObtenerConArchivoAsync(id);
+            if (liquidacion?.Archivo == null)
+                return (false, null, NoEncontrada);
+
+            return (true, new ArchivoDescarga(liquidacion.Archivo.Contenido, liquidacion.Archivo.ContentType, liquidacion.NombreArchivo), null);
+        }
+
+        public (bool Success, ArchivoDescarga? Archivo, string? ErrorMessage) ObtenerEjemplo(Procesadora procesadora, string formato)
+        {
+            if (!Enum.IsDefined(procesadora))
+                return (false, null, "Procesadora no válida.");
+
+            FormatoArchivo? formatoArchivo = formato?.Trim().ToLowerInvariant() switch
+            {
+                "pdf" => FormatoArchivo.Pdf,
+                "xlsx" => FormatoArchivo.Xlsx,
+                _ => null
+            };
+            if (formatoArchivo == null)
+                return (false, null, "Formato de ejemplo no admitido. Use pdf o xlsx.");
+
+            return (true, _generador.Generar(procesadora, formatoArchivo.Value), null);
+        }
+
+        // ---------- Lectura y armado ----------
+
+        /// <summary>
+        /// Valida el formato y el tamaño, lee el archivo con el lector de la procesadora, clasifica los conceptos,
+        /// aplica las correcciones (si las hay) y arma la entidad sin guardarla.
+        /// </summary>
+        private (Liquidacion? Liquidacion, string? Error) Construir(
+            Procesadora procesadora, string nombreArchivo, byte[] contenido, IReadOnlyList<CorreccionDto>? correcciones)
+        {
+            if (!Enum.IsDefined(procesadora))
+                return (null, "Procesadora no válida.");
+
+            var formato = FormatosLiquidacion.DesdeNombreArchivo(nombreArchivo);
+            if (formato == null)
+                return (null, MensajesLiquidacion.FormatoNoAdmitido);
+
+            if (contenido.LongLength > FormatosLiquidacion.TamanoMaximoBytes)
+                return (null, MensajesLiquidacion.ArchivoDemasiadoGrande);
+
+            var lector = _lectores.FirstOrDefault(l => l.Procesadora == procesadora && l.Formatos.Contains(formato.Value));
+            if (lector == null)
+                return (null, MensajesLiquidacion.FormatoNoAdmitido);
+
+            LiquidacionLeida leida;
+            try
+            {
+                leida = lector.Leer(contenido, formato.Value);
+            }
+            catch (LecturaLiquidacionException ex)
+            {
+                return (null, ex.Message);
+            }
+
+            var id = Guid.NewGuid();
+            var conceptos = leida.Conceptos.Select((c, i) => new ConceptoLiquidacion
+            {
+                Id = Guid.NewGuid(),
+                LiquidacionId = id,
+                Orden = i + 1,
+                Fecha = c.Fecha,
+                ConceptoOriginal = Truncar(c.ConceptoOriginal.Trim(), LargoConcepto),
+                Referencia = TruncarONull(c.Referencia, LargoReferencia),
+                Importe = Math.Round(c.Importe, 2, MidpointRounding.AwayFromZero),
+                Categoria = ClasificadorConceptos.Clasificar(procesadora, c),
+                ClasificadoManual = false
+            }).ToList();
+
+            if (correcciones != null)
+            {
+                foreach (var correccion in correcciones)
+                {
+                    var concepto = conceptos.FirstOrDefault(c => c.Orden == correccion.Orden);
+                    if (concepto == null)
+                        return (null, $"La corrección del concepto {correccion.Orden} no corresponde a ningún concepto de la liquidación.");
+                    if (!Enum.IsDefined(correccion.Categoria))
+                        return (null, $"La categoría de la corrección del concepto {correccion.Orden} no es válida.");
+
+                    concepto.Categoria = correccion.Categoria;
+                    concepto.ClasificadoManual = true;
+                }
+            }
+
+            var liquidacion = new Liquidacion
+            {
+                Id = id,
+                Procesadora = procesadora,
+                Formato = formato.Value,
+                NumeroLiquidacion = Truncar(leida.NumeroLiquidacion.Trim().ToUpperInvariant(), LargoNumeroLiquidacion),
+                FechaLiquidacion = leida.FechaLiquidacion,
+                PeriodoDesde = leida.PeriodoDesde,
+                PeriodoHasta = leida.PeriodoHasta,
+                NumeroComercio = TruncarONull(leida.NumeroComercio?.ToUpperInvariant(), LargoNumeroComercio),
+                // Si la procesadora no informa el bruto, es la suma de las ventas (después de las correcciones).
+                ImporteBruto = leida.ImporteBruto
+                    ?? conceptos.Where(c => c.Categoria == CategoriaConcepto.VentasBrutas).Sum(c => c.Importe),
+                ImporteNeto = leida.ImporteNeto,
+                NombreArchivo = Truncar(Path.GetFileName(nombreArchivo).Trim(), LargoNombreArchivo),
+                HashSha256 = Convert.ToHexString(SHA256.HashData(contenido)).ToLowerInvariant(),
+                Conceptos = conceptos
+            };
+
+            return (liquidacion, null);
+        }
+
+        /// <summary>Id de la liquidación guardada con el mismo hash, o con la misma procesadora y número.</summary>
+        private async Task<Guid?> BuscarDuplicadaAsync(Liquidacion liquidacion)
+        {
+            return await _liquidaciones.ObtenerIdPorHashAsync(liquidacion.HashSha256)
+                ?? await _liquidaciones.ObtenerIdPorNumeroAsync(liquidacion.Procesadora, liquidacion.NumeroLiquidacion);
+        }
+
+        private async Task<Dictionary<CategoriaConcepto, CuentaContable>> CuentasPorCategoriaAsync()
+        {
+            var cuentas = await _cuentas.ListarAsync();
+            return cuentas.ToDictionary(c => c.Categoria);
+        }
+
+        /// <summary>Cabecera, conceptos y valores derivados (formatos.md 1.6): neto calculado, diferencia y deducciones.</summary>
+        private static void CompletarPreview(
+            LiquidacionPreviewDto dto, Liquidacion liquidacion, IReadOnlyDictionary<CategoriaConcepto, CuentaContable> cuentas)
+        {
+            var conceptos = liquidacion.Conceptos.OrderBy(c => c.Orden).ToList();
+            var netoCalculado = conceptos.Sum(c => c.Importe);
+
+            dto.Procesadora = liquidacion.Procesadora;
+            dto.Formato = liquidacion.Formato;
+            dto.NumeroLiquidacion = liquidacion.NumeroLiquidacion;
+            dto.FechaLiquidacion = liquidacion.FechaLiquidacion;
+            dto.PeriodoDesde = liquidacion.PeriodoDesde;
+            dto.PeriodoHasta = liquidacion.PeriodoHasta;
+            dto.NumeroComercio = liquidacion.NumeroComercio;
+            dto.ImporteBruto = liquidacion.ImporteBruto;
+            dto.ImporteNeto = liquidacion.ImporteNeto;
+            dto.NetoCalculado = netoCalculado;
+            dto.Diferencia = liquidacion.ImporteNeto - netoCalculado;
+            dto.TotalDeducciones = conceptos.Where(c => c.Categoria != CategoriaConcepto.VentasBrutas).Sum(c => c.Importe);
+            dto.Conceptos = conceptos
+                .Select(c => MapearConcepto(c, cuentas, conId: dto is LiquidacionDto))
+                .ToList();
+        }
+
+        private static ConceptoDto MapearConcepto(
+            ConceptoLiquidacion concepto, IReadOnlyDictionary<CategoriaConcepto, CuentaContable> cuentas, bool conId)
+        {
+            cuentas.TryGetValue(concepto.Categoria, out var cuenta);
+            return new ConceptoDto
+            {
+                Id = conId ? concepto.Id : null,
+                Orden = concepto.Orden,
+                Fecha = concepto.Fecha,
+                ConceptoOriginal = concepto.ConceptoOriginal,
+                Referencia = concepto.Referencia,
+                Importe = concepto.Importe,
+                Categoria = concepto.Categoria,
+                Tipo = Categorias.Tipo(concepto.Categoria),
+                ClasificadoManual = concepto.ClasificadoManual,
+                CuentaCodigo = cuenta?.Codigo,
+                CuentaNombre = cuenta?.Nombre
+            };
+        }
+
+        private static string Truncar(string texto, int largo) =>
+            texto.Length <= largo ? texto : texto[..largo];
+
+        private static string? TruncarONull(string? texto, int largo) =>
+            string.IsNullOrWhiteSpace(texto) ? null : Truncar(texto.Trim(), largo);
+    }
+}

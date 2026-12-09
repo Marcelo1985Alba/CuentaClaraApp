@@ -1,5 +1,25 @@
 export const navigation = [
   {
+    // Liquidaciones de procesadoras de pago (SPEC 03, P1): primera sección del menú.
+    text: $localize`Liquidaciones`,
+    icon: 'money',
+    path: '',
+    items: [
+      {
+        text: $localize`Importar`,
+        path: '/liquidaciones/importar',
+      },
+      {
+        text: $localize`Historial`,
+        path: '/liquidaciones/historial',
+      },
+      {
+        text: $localize`Plan de cuentas`,
+        path: '/liquidaciones/plan-cuentas',
+      },
+    ],
+  },
+  {
     text: $localize`Administración`,
     icon: 'group',
     path: '',

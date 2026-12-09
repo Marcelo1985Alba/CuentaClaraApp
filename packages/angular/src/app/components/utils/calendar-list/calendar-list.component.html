@@ -17,6 +17,7 @@
   <div *dxTemplate="let item of 'item'">
     <div class="list-item">
       <dx-check-box
+        [attr.aria-label]="item.text"
         [value]="selectedItems.includes(item)"
         [focusStateEnabled]="false"
         (onValueChanged)="selectionChanged(item, $event.value)"

@@ -40,8 +40,9 @@
   color: var(--subtitle-text-color, inherit);
 }
 
+// --accent-color es el esmeralda apto para texto de cada tema (SPEC 03, I4).
 .cookie-consent-text a {
-  color: var(--dx-color-primary);
+  color: var(--accent-color);
   font-weight: 600;
 }
 

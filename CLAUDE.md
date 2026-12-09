@@ -28,7 +28,7 @@ SITE_URL=http://localhost:8080 npm run build   # ng build de es/en/pt + postbuil
 npm run serve:build              # sirve build/ en http://localhost:8080 (raíz que redirige + 3 idiomas)
 npm run extract-i18n             # textos → src/locale/messages.json
 npm run i18n:check               # compara claves de messages.json con messages.en.json / messages.pt.json
-npm run e2e                      # Playwright (e2e/): levanta ng serve en 4300 (config e2e) y 4301 (development)
+npm run e2e                      # Playwright (e2e/): consentimiento, analítica y liquidaciones; levanta ng serve en 4300 (config e2e) y 4301 (development)
 PW_CHANNEL=chrome npm run e2e    # usa el Chrome instalado si no está el Chromium de Playwright
 npm run brand                    # regenera imágenes OpenGraph, favicon.ico y apple-touch-icon
 npm test                         # Karma/Jasmine (hoy no hay archivos *.spec.ts)
@@ -47,10 +47,16 @@ Lint desde la raíz: `npm run lint-angular`, `npm run lint-css` y `npm run lint-
 ```bash
 cd api/CuentaClaraAPI
 dotnet build CuentaClaraAPI.sln
+dotnet test CuentaClaraAPI.sln                               # xUnit (CuentaClara.Tests)
 dotnet run --project CuentaClaraAPI --launch-profile https   # https://localhost:7062, Swagger en /swagger
 ```
 
-No hay proyecto de tests.
+`CuentaClara.Tests` (xUnit, con EF InMemory) cubre el módulo de liquidaciones:
+- el clasificador y el generador de ejemplos;
+- los 6 lectores, incluida la equivalencia PDF / `.xlsx` / `.csv`;
+- el exportador de Excel, el servicio y los repositorios.
+
+Si una API vieja sigue corriendo (`CuentaClara.API.exe`), bloquea los DLL de `bin/Debug` y el build falla con MSB3027: hay que cortarla antes.
 
 Secretos: `ConnectionStrings:DefaultConnection` y `JwtSettings:Key` **no** están en `appsettings.json` (ahí quedan vacíos). En desarrollo se leen de `dotnet user-secrets` (`UserSecretsId` en `CuentaClara.API.csproj`) y en producción de las variables de entorno `ConnectionStrings__DefaultConnection` y `JwtSettings__Key`. Si falta alguno, `Program.cs` (`RequireSetting`) corta el arranque con un mensaje que indica el comando. Para configurarlos:
 
@@ -63,7 +69,7 @@ Codificación: `CuentaClaraAPI/Program.cs` está en Windows-1252 (ISO-8859) con 
 
 Compilar modifica archivos de `CuentaClara.Infrastructure/obj/` que están versionados por error. No hay que incluirlos en los commits.
 
-Migraciones EF: el `DbContext` está en Infrastructure y el proyecto de arranque es la API:
+Migraciones EF: el `DbContext` está en Infrastructure y el proyecto de arranque es la API. `dotnet-ef` 9 está en el manifiesto local `.config/dotnet-tools.json`: antes de usarlo, correr `dotnet tool restore` en `api/CuentaClaraAPI`. Un `dotnet-ef` global 5.x no sirve.
 
 ```bash
 dotnet ef migrations add <Nombre> --project CuentaClara.Infrastructure --startup-project CuentaClaraAPI
@@ -79,7 +85,50 @@ Las referencias van API → Infrastructure → Application → Domain:
 - **Infrastructure**: modelos de Identity (`AppUser : IdentityUser`, `AppUserRole : IdentityRole`). `ApplicationDbContext` renombra las tablas de Identity a `Users`, `Roles`, `UserRoles`, etc. Los repositorios envuelven `UserManager`/`RoleManager` y mapean entre los modelos de Identity y las entidades de Domain. Aquí también están `JwtGenerator` y las migraciones.
 - **API** (`CuentaClaraAPI/`, ensamblado `CuentaClara.API`): controladores, `Program.cs` y middleware. Cada repositorio o servicio nuevo se registra a mano con `AddScoped` en `Program.cs`.
 
-Contrato de respuesta: los controladores responden con los helpers de `Extensions/ControllerBaseExtensions.cs` (`this.OkResult(data, msg)`, `this.NotFoundResult(...)`, `this.BadRequestResult(...)`, `this.UnauthorizedResult(...)`), que envuelven todo en `Models/ApiResult` → JSON camelCase `{ success, message, errors, data }`. `ErrorHandlerMiddleware` convierte las excepciones no manejadas al mismo formato: `KeyNotFoundException` → 404, `UnauthorizedAccessException` → 401, `ArgumentException`/`FormatException` → 400 y el resto → 500. En Angular este contrato es `IApiResponse` / `IApiResponseData<T>` (`src/app/core/models/response/response.ts`).
+Contrato de respuesta: los controladores responden con los helpers de `Extensions/ControllerBaseExtensions.cs` (`this.OkResult(data, msg)`, `this.NotFoundResult(...)`, `this.BadRequestResult(...)`, `this.UnauthorizedResult(...)`, `this.ConflictResult(data, msg)` → 409 con datos), que envuelven todo en `Models/ApiResult` → JSON camelCase `{ success, message, errors, data }`. Los enums viajan como string (`JsonStringEnumConverter`), y CORS expone `Content-Disposition` para las descargas. `ErrorHandlerMiddleware` convierte las excepciones no manejadas al mismo formato: `KeyNotFoundException` → 404, `UnauthorizedAccessException` → 401, `ArgumentException`/`FormatException` → 400 y el resto → 500. En Angular este contrato es `IApiResponse` / `IApiResponseData<T>` (`src/app/core/models/response/response.ts`).
+
+## Liquidaciones de procesadoras de pago (SPEC 03)
+
+El módulo lee las liquidaciones de Mercado Pago, Payway y Getnet, en PDF o en planilla (`.xlsx` / `.csv`), y clasifica cada concepto.
+
+- **Formatos:** la fuente de verdad es `docs/liquidaciones/formatos.md`. Ahí están las columnas y líneas esperadas, las reglas C1–C13 / M1–M7 / G1, los ejemplos sintéticos y lo que es "Supuesto (sin muestra real)". Un cambio de formato o de regla se hace primero en ese documento y después en el código y los tests.
+- **Domain:** las entidades están en `Entities/Liquidaciones/` (`Liquidacion`, `ConceptoLiquidacion`, `LiquidacionArchivo` 1:1 con el blob del original, `CuentaContable`). Se mapean con Fluent API en `ApplicationDbContext` (tablas `Liquidaciones`, `LiquidacionConceptos`, `LiquidacionArchivos`, `CuentasContables`), con los enums como string.
+- **Application:**
+  - `Liquidaciones/ClasificadorConceptos` y `ReglasClasificacion`: reglas sobre el texto normalizado. Las de la procesadora van antes que las comunes, y si no coincide ninguna queda `SinClasificar`.
+  - `Liquidaciones/Categorias`: nombre en español y tipo de cada categoría.
+  - `Services/LiquidacionService` y `PlanCuentasService`.
+- **Infrastructure** (`Liquidaciones/`):
+  - un lector por procesadora y formato (`Lectores/*Lector.cs`, sobre `LectorPlanillaBase` / `LectorPdfBase`);
+  - `PdfLineas` agrupa las palabras de PdfPig por coordenada Y;
+  - `ImporteParser` lee los importes;
+  - `ExportadorLiquidacionExcel` arma el Excel con ClosedXML;
+  - `GeneradorEjemplos` arma los ejemplos sintéticos. Escribe el PDF con `PdfTextoSimple` (WinAnsiEncoding), porque `PdfDocumentBuilder` no acepta tildes ni `°`.
+- **API:**
+  - `LiquidacionesController` (`leer`, guardar, listar, detalle, recategorizar, borrar, `excel`, `original` y `ejemplos`) y `PlanCuentasController`.
+  - Borrar y editar el plan de cuentas exigen `Admin`. Las respuestas traen `puedeBorrar` / `puedeEditar` porque el `UserDto` del login no trae roles.
+  - Duplicado (por hash, o por procesadora + número) → 409 con `data.liquidacionId`.
+- **Front:**
+  - `pages/liquidaciones-importar` (asistente de 4 pasos con `WizardStepsComponent`), `pages/liquidaciones-historial` (con `components/library/liquidacion-panel` y Morph) y `pages/plan-cuentas`;
+  - `core/liquidaciones/`: modelos, servicio, etiquetas `$localize` de las categorías y pipes;
+  - los estilos grandes van en `theme/styles/_liquidaciones.scss`.
+- **Idioma:** el Excel y los mensajes de la API van siempre en español; las pantallas, en los 3 idiomas.
+
+## Diseño con Impeccable y agentes del proyecto
+
+- **Impeccable** 4.13.2 (Apache-2.0) está en `.claude/skills/impeccable`, sin hooks.
+  - Se invoca con `/impeccable <comando>` (`audit`, `critique`, `animate`, `polish`, ...).
+  - El contexto de producto está en `packages/angular/PRODUCT.md`: usuarios de administración interna, voz profesional con **voseo** y WCAG 2.1 AA.
+  - No hay `DESIGN.md`: la autoridad visual es el sistema existente (paleta, fuentes y tokens del SPEC 02).
+  - El registro de instalación y auditoría está en `docs/impeccable/auditoria.md`.
+  - El CLI se corre desde `packages/angular` (`../../.claude/skills/impeccable/scripts/impeccable detect --json <archivos>`).
+- **Agentes** de `.claude/agents/`:
+  - `backend-dotnet`: API, EF y tests xUnit;
+  - `frontend-angular`: pantallas, i18n y estilos;
+  - `investigador-formatos`: formatos de liquidaciones;
+  - `tester-e2e`: Playwright;
+  - `verificador-spec`: verifica los criterios de aceptación sin modificar código;
+  - `impeccable-*`: los instala Impeccable.
+- Los textos de UI en español usan voseo ("Elegí", "Revisá"), como el resto de la app.
 
 ## Autenticación (atraviesa front y back)
 
@@ -97,7 +146,7 @@ Subida de imágenes: `FormPhotoComponent` (`components/utils/form-photo`) hace P
 
 - Angular 17 con **NgModules, no standalone**. Cada archivo de página o componente declara el componente y su `XxxModule` en el mismo `.ts`, y se reexporta desde `components/index.ts` o `layouts/index.ts`.
 - Las rutas están en `app-routing.module.ts`, con **hash routing** (`useHash: true`) y `canActivate: [AuthGuardService]`. `/auth/*` usa `UnauthenticatedContentComponent`; el resto usa `SideNavOuterToolbarComponent`. El menú lateral se define aparte, en `app-navigation.ts`.
-- Lo propio de CuentaClara está en `pages/admin-users-list` y `pages/admin-roles-list` (cada una con su servicio local `users.service.ts` / `roles.service.ts`) y en `core/` (interceptor y DTOs). Las páginas `crm-*`, `planning-*` y `analytics-*` siguen siendo de la plantilla y consumen datos demo vía `services/data.service.ts`.
+- Lo propio de CuentaClara está en `pages/liquidaciones-*` y `pages/plan-cuentas` (ver "Liquidaciones"), en `pages/admin-users-list` y `pages/admin-roles-list` (cada una con su servicio local `users.service.ts` / `roles.service.ts`) y en `core/` (interceptor y DTOs). Las páginas `crm-*`, `planning-*` y `analytics-*` siguen siendo de la plantilla y consumen datos demo vía `services/data.service.ts`.
 - La URL base de la API está en `environment.apiUrl` (`src/environments/environment.ts` y `environment.prod.ts`, sin barra final). Los servicios arman sus URLs como `` `${environment.apiUrl}/api/...` ``; no hay que escribir `localhost:7062` en otro lugar.
 - La UI usa componentes `devextreme-angular` (`Dx*Module`). La licencia de DevExtreme está en `src/devextreme-license.ts`.
 

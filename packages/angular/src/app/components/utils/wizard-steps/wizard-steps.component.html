@@ -1,0 +1,16 @@
+<ol class="cc-wizard-steps" [attr.aria-label]="ariaLabel">
+  <li
+    *ngFor="let paso of pasos; let i = index"
+    class="cc-wizard-step"
+    [class.is-done]="i < actual"
+    [class.is-current]="i === actual"
+    [attr.aria-current]="i === actual ? 'step' : null"
+  >
+    <span class="cc-wizard-step-marker" aria-hidden="true">
+      <i *ngIf="i < actual; else numero" class="dx-icon-check"></i>
+      <ng-template #numero>{{ i + 1 }}</ng-template>
+    </span>
+    <span class="cc-wizard-step-label">{{ paso }}</span>
+    <span *ngIf="i < actual" class="cc-sr-only" i18n>(completado)</span>
+  </li>
+</ol>

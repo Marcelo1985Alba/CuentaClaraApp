@@ -1,0 +1,120 @@
+<div class="view-wrapper list-page grid-host cc-historial">
+  <grid-skeleton *ngIf="loading" [columns]="8"></grid-skeleton>
+  <dx-data-grid
+    class="grid theme-dependent"
+    height="100%"
+    keyExpr="id"
+    [dataSource]="items"
+    noDataText="Todavía no hay liquidaciones importadas"
+    i18n-noDataText
+    [allowColumnReordering]="true"
+    [allowColumnResizing]="true"
+    [columnAutoWidth]="true"
+    [focusedRowEnabled]="true"
+    [showBorders]="true"
+    [focusedRowKey]="liquidacionId"
+    (onRowClick)="rowClick($event)"
+    (onKeyDown)="onKeyDown($event)"
+    (onRowPrepared)="onRowPrepared($event)"
+  >
+    <dxo-load-panel [enabled]="false"></dxo-load-panel>
+    <dxo-scrolling mode="virtual"></dxo-scrolling>
+    <dxo-sorting mode="multiple"></dxo-sorting>
+    <dxo-header-filter [visible]="true"></dxo-header-filter>
+    <dxo-column-chooser [enabled]="true"></dxo-column-chooser>
+    <dxo-search-panel [visible]="true" placeholder="Buscar liquidación" i18n-placeholder></dxo-search-panel>
+
+    <dxo-toolbar>
+      <dxi-item location="before">
+        <div class="grid-header" i18n>Historial de liquidaciones</div>
+      </dxi-item>
+      <dxi-item location="after" locateInMenu="auto">
+        <dx-button
+          text="Importar liquidación"
+          i18n-text
+          icon="upload"
+          type="default"
+          stylingMode="contained"
+          (onClick)="importar()"
+        ></dx-button>
+      </dxi-item>
+      <dxi-item
+        location="after"
+        locateInMenu="auto"
+        showText="inMenu"
+        widget="dxButton"
+        [options]="{ text: refreshText, icon: 'refresh', onClick: cargar, stylingMode: 'text' }"
+      ></dxi-item>
+      <dxi-item location="after" locateInMenu="auto">
+        <div class="separator"></div>
+      </dxi-item>
+      <dxi-item name="columnChooserButton" locateInMenu="auto"></dxi-item>
+      <dxi-item name="searchPanel" locateInMenu="auto"></dxi-item>
+    </dxo-toolbar>
+
+    <dxi-column
+      caption="Fecha de liquidación"
+      i18n-caption
+      dataType="date"
+      format="shortDate"
+      [calculateCellValue]="fechaLiquidacion"
+      [hidingPriority]="8"
+    ></dxi-column>
+    <dxi-column dataField="procesadora" caption="Procesadora" i18n-caption [hidingPriority]="7">
+      <dxo-lookup [dataSource]="procesadoras" valueExpr="codigo" displayExpr="nombre"></dxo-lookup>
+    </dxi-column>
+    <dxi-column dataField="numeroLiquidacion" caption="N.º de liquidación" i18n-caption></dxi-column>
+    <dxi-column dataField="numeroComercio" caption="Comercio" i18n-caption [hidingPriority]="0"></dxi-column>
+    <dxi-column
+      dataField="importeBruto"
+      caption="Bruto"
+      i18n-caption
+      dataType="number"
+      [format]="formatoImporte"
+      [hidingPriority]="3"
+    ></dxi-column>
+    <dxi-column
+      dataField="totalDeducciones"
+      caption="Deducciones"
+      i18n-caption
+      dataType="number"
+      [format]="formatoImporte"
+      [hidingPriority]="2"
+    ></dxi-column>
+    <dxi-column
+      dataField="importeNeto"
+      caption="Neto"
+      i18n-caption
+      dataType="number"
+      [format]="formatoImporte"
+      [hidingPriority]="6"
+    ></dxi-column>
+    <dxi-column
+      dataField="sinClasificar"
+      caption="Sin clasificar"
+      i18n-caption
+      dataType="number"
+      cssClass="cc-col-sin-clasificar"
+      [hidingPriority]="5"
+    ></dxi-column>
+    <dxi-column dataField="subidoPor" caption="Subido por" i18n-caption [hidingPriority]="4"></dxi-column>
+    <dxi-column
+      caption="Fecha de carga"
+      i18n-caption
+      dataType="datetime"
+      format="shortDateShortTime"
+      sortOrder="desc"
+      [calculateCellValue]="fechaCarga"
+      [hidingPriority]="1"
+    ></dxi-column>
+  </dx-data-grid>
+
+  <liquidacion-panel
+    [liquidacionId]="liquidacionId"
+    [puedeBorrar]="puedeBorrar"
+    [(isOpened)]="isPanelOpened"
+    (isOpenedChange)="onOpenedChange($event)"
+    (actualizada)="onActualizada($event)"
+    (borrada)="onBorrada($event)"
+  ></liquidacion-panel>
+</div>

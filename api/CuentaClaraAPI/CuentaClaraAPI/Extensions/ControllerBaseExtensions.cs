@@ -93,5 +93,11 @@ namespace CuentaClara.API.Extensions
         {
             return controller.Unauthorized(ApiResult.Fail(message));
         }
+
+        /// <summary>409 con success = false, el mensaje y datos (por ejemplo { liquidacionId }).</summary>
+        public static ActionResult ConflictResult<T>(this ControllerBase controller, T data, string mensaje)
+        {
+            return controller.Conflict(ApiResult<T>.Fail(data, mensaje));
+        }
     }
 }

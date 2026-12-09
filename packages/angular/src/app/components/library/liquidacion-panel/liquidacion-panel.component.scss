@@ -1,0 +1,82 @@
+/* Panel de detalle del historial. Lo compartido (cabecera, totales, avisos, filas sin clasificar) está en
+   theme/styles/_liquidaciones.scss. */
+:host {
+  --liq-panel-width: min(760px, 100%);
+}
+
+:host-context(.screen-x-small) {
+  --liq-panel-width: 100%;
+}
+
+.cc-liq-panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  width: var(--liq-panel-width);
+  background: var(--base-bg);
+  border-left: 1px solid var(--border-color);
+  transform: translateX(calc(100% + 24px));
+
+  // Apertura con resorte, como user-panel-edit y contact-panel (SPEC 02, M3).
+  transition: transform var(--dur-spring) var(--ease-spring), box-shadow var(--dur-base) var(--ease-out);
+
+  &.open {
+    transform: none;
+    box-shadow: 0 0 6px 0 rgba(0, 0, 0, 0.04), -12px 0 28px -16px rgba(15, 23, 42, 0.35);
+  }
+}
+
+.cc-liq-panel-toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 12px 12px 20px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.cc-liq-panel-titulo {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.cc-liq-panel-subtitulo {
+  margin: 2px 0 0;
+
+  // --cc-liq-muted (theme/styles/_liquidaciones.scss): AA sobre la superficie oscura.
+  color: var(--cc-liq-muted);
+  font-size: 13px;
+}
+
+.cc-liq-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px 24px;
+}
+
+.cc-liq-panel-cargando {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 0;
+  color: var(--cc-liq-muted);
+}
+
+.cc-liq-panel-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+
+  .cc-boton-borrar {
+    margin-left: auto;
+  }
+}

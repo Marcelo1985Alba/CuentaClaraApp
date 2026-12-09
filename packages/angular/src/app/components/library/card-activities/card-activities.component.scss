@@ -23,9 +23,10 @@
     overflow: visible;
   }
 
+  // Fila con tinte en lugar de sombra y barra lateral: era una tarjeta dentro de otra (SPEC 03, I4).
   .activity {
-    box-shadow: 0 1px 4px 0 #00000026;
-    border-left: 2px solid var(--accent-color);
+    border-radius: 8px;
+    background-color: var(--background-gray-color);
     margin-right: 1px;
     padding: 8px 2px 8px 16px;
     display: grid;

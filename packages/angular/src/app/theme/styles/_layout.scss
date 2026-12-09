@@ -155,7 +155,10 @@ app-footer {
     gap: 2px 10px;
   }
 
-  a,
+  // ".footer-links a" le gana a ".dx-theme-fluent-typography a": sin eso el enlace sale en esmeralda y el
+
+  // botón de al lado en gris.
+  .footer-links a,
   button {
     padding: 0;
     border: 0;
@@ -190,7 +193,11 @@ app-footer {
 .auth-layout .auth-card .dx-card {
   border-radius: 20px;
   border: 1px solid rgba(255, 255, 255, 0.28);
-  background-color: color-mix(in srgb, var(--dx-component-color-bg) 80%, transparent);
+
+  // Opacidad por tema (--cc-glass-mix): en claro, el 80 % dejaba un gris (#cfd1d4) donde los enlaces
+
+  // quedaban en 2,5:1; con 94 % pasan 4,5:1.
+  background-color: color-mix(in srgb, var(--dx-component-color-bg) var(--cc-glass-mix, 80%), transparent);
   box-shadow: 0 30px 60px -24px rgba(2, 6, 23, 0.65);
 
   // Safari anterior a la 18 solo entiende la propiedad con prefijo.
@@ -247,6 +254,13 @@ app-footer {
     margin: 0;
     line-height: 1.5;
   }
+}
+
+// Días de la semana del calendario: el tema compacto los deja en 10 px (SPEC 03, I4). El selector suma
+
+// .dx-calendar porque el CSS del tema se carga después de los estilos globales.
+.dx-calendar .dx-calendar-body thead th {
+  font-size: 11px;
 }
 
 @media (prefers-reduced-motion: reduce) {

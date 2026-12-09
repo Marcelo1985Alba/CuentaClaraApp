@@ -1,0 +1,400 @@
+<div class="cc-liq-page">
+  <div class="cc-liq-inner cc-wizard" [attr.data-direccion]="direccion">
+    <header class="cc-liq-header">
+      <h1 class="cc-liq-heading" i18n>Importar liquidación</h1>
+      <p class="cc-liq-subheading" i18n>
+        Leé una liquidación de Mercado Pago, Payway o Getnet, revisá la clasificación de cada concepto y guardala en el historial.
+      </p>
+    </header>
+
+    <wizard-steps [pasos]="pasos" [actual]="paso"></wizard-steps>
+
+    <ng-container [ngSwitch]="paso">
+      <!-- Paso 1: procesadora -->
+      <section *ngSwitchCase="0" class="cc-wizard-panel" data-paso="procesadora">
+        <h2 class="cc-wizard-title" tabindex="-1" i18n>Elegí la procesadora</h2>
+        <p class="cc-wizard-hint" i18n>
+          La liquidación tiene que ser de la procesadora que elijas. Si querés probar, descargá una liquidación de ejemplo.
+        </p>
+
+        <div class="cc-procesadoras cc-stagger" role="group" [attr.aria-label]="textos.gruposProcesadora">
+          <div
+            *ngFor="let tarjeta of tarjetas"
+            class="cc-procesadora-card"
+            [class.is-selected]="tarjeta.codigo === procesadora"
+          >
+            <button
+              type="button"
+              class="cc-procesadora-select"
+              [attr.aria-pressed]="tarjeta.codigo === procesadora"
+              (click)="elegirProcesadora(tarjeta.codigo)"
+            >
+              <span class="cc-procesadora-nombre">{{ tarjeta.nombre }}</span>
+              <span class="cc-procesadora-check" aria-hidden="true"><i class="dx-icon-check"></i></span>
+            </button>
+            <div class="cc-procesadora-ejemplos">
+              <dx-button
+                class="cc-ejemplo-link"
+                stylingMode="text"
+                icon="pdffile"
+                text="Ejemplo PDF"
+                i18n-text
+                [elementAttr]="{ 'aria-label': tarjeta.ariaEjemploPdf }"
+                [disabled]="descargando === tarjeta.codigo + '-pdf'"
+                (onClick)="descargarEjemplo(tarjeta.codigo, 'pdf')"
+              ></dx-button>
+              <dx-button
+                class="cc-ejemplo-link"
+                stylingMode="text"
+                icon="xlsxfile"
+                text="Ejemplo Excel"
+                i18n-text
+                [elementAttr]="{ 'aria-label': tarjeta.ariaEjemploXlsx }"
+                [disabled]="descargando === tarjeta.codigo + '-xlsx'"
+                (onClick)="descargarEjemplo(tarjeta.codigo, 'xlsx')"
+              ></dx-button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cc-wizard-acciones">
+          <dx-button
+            text="Siguiente"
+            i18n-text
+            type="default"
+            stylingMode="contained"
+            icon="chevronnext"
+            iconPosition="right"
+            [disabled]="!puedeAvanzar"
+            (onClick)="siguiente()"
+          ></dx-button>
+        </div>
+      </section>
+
+      <!-- Paso 2: archivo -->
+      <section *ngSwitchCase="1" class="cc-wizard-panel" data-paso="archivo">
+        <h2 class="cc-wizard-title" tabindex="-1" i18n>Subí la liquidación de {{ nombreProcesadora(procesadora) }}</h2>
+        <p class="cc-wizard-hint" i18n>
+          PDF, Excel (.xlsx) o CSV de hasta 10 MB. El formato se toma de la extensión del archivo.
+        </p>
+
+        <div class="cc-dropzone" [class.is-dragging]="arrastrando" [class.is-busy]="leyendo">
+          <dx-file-uploader
+            uploadMode="useForm"
+            accept=".pdf,.xlsx,.csv"
+            [multiple]="false"
+            [showFileList]="false"
+            [allowedFileExtensions]="extensiones"
+            [maxFileSize]="maxBytes"
+            [selectButtonText]="textos.elegirArchivo"
+            [labelText]="textos.arrastrar"
+            [invalidFileExtensionMessage]="textos.extensionInvalida"
+            [invalidMaxFileSizeMessage]="textos.muyGrande"
+            [disabled]="leyendo"
+            (onValueChanged)="onArchivoElegido($event)"
+            (onDropZoneEnter)="arrastrando = true"
+            (onDropZoneLeave)="arrastrando = false"
+          ></dx-file-uploader>
+        </div>
+
+        <div *ngIf="leyendo" class="cc-lectura" role="status" aria-live="polite">
+          <div class="cc-lectura-estado">
+            <dx-load-indicator [width]="24" [height]="24"></dx-load-indicator>
+            <span i18n>Leyendo {{ archivo?.name }}…</span>
+          </div>
+          <div class="cc-lectura-skeleton">
+            <grid-skeleton [columns]="6" [rows]="5"></grid-skeleton>
+          </div>
+        </div>
+
+        <div *ngIf="errorArchivo" class="cc-alerta cc-alerta-error" role="alert">
+          <i class="dx-icon-errorcircle" aria-hidden="true"></i>
+          <div>
+            <p class="cc-alerta-titulo" i18n>No pudimos leer el archivo</p>
+            <p class="cc-alerta-texto">{{ errorArchivo }}</p>
+          </div>
+        </div>
+
+        <div *ngIf="duplicadaMensaje" class="cc-alerta cc-alerta-aviso cc-duplicada" role="alert">
+          <i class="dx-icon-warning" aria-hidden="true"></i>
+          <div>
+            <p class="cc-alerta-titulo" i18n>Liquidación ya importada</p>
+            <p class="cc-alerta-texto">{{ duplicadaMensaje }}</p>
+            <dx-button
+              *ngIf="duplicadaId"
+              text="Abrir liquidación existente"
+              i18n-text
+              stylingMode="outlined"
+              icon="activefolder"
+              (onClick)="abrirExistente()"
+            ></dx-button>
+          </div>
+        </div>
+
+        <div *ngIf="preview && archivo" class="cc-alerta cc-alerta-ok cc-lectura-ok" role="status">
+          <i class="dx-icon-check" aria-hidden="true"></i>
+          <div>
+            <p class="cc-alerta-titulo" i18n>Archivo leído: {{ archivo.name }}</p>
+            <p class="cc-alerta-texto" i18n>
+              {{ preview.conceptos.length }} conceptos, {{ sinClasificar }} sin clasificar. Seguí para revisarlos.
+            </p>
+          </div>
+        </div>
+
+        <div class="cc-wizard-acciones">
+          <dx-button
+            text="Anterior"
+            i18n-text
+            stylingMode="outlined"
+            icon="chevronprev"
+            [disabled]="leyendo"
+            (onClick)="anterior()"
+          ></dx-button>
+          <dx-button
+            text="Siguiente"
+            i18n-text
+            type="default"
+            stylingMode="contained"
+            icon="chevronnext"
+            iconPosition="right"
+            [disabled]="!puedeAvanzar"
+            (onClick)="siguiente()"
+          ></dx-button>
+        </div>
+      </section>
+
+      <!-- Paso 3: revisión -->
+      <section *ngSwitchCase="2" class="cc-wizard-panel" data-paso="revision">
+        <h2 class="cc-wizard-title" tabindex="-1" i18n>Revisá los conceptos</h2>
+
+        <ng-container *ngIf="preview && totales">
+          <dl class="cc-cabecera">
+            <div class="cc-cabecera-item">
+              <dt i18n>Procesadora</dt>
+              <dd>{{ preview.procesadora | ccProcesadora }}</dd>
+            </div>
+            <div class="cc-cabecera-item">
+              <dt i18n>N.º de liquidación</dt>
+              <dd>{{ preview.numeroLiquidacion }}</dd>
+            </div>
+            <div class="cc-cabecera-item">
+              <dt i18n>Fecha de liquidación</dt>
+              <dd>{{ preview.fechaLiquidacion | ccFecha }}</dd>
+            </div>
+            <div class="cc-cabecera-item">
+              <dt i18n>N.º de comercio</dt>
+              <dd>{{ preview.numeroComercio || '—' }}</dd>
+            </div>
+            <div class="cc-cabecera-item">
+              <dt i18n>Período</dt>
+              <dd>{{ (preview.periodoDesde | ccFecha) || '—' }}<ng-container *ngIf="preview.periodoHasta"> – {{ preview.periodoHasta | ccFecha }}</ng-container></dd>
+            </div>
+            <div class="cc-cabecera-item">
+              <dt i18n>Archivo</dt>
+              <dd>{{ archivo?.name }} <span class="cc-formato">{{ preview.formato | ccFormatoArchivo }}</span></dd>
+            </div>
+          </dl>
+
+          <div class="cc-totales cc-stagger">
+            <div class="cc-total">
+              <span class="cc-total-label" i18n>Importe bruto</span>
+              <span class="cc-total-valor" [ccContador]="totales.importeBruto"></span>
+            </div>
+            <div class="cc-total">
+              <span class="cc-total-label" i18n>Deducciones</span>
+              <span class="cc-total-valor" [ccContador]="totales.totalDeducciones"></span>
+            </div>
+            <div class="cc-total">
+              <span class="cc-total-label" i18n>Neto informado</span>
+              <span class="cc-total-valor" [ccContador]="totales.importeNeto"></span>
+            </div>
+            <div class="cc-total">
+              <span class="cc-total-label" i18n>Neto calculado</span>
+              <span class="cc-total-valor" [ccContador]="totales.netoCalculado"></span>
+            </div>
+            <div class="cc-total cc-total-diferencia" [class.is-descuadre]="totales.descuadrada">
+              <span class="cc-total-label" i18n>Diferencia</span>
+              <span class="cc-total-valor" [ccContador]="totales.diferencia"></span>
+            </div>
+          </div>
+
+          <div *ngIf="totales.descuadrada" class="cc-alerta cc-alerta-aviso cc-aviso-cuadre" role="alert">
+            <i class="dx-icon-warning" aria-hidden="true"></i>
+            <div>
+              <p class="cc-alerta-titulo" i18n>La liquidación no cuadra</p>
+              <p class="cc-alerta-texto" i18n>
+                La suma de los conceptos difiere del neto informado en {{ totales.diferencia | ccImporte }}. Podés guardarla igual: la diferencia queda registrada en la hoja Resumen del Excel.
+              </p>
+            </div>
+          </div>
+
+          <div class="cc-revision-toolbar">
+            <span
+              class="cc-contador-sin-clasificar"
+              [class.is-cero]="sinClasificar === 0"
+              aria-live="polite"
+              i18n
+            >{{ sinClasificar }} sin clasificar</span>
+            <div class="cc-switch-label">
+              <!-- DevExtreme pisa el aria-label del switch con "APAGADO"/"ENCENDIDO": el nombre accesible sale de la
+                   etiqueta visible por aria-labelledby, que tiene prioridad. -->
+              <dx-switch
+                [value]="soloSinClasificar"
+                [elementAttr]="{ 'aria-labelledby': 'cc-solo-sin-clasificar-label' }"
+                (onValueChanged)="filtrarSinClasificar($event.value)"
+              ></dx-switch>
+              <span id="cc-solo-sin-clasificar-label" i18n>Solo sin clasificar</span>
+            </div>
+          </div>
+
+          <dx-data-grid
+            class="cc-conceptos-grid"
+            keyExpr="orden"
+            [dataSource]="conceptos"
+            [filterValue]="filtro"
+            [showBorders]="true"
+            [columnAutoWidth]="true"
+            [wordWrapEnabled]="true"
+            [hoverStateEnabled]="true"
+            [repaintChangesOnly]="true"
+            noDataText="No hay conceptos para mostrar"
+            i18n-noDataText
+            (onEditorPreparing)="onEditorPreparing($event)"
+            (onRowPrepared)="onRowPrepared($event)"
+            (onRowUpdated)="onRowUpdated($event)"
+          >
+            <dxo-editing mode="cell" [allowUpdating]="true"></dxo-editing>
+            <dxo-sorting mode="none"></dxo-sorting>
+            <dxo-paging [pageSize]="25"></dxo-paging>
+            <dxo-pager [visible]="true" [showInfo]="true" [showPageSizeSelector]="true" [allowedPageSizes]="[25, 50, 100]"></dxo-pager>
+
+            <dxi-column dataField="orden" caption="N.º" i18n-caption dataType="number" [width]="64" [allowEditing]="false"></dxi-column>
+            <dxi-column
+              caption="Fecha"
+              i18n-caption
+              dataType="date"
+              format="shortDate"
+              [calculateCellValue]="fechaConcepto"
+              [allowEditing]="false"
+              [hidingPriority]="3"
+            ></dxi-column>
+            <dxi-column dataField="conceptoOriginal" caption="Concepto" i18n-caption [allowEditing]="false" [minWidth]="180"></dxi-column>
+            <dxi-column dataField="referencia" caption="Referencia" i18n-caption [allowEditing]="false" [hidingPriority]="1"></dxi-column>
+            <dxi-column
+              dataField="importe"
+              caption="Importe"
+              i18n-caption
+              dataType="number"
+              alignment="right"
+              [format]="formatoImporte"
+              [allowEditing]="false"
+            ></dxi-column>
+            <dxi-column
+              dataField="categoria"
+              caption="Categoría"
+              i18n-caption
+              cssClass="cc-col-categoria"
+              [minWidth]="200"
+              [setCellValue]="setCategoria"
+            >
+              <dxo-lookup [dataSource]="categorias" valueExpr="codigo" displayExpr="etiqueta"></dxo-lookup>
+            </dxi-column>
+            <dxi-column caption="Tipo" i18n-caption [calculateCellValue]="tipoConcepto" [allowEditing]="false" [hidingPriority]="4"></dxi-column>
+            <dxi-column dataField="cuentaCodigo" caption="Código de cuenta" i18n-caption [allowEditing]="false" [hidingPriority]="2" [minWidth]="96"></dxi-column>
+            <dxi-column dataField="cuentaNombre" caption="Cuenta" i18n-caption [allowEditing]="false" [hidingPriority]="5"></dxi-column>
+            <dxi-column
+              caption="Clasificación"
+              i18n-caption
+              [calculateCellValue]="clasificacionConcepto"
+              [allowEditing]="false"
+              [hidingPriority]="0"
+            ></dxi-column>
+          </dx-data-grid>
+
+          <div *ngIf="errorGuardado" class="cc-alerta cc-alerta-error" role="alert">
+            <i class="dx-icon-errorcircle" aria-hidden="true"></i>
+            <div>
+              <p class="cc-alerta-titulo" i18n>No se guardó la liquidación</p>
+              <p class="cc-alerta-texto">{{ errorGuardado }}</p>
+            </div>
+          </div>
+
+          <div *ngIf="duplicadaMensaje" class="cc-alerta cc-alerta-aviso cc-duplicada" role="alert">
+            <i class="dx-icon-warning" aria-hidden="true"></i>
+            <div>
+              <p class="cc-alerta-titulo" i18n>Liquidación ya importada</p>
+              <p class="cc-alerta-texto">{{ duplicadaMensaje }}</p>
+              <dx-button
+                *ngIf="duplicadaId"
+                text="Abrir liquidación existente"
+                i18n-text
+                stylingMode="outlined"
+                icon="activefolder"
+                (onClick)="abrirExistente()"
+              ></dx-button>
+            </div>
+          </div>
+        </ng-container>
+
+        <div class="cc-wizard-acciones">
+          <dx-button
+            text="Volver"
+            i18n-text
+            stylingMode="outlined"
+            icon="chevronprev"
+            [disabled]="guardando"
+            (onClick)="volver()"
+          ></dx-button>
+          <dx-button
+            text="Confirmar y guardar"
+            i18n-text
+            type="default"
+            stylingMode="contained"
+            icon="save"
+            [disabled]="guardando || !preview"
+            (onClick)="confirmar()"
+          ></dx-button>
+        </div>
+      </section>
+
+      <!-- Paso 4: listo -->
+      <section *ngSwitchCase="3" class="cc-wizard-panel" data-paso="listo">
+        <div class="cc-exito">
+          <svg class="cc-exito-check" viewBox="0 0 52 52" aria-hidden="true" focusable="false">
+            <circle class="cc-exito-circulo" cx="26" cy="26" r="24" fill="none"></circle>
+            <path class="cc-exito-trazo" fill="none" d="M15 27 l7 7 l15 -15"></path>
+          </svg>
+          <h2 class="cc-wizard-title" tabindex="-1" i18n>Liquidación guardada</h2>
+          <p *ngIf="preview" class="cc-exito-texto" i18n>
+            La liquidación {{ preview.numeroLiquidacion }} de {{ nombreProcesadora(preview.procesadora) }} ya está en el historial, con {{ preview.conceptos.length }} conceptos.
+          </p>
+          <div class="cc-exito-acciones">
+            <dx-button
+              text="Descargar Excel"
+              i18n-text
+              type="default"
+              stylingMode="contained"
+              icon="exportxlsx"
+              [disabled]="!liquidacionId || descargando === 'excel'"
+              (onClick)="descargarExcel()"
+            ></dx-button>
+            <dx-button
+              text="Ver en historial"
+              i18n-text
+              stylingMode="outlined"
+              icon="bulletlist"
+              (onClick)="verEnHistorial()"
+            ></dx-button>
+            <dx-button
+              text="Importar otra"
+              i18n-text
+              stylingMode="text"
+              icon="add"
+              (onClick)="importarOtra()"
+            ></dx-button>
+          </div>
+        </div>
+      </section>
+    </ng-container>
+  </div>
+</div>

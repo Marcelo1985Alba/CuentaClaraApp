@@ -8,6 +8,9 @@
       <dx-button
         class="open-button"
         [icon]="isOpened ? 'hidepanel' : 'showpanel'"
+        aria-label="Mostrar u ocultar el panel"
+        i18n-aria-label
+        [attr.aria-expanded]="isOpened"
         (onClick)="toggleOpen()"
       >
       </dx-button>

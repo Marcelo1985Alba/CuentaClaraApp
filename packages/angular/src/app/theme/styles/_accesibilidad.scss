@@ -1,0 +1,75 @@
+// Contraste por tema (SPEC 03, I4: auditoría de Impeccable). WCAG 2.1 AA: 4,5:1 para texto normal.
+
+// Se incluye desde variables-mixin.scss, que se compila dentro de los bundles theme-light / theme-dark: así estas reglas van después del CSS de DevExtreme y solo rigen con su tema activo.
+@use "palette";
+
+@mixin reglas($mode) {
+
+  // Nombre accesible de las listas (lookup, select box, menús, "Mis calendarios"): DevExtreme pone un "_" transparente en .dx-list-item-content::before para fijar la línea base, y Chrome lo suma al nombre ("_ Arancel / comisión"). El texto alternativo vacío lo saca del árbol de accesibilidad sin moverlo.
+  .dx-list-item-content::before {
+    content: "_" / "";
+  }
+
+  @if $mode == "light" {
+
+    // El esmeralda de marca (#059669) da 3,76:1 con texto blanco: los rellenos con texto usan #047857 (5,48:1) y los textos de acento también. --dx-color-primary sigue en #059669 (SPEC 02).
+    .dx-button-mode-contained.dx-button-default {
+      background-color: palette.$cc-primary-hover;
+
+      &.dx-state-hover,
+      &.dx-state-focused {
+        background-color: palette.$cc-primary-strong;
+      }
+
+      &.dx-state-active {
+        background-color: palette.$cc-primary-deep;
+      }
+    }
+
+    .dx-button-mode-outlined.dx-button-default,
+    .dx-button-mode-text.dx-button-default {
+      color: palette.$cc-primary-hover;
+
+      .dx-icon {
+        color: palette.$cc-primary-hover;
+      }
+    }
+
+    .dx-button-mode-outlined.dx-button-default {
+      border-color: palette.$cc-primary-hover;
+    }
+
+    .dx-theme-fluent-typography a {
+      color: palette.$cc-primary-hover;
+    }
+
+    // Página actual del paginador, fecha elegida del calendario y día actual del scheduler.
+    .dx-pager .dx-pages .dx-selection,
+    .dx-pager .dx-page-sizes .dx-selection,
+    .dx-pagination .dx-pages .dx-selection,
+    .dx-pagination .dx-page-sizes .dx-selection,
+    .dx-calendar-cell.dx-calendar-selected-date span,
+    .dx-scheduler-header-panel-cell.dx-scheduler-header-panel-current-time-cell .dx-scheduler-header-panel-cell-date:last-child {
+      background-color: palette.$cc-primary-hover;
+    }
+  }
+
+  @if $mode == "dark" {
+
+    // Gráficos: DevExtreme escribe en el atributo style de los textos de ejes, del selector de rango y de las etiquetas de porcentaje grises de 4,2:1 sobre la superficie oscura. Solo !important les gana.
+    .dxc-arg-elements text,
+    .dxc-val-elements text,
+    .dxrs-range-selector-elements text,
+    .dxc-labels-group .dxc-labels text[style*="117, 117, 117"] {
+      fill: palette.cc("dark", "label") !important;
+    }
+
+    // Botón de peligro en modo texto o contorno (Borrar del panel de Liquidaciones): el #dc2626 de Fluent da 3,7:1 sobre la superficie oscura. Hover y foco siguen con el rosa propio de Fluent.
+    .dx-button-mode-text.dx-button-danger,
+    .dx-button-mode-text.dx-button-danger .dx-icon,
+    .dx-button-mode-outlined.dx-button-danger,
+    .dx-button-mode-outlined.dx-button-danger .dx-icon {
+      color: palette.cc("dark", "danger-text");
+    }
+  }
+}

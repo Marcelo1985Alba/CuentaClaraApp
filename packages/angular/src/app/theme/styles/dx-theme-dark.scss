@@ -14,9 +14,17 @@
   $base-typography-bg: palette.cc("dark", "bg"),
   $base-bg: palette.cc("dark", "surface"),
   $base-text-color: palette.cc("dark", "text"),
-  $base-border-color: palette.cc("dark", "border")
+  $base-border-color: palette.cc("dark", "border"),
+  $base-label-color: palette.cc("dark", "label"),
+  $base-icon-color: palette.cc("dark", "icon"),
+  $base-foreground-disabled: palette.cc("dark", "disabled")
 );
 @use "devextreme/scss/widgets/fluent/sizes" with ($size: "compact");
+
+// Etiquetas y placeholders de los editores: Fluent los deriva aparte del $base-label-color (SPEC 03, I4).
+@use "devextreme/scss/widgets/fluent/textEditor/colors" as texteditor-colors with (
+  $texteditor-placeholder-color: palette.cc("dark", "label")
+);
 @use "devextreme/scss/widgets/fluent/typography";
 @use "devextreme/scss/widgets/fluent/icons";
 @use "devextreme/scss/widgets/fluent/widget";

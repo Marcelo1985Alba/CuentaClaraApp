@@ -1,0 +1,54 @@
+<div class="view-wrapper list-page grid-host cc-plan-cuentas" [class.is-editable]="puedeEditar">
+  <grid-skeleton *ngIf="loading" [columns]="4" [rows]="13"></grid-skeleton>
+  <dx-data-grid
+    class="grid theme-dependent"
+    height="100%"
+    keyExpr="categoria"
+    [dataSource]="cuentas"
+    noDataText="Sin datos"
+    i18n-noDataText
+    [columnAutoWidth]="true"
+    [showBorders]="true"
+    [hoverStateEnabled]="true"
+    (onRowUpdating)="onRowUpdating($event)"
+    (onRowUpdated)="onRowUpdated($event)"
+  >
+    <dxo-load-panel [enabled]="false"></dxo-load-panel>
+    <dxo-paging [enabled]="false"></dxo-paging>
+    <dxo-sorting mode="none"></dxo-sorting>
+    <dxo-editing mode="cell" [allowUpdating]="puedeEditar"></dxo-editing>
+
+    <dxo-toolbar>
+      <dxi-item location="before">
+        <div class="grid-header" i18n>Plan de cuentas</div>
+      </dxi-item>
+      <dxi-item location="before" [visible]="!loading && !puedeEditar">
+        <span class="cc-solo-lectura" role="note">
+          <i class="dx-icon-info" aria-hidden="true"></i>
+          <span i18n>Solo un administrador puede editar el plan de cuentas.</span>
+        </span>
+      </dxi-item>
+      <dxi-item
+        location="after"
+        locateInMenu="auto"
+        showText="inMenu"
+        widget="dxButton"
+        [options]="{ text: refreshText, icon: 'refresh', onClick: cargar, stylingMode: 'text' }"
+      ></dxi-item>
+    </dxo-toolbar>
+
+    <dxi-column
+      caption="Categoría"
+      i18n-caption
+      [calculateCellValue]="categoriaTexto"
+      [calculateSortValue]="ordenFila"
+      [allowEditing]="false"
+      [minWidth]="220"
+    ></dxi-column>
+    <dxi-column caption="Tipo" i18n-caption [calculateCellValue]="tipoTexto" [allowEditing]="false" [hidingPriority]="0"></dxi-column>
+    <dxi-column dataField="codigo" caption="Código de cuenta" i18n-caption cssClass="cc-col-editable" [width]="180"></dxi-column>
+    <dxi-column dataField="nombre" caption="Nombre de la cuenta" i18n-caption cssClass="cc-col-editable" [minWidth]="220">
+      <dxi-validation-rule type="required" message="El nombre de la cuenta es obligatorio" i18n-message></dxi-validation-rule>
+    </dxi-column>
+  </dx-data-grid>
+</div>

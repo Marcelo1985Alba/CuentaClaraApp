@@ -22,6 +22,245 @@ namespace CuentaClara.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("CuentaClara.Domain.Entities.Liquidaciones.ConceptoLiquidacion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Categoria")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<bool>("ClasificadoManual")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ConceptoOriginal")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateOnly?>("Fecha")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("Importe")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("LiquidacionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Referencia")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LiquidacionId", "Orden")
+                        .IsUnique();
+
+                    b.ToTable("LiquidacionConceptos", (string)null);
+                });
+
+            modelBuilder.Entity("CuentaClara.Domain.Entities.Liquidaciones.CuentaContable", b =>
+                {
+                    b.Property<string>("Categoria")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Categoria");
+
+                    b.ToTable("CuentasContables", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Categoria = "VentasBrutas",
+                            Codigo = "",
+                            Nombre = "Ventas brutas"
+                        },
+                        new
+                        {
+                            Categoria = "DevolucionesContracargos",
+                            Codigo = "",
+                            Nombre = "Devoluciones y contracargos"
+                        },
+                        new
+                        {
+                            Categoria = "Arancel",
+                            Codigo = "",
+                            Nombre = "Arancel / comisión"
+                        },
+                        new
+                        {
+                            Categoria = "CostoFinanciero",
+                            Codigo = "",
+                            Nombre = "Costo financiero"
+                        },
+                        new
+                        {
+                            Categoria = "OtrosCargos",
+                            Codigo = "",
+                            Nombre = "Otros cargos"
+                        },
+                        new
+                        {
+                            Categoria = "IvaCreditoFiscal",
+                            Codigo = "",
+                            Nombre = "IVA crédito fiscal"
+                        },
+                        new
+                        {
+                            Categoria = "PercepcionIva",
+                            Codigo = "",
+                            Nombre = "Percepción de IVA"
+                        },
+                        new
+                        {
+                            Categoria = "RetencionIva",
+                            Codigo = "",
+                            Nombre = "Retención de IVA"
+                        },
+                        new
+                        {
+                            Categoria = "RetencionGanancias",
+                            Codigo = "",
+                            Nombre = "Retención de Ganancias"
+                        },
+                        new
+                        {
+                            Categoria = "RetencionIibb",
+                            Codigo = "",
+                            Nombre = "Retención de Ingresos Brutos"
+                        },
+                        new
+                        {
+                            Categoria = "PercepcionIibb",
+                            Codigo = "",
+                            Nombre = "Percepción de Ingresos Brutos"
+                        },
+                        new
+                        {
+                            Categoria = "ImpuestoDebitosCreditos",
+                            Codigo = "",
+                            Nombre = "Impuesto a los débitos y créditos"
+                        },
+                        new
+                        {
+                            Categoria = "ImpuestoSellos",
+                            Codigo = "",
+                            Nombre = "Impuesto de sellos"
+                        });
+                });
+
+            modelBuilder.Entity("CuentaClara.Domain.Entities.Liquidaciones.Liquidacion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("FechaCargaUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("FechaLiquidacion")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Formato")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("HashSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<decimal>("ImporteBruto")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("ImporteNeto")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("NombreArchivo")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<string>("NumeroComercio")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("NumeroLiquidacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateOnly?>("PeriodoDesde")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("PeriodoHasta")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Procesadora")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("SubidoPorNombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("SubidoPorUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HashSha256")
+                        .IsUnique();
+
+                    b.HasIndex("SubidoPorUserId");
+
+                    b.HasIndex("Procesadora", "NumeroLiquidacion")
+                        .IsUnique();
+
+                    b.ToTable("Liquidaciones", (string)null);
+                });
+
+            modelBuilder.Entity("CuentaClara.Domain.Entities.Liquidaciones.LiquidacionArchivo", b =>
+                {
+                    b.Property<Guid>("LiquidacionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("Contenido")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("LiquidacionId");
+
+                    b.ToTable("LiquidacionArchivos", (string)null);
+                });
+
             modelBuilder.Entity("CuentaClara.Infrastructure.Models.AppUser", b =>
                 {
                     b.Property<string>("Id")
@@ -255,6 +494,32 @@ namespace CuentaClara.Infrastructure.Migrations
                     b.ToTable("UserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("CuentaClara.Domain.Entities.Liquidaciones.ConceptoLiquidacion", b =>
+                {
+                    b.HasOne("CuentaClara.Domain.Entities.Liquidaciones.Liquidacion", null)
+                        .WithMany("Conceptos")
+                        .HasForeignKey("LiquidacionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CuentaClara.Domain.Entities.Liquidaciones.Liquidacion", b =>
+                {
+                    b.HasOne("CuentaClara.Infrastructure.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("SubidoPorUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("CuentaClara.Domain.Entities.Liquidaciones.LiquidacionArchivo", b =>
+                {
+                    b.HasOne("CuentaClara.Domain.Entities.Liquidaciones.Liquidacion", null)
+                        .WithOne("Archivo")
+                        .HasForeignKey("CuentaClara.Domain.Entities.Liquidaciones.LiquidacionArchivo", "LiquidacionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("CuentaClara.Infrastructure.Models.AppUserRole", null)
@@ -304,6 +569,13 @@ namespace CuentaClara.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("CuentaClara.Domain.Entities.Liquidaciones.Liquidacion", b =>
+                {
+                    b.Navigation("Archivo");
+
+                    b.Navigation("Conceptos");
                 });
 #pragma warning restore 612, 618
         }

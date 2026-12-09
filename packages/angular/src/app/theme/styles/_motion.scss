@@ -62,17 +62,14 @@
   }
 }
 
+// Deriva del fondo de autenticación con transform (SPEC 03, I4): animar background-position repintaba el degradado a pantalla completa en cada cuadro; transform lo resuelve el compositor.
 @keyframes cc-gradient {
-  0% {
-    background-position: 0% 50%;
+  from {
+    transform: translate3d(19%, 0, 0);
   }
 
-  50% {
-    background-position: 100% 50%;
-  }
-
-  100% {
-    background-position: 0% 50%;
+  to {
+    transform: translate3d(-19%, 0, 0);
   }
 }
 
@@ -171,9 +168,20 @@ task-kanban-card .card {
 a:focus-visible,
 button:focus-visible,
 [role="button"]:focus-visible,
-.dx-button:focus-visible {
+.dx-button:focus-visible,
+.dx-checkbox:focus-visible,
+.dx-switch:focus-visible,
+.dx-buttongroup:focus-visible {
   outline: 2px solid var(--dx-color-primary);
   outline-offset: 2px;
+  animation: cc-focus-in var(--dur-base) var(--ease-out);
+}
+
+// Widgets de DevExtreme que reciben el foco sin indicador propio visible (SPEC 03, I4; WCAG 2.4.7): contenedores desplazables y la pestaña activa cuando el foco está en la lista de pestañas.
+.dx-scrollable-container:focus-visible,
+.dx-tabs:focus-visible .dx-tab.dx-state-focused {
+  outline: 2px solid var(--dx-color-primary);
+  outline-offset: -2px;
   animation: cc-focus-in var(--dur-base) var(--ease-out);
 }
 

@@ -1,0 +1,194 @@
+<aside
+  class="panel cc-liq-panel"
+  [class.open]="isOpened"
+  [attr.inert]="isOpened ? null : ''"
+  aria-labelledby="cc-liq-panel-titulo"
+  (keydown.escape)="onEscape($event)"
+>
+  <div class="cc-liq-panel-toolbar">
+    <div class="cc-liq-panel-encabezado">
+      <h2 id="cc-liq-panel-titulo" class="cc-liq-panel-titulo">
+        <ng-container *ngIf="detalle; else tituloGenerico">
+          <ng-container i18n>Liquidación {{ detalle.numeroLiquidacion }}</ng-container>
+        </ng-container>
+        <ng-template #tituloGenerico><ng-container i18n>Detalle de la liquidación</ng-container></ng-template>
+      </h2>
+      <p *ngIf="detalle" class="cc-liq-panel-subtitulo">
+        {{ detalle.procesadora | ccProcesadora }} · {{ detalle.fechaLiquidacion | ccFecha }}
+      </p>
+    </div>
+    <dx-button
+      icon="close"
+      stylingMode="text"
+      [elementAttr]="{ 'aria-label': textos.cerrar }"
+      (onClick)="cerrar()"
+    ></dx-button>
+  </div>
+
+  <div class="cc-liq-panel-body">
+    <div *ngIf="isLoading" class="cc-liq-panel-cargando" role="status">
+      <dx-load-indicator [width]="28" [height]="28"></dx-load-indicator>
+      <span i18n>Cargando la liquidación…</span>
+    </div>
+
+    <div *ngIf="errorCarga && !isLoading" class="cc-alerta cc-alerta-error" role="alert">
+      <i class="dx-icon-errorcircle" aria-hidden="true"></i>
+      <div>
+        <p class="cc-alerta-texto">{{ errorCarga }}</p>
+      </div>
+    </div>
+
+    <ng-container *ngIf="detalle && totales && !isLoading">
+      <div class="cc-liq-panel-acciones">
+        <dx-button
+          text="Descargar Excel"
+          i18n-text
+          type="default"
+          stylingMode="contained"
+          icon="exportxlsx"
+          [disabled]="descargando === 'excel'"
+          (onClick)="descargarExcel()"
+        ></dx-button>
+        <dx-button
+          text="Descargar original"
+          i18n-text
+          stylingMode="outlined"
+          icon="download"
+          [disabled]="descargando === 'original'"
+          (onClick)="descargarOriginal()"
+        ></dx-button>
+        <dx-button
+          *ngIf="puedeBorrar"
+          class="cc-boton-borrar"
+          text="Borrar"
+          i18n-text
+          type="danger"
+          stylingMode="text"
+          icon="trash"
+          [disabled]="borrando"
+          (onClick)="borrar()"
+        ></dx-button>
+      </div>
+
+      <dl class="cc-cabecera cc-cabecera-compacta">
+        <div class="cc-cabecera-item">
+          <dt i18n>N.º de comercio</dt>
+          <dd>{{ detalle.numeroComercio || '—' }}</dd>
+        </div>
+        <div class="cc-cabecera-item">
+          <dt i18n>Período</dt>
+          <dd>{{ (detalle.periodoDesde | ccFecha) || '—' }}<ng-container *ngIf="detalle.periodoHasta"> – {{ detalle.periodoHasta | ccFecha }}</ng-container></dd>
+        </div>
+        <div class="cc-cabecera-item">
+          <dt i18n>Archivo</dt>
+          <dd>{{ detalle.nombreArchivo }} <span class="cc-formato">{{ detalle.formato | ccFormatoArchivo }}</span></dd>
+        </div>
+        <div class="cc-cabecera-item">
+          <dt i18n>Subido por</dt>
+          <dd>{{ detalle.subidoPor }}</dd>
+        </div>
+        <div class="cc-cabecera-item">
+          <dt i18n>Fecha de carga</dt>
+          <dd>{{ detalle.fechaCarga | ccFechaHora }}</dd>
+        </div>
+      </dl>
+
+      <div class="cc-totales cc-totales-compactos">
+        <div class="cc-total">
+          <span class="cc-total-label" i18n>Importe bruto</span>
+          <span class="cc-total-valor">{{ totales.importeBruto | ccImporte }}</span>
+        </div>
+        <div class="cc-total">
+          <span class="cc-total-label" i18n>Deducciones</span>
+          <span class="cc-total-valor">{{ totales.totalDeducciones | ccImporte }}</span>
+        </div>
+        <div class="cc-total">
+          <span class="cc-total-label" i18n>Neto informado</span>
+          <span class="cc-total-valor">{{ totales.importeNeto | ccImporte }}</span>
+        </div>
+        <div class="cc-total">
+          <span class="cc-total-label" i18n>Neto calculado</span>
+          <span class="cc-total-valor">{{ totales.netoCalculado | ccImporte }}</span>
+        </div>
+        <div class="cc-total cc-total-diferencia" [class.is-descuadre]="totales.descuadrada">
+          <span class="cc-total-label" i18n>Diferencia</span>
+          <span class="cc-total-valor">{{ totales.diferencia | ccImporte }}</span>
+        </div>
+      </div>
+
+      <div *ngIf="totales.descuadrada" class="cc-alerta cc-alerta-aviso cc-aviso-cuadre" role="status">
+        <i class="dx-icon-warning" aria-hidden="true"></i>
+        <div>
+          <p class="cc-alerta-titulo" i18n>La liquidación no cuadra</p>
+          <p class="cc-alerta-texto" i18n>
+            La suma de los conceptos difiere del neto informado en {{ totales.diferencia | ccImporte }}.
+          </p>
+        </div>
+      </div>
+
+      <div class="cc-revision-toolbar">
+        <span
+          class="cc-contador-sin-clasificar"
+          [class.is-cero]="sinClasificar === 0"
+          aria-live="polite"
+          i18n
+        >{{ sinClasificar }} sin clasificar</span>
+      </div>
+
+      <dx-data-grid
+        class="cc-conceptos-grid"
+        keyExpr="id"
+        [dataSource]="detalle.conceptos"
+        [showBorders]="true"
+        [columnAutoWidth]="true"
+        [wordWrapEnabled]="true"
+        [hoverStateEnabled]="true"
+        [repaintChangesOnly]="true"
+        noDataText="No hay conceptos para mostrar"
+        i18n-noDataText
+        (onEditorPreparing)="onEditorPreparing($event)"
+        (onRowPrepared)="onRowPrepared($event)"
+        (onRowUpdating)="onRowUpdating($event)"
+        (onRowUpdated)="onRowUpdated($event)"
+      >
+        <dxo-editing mode="cell" [allowUpdating]="true"></dxo-editing>
+        <dxo-sorting mode="none"></dxo-sorting>
+        <dxo-paging [pageSize]="25"></dxo-paging>
+        <dxo-pager [visible]="true" [showInfo]="true"></dxo-pager>
+
+        <dxi-column dataField="orden" caption="N.º" i18n-caption dataType="number" [width]="56" [allowEditing]="false"></dxi-column>
+        <dxi-column
+          caption="Fecha"
+          i18n-caption
+          dataType="date"
+          format="shortDate"
+          [calculateCellValue]="fechaConcepto"
+          [allowEditing]="false"
+          [hidingPriority]="2"
+        ></dxi-column>
+        <dxi-column dataField="conceptoOriginal" caption="Concepto" i18n-caption [allowEditing]="false" [minWidth]="160"></dxi-column>
+        <dxi-column
+          dataField="importe"
+          caption="Importe"
+          i18n-caption
+          dataType="number"
+          alignment="right"
+          [format]="formatoImporte"
+          [allowEditing]="false"
+        ></dxi-column>
+        <dxi-column dataField="categoria" caption="Categoría" i18n-caption cssClass="cc-col-categoria" [minWidth]="190">
+          <dxo-lookup [dataSource]="categorias" valueExpr="codigo" displayExpr="etiqueta"></dxo-lookup>
+        </dxi-column>
+        <dxi-column caption="Tipo" i18n-caption [calculateCellValue]="tipoConcepto" [allowEditing]="false" [hidingPriority]="3"></dxi-column>
+        <dxi-column caption="Cuenta" i18n-caption [calculateCellValue]="cuentaConcepto" [allowEditing]="false" [hidingPriority]="1"></dxi-column>
+        <dxi-column
+          caption="Clasificación"
+          i18n-caption
+          [calculateCellValue]="clasificacionConcepto"
+          [allowEditing]="false"
+          [hidingPriority]="0"
+        ></dxi-column>
+      </dx-data-grid>
+    </ng-container>
+  </div>
+</aside>

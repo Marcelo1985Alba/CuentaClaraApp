@@ -3,6 +3,8 @@ using CuentaClara.Application.Interfaces;
 using CuentaClara.Application.Services;
 using CuentaClara.Domain.Interfaces;
 using CuentaClara.Infrastructure.Data;
+using CuentaClara.Infrastructure.Liquidaciones;
+using CuentaClara.Infrastructure.Liquidaciones.Lectores;
 using CuentaClara.Infrastructure.Models;
 using CuentaClara.Infrastructure.Repositories;
 using CuentaClara.Infrastructure.Security;
@@ -13,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -161,11 +164,26 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IRoleRepository, RoleRepository>();
 builder.Services.AddScoped<IRoleService, RoleService>();
+builder.Services.AddScoped<ILiquidacionRepository, LiquidacionRepository>();
+builder.Services.AddScoped<ICuentaContableRepository, CuentaContableRepository>();
+builder.Services.AddScoped<ILiquidacionService, LiquidacionService>();
+builder.Services.AddScoped<IPlanCuentasService, PlanCuentasService>();
+// Lectores de liquidaciones: el servicio elige por (procesadora, formato).
+builder.Services.AddScoped<ILectorLiquidacion, MercadoPagoPdfLector>();
+builder.Services.AddScoped<ILectorLiquidacion, MercadoPagoPlanillaLector>();
+builder.Services.AddScoped<ILectorLiquidacion, PaywayPdfLector>();
+builder.Services.AddScoped<ILectorLiquidacion, PaywayPlanillaLector>();
+builder.Services.AddScoped<ILectorLiquidacion, GetnetPdfLector>();
+builder.Services.AddScoped<ILectorLiquidacion, GetnetPlanillaLector>();
+builder.Services.AddScoped<IExportadorLiquidacionExcel, ExportadorLiquidacionExcel>();
+builder.Services.AddScoped<IGeneradorEjemplos, GeneradorEjemplos>();
 
 
 builder.Services.AddAuthorization();
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    // Enums como texto en JSON (Procesadora, CategoriaConcepto, etc.).
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
@@ -212,7 +230,8 @@ builder.Services.AddCors(options =>
         policy.WithOrigins("http://localhost:4200", "https://localhost:4200")  // Dirección de tu aplicación Angular
               .AllowCredentials() // Permitir el uso de credenciales (cookies)
               .AllowAnyHeader()  // Permite cualquier encabezado
-              .AllowAnyMethod(); // Permite cualquier método HTTP (GET, POST, PUT, DELETE, etc.)
+              .AllowAnyMethod() // Permite cualquier método HTTP (GET, POST, PUT, DELETE, etc.)
+              .WithExposedHeaders("Content-Disposition"); // El front lee el nombre de los archivos descargados
     });
 });
 

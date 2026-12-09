@@ -15,13 +15,18 @@ $theme-mode: null !default;
   $base-typography-bg: palette.cc($theme-mode, "bg"),
   $base-bg: palette.cc($theme-mode, "surface"),
   $base-text-color: palette.cc($theme-mode, "text"),
-  $base-border-color: palette.cc($theme-mode, "border")
+  $base-border-color: palette.cc($theme-mode, "border"),
+  $base-label-color: palette.cc($theme-mode, "label"),
+  $base-icon-color: palette.cc($theme-mode, "icon"),
+  $base-foreground-disabled: palette.cc($theme-mode, "disabled")
 );
 @use "devextreme/scss/widgets/fluent/sizes" as * with ($size: "default");
 @use "devextreme/scss/widgets/fluent/fieldset/sizes" as *;
 @use "theme-special" as * with ($theme: "fluent");
 @use "sass:math";
 @use "sass:color";
+@use "sass:map";
+@use "accesibilidad" as accesibilidad;
 
 :root {
   --dark-warning-color: #{darken(adjust-hue($base-warning, -12), 3.73)};
@@ -50,7 +55,9 @@ $theme-mode: null !default;
   }
 
   --border-color: var(--dx-color-border);
-  --accent-color: var(--dx-color-primary);
+
+  // Acento para texto, enlaces y bordes finos (SPEC 03, I4): en claro, el #059669 queda en 3,76:1 sobre blanco.
+  --accent-color: #{palette.cc($theme-mode, "accent-text")};
   --success-color: var(--dx-color-success);
   --info-color: var(--dx-color-primary);
   --warning-color: var(--dx-color-warning);
@@ -74,4 +81,15 @@ $theme-mode: null !default;
   --button-height-theme-difference: calc((var(--theme-padding) - 10px) / 3); // WA for no button-height in fluent theme
   --button-height: calc(26px + var(--button-height-theme-difference)); // remove when design-system is released
   --scheduler-toolbar-height: calc(var(--button-height) + 2 * var(--theme-padding));
+
+  // Tokens de contraste por tema (SPEC 03, I4): texto sobre tintes de éxito y error, opacidad del vidrio de autenticación y colores de estado de los datos demo.
+  --cc-success-text: #{palette.cc($theme-mode, "success-text")};
+  --cc-danger-text: #{palette.cc($theme-mode, "danger-text")};
+  --cc-glass-mix: #{palette.cc($theme-mode, "glass")};
+
+  @each $name, $value in map.get(palette.$cc-status, $theme-mode) {
+    --cc-status-#{$name}: #{$value};
+  }
 }
+
+@include accesibilidad.reglas($theme-mode);

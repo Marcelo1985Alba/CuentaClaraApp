@@ -4,6 +4,7 @@
 @use "variables.scss" as *;
 @use "app/theme/styles/motion";
 @use "app/theme/styles/layout";
+@use "app/theme/styles/liquidaciones";
 
 :root {
   --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
@@ -23,6 +24,9 @@ h4,
 .header-text,
 .title-text {
   font-family: var(--font-display);
+
+  // El espacio de Plus Jakarta Sans, con letter-spacing negativo, deja las palabras casi pegadas (~3 px a 18 px).
+  word-spacing: 0.08em;
 }
 
 html,
@@ -220,44 +224,45 @@ body {
   }
 }
 
+// Colores de estado por tema (--cc-status-*, en variables-mixin.scss): los fijos no llegaban a 4,5:1 (SPEC 03, I4).
 .status-commission {
-  @include status(#03a9f4);
+  @include status(var(--cc-status-commission));
 }
 
 .status-salaried {
-  @include status(#2eb52c);
+  @include status(var(--cc-status-salaried));
 }
 
 .status-terminated {
-  @include status(#de8e8c);
+  @include status(var(--cc-status-terminated));
 }
 
 .status-indicator-open {
-  @include status(#505ed9);
+  @include status(var(--cc-status-open));
 }
 
 .status-indicator-in-progress {
-  @include status(#34aa95);
+  @include status(var(--cc-status-in-progress));
 }
 
 .status-indicator-deferred {
-  @include status(#969696);
+  @include status(var(--cc-status-deferred));
 }
 
 .status-indicator-completed {
-  @include status(#2b9029);
+  @include status(var(--cc-status-completed));
 }
 
 .status-indicator-low {
-  @include status(#d3a268);
+  @include status(var(--cc-status-low));
 }
 
 .status-indicator-normal {
-  @include status(#6fbaca);
+  @include status(var(--cc-status-normal));
 }
 
 .status-indicator-high {
-  @include status(#ff5722);
+  @include status(var(--cc-status-high));
 }
 
 .dx-theme-fluent-typography {

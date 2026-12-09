@@ -13,16 +13,18 @@
   background: #0f172a;
 }
 
+// La capa mide 2,2 veces la pantalla (antes, una imagen de 160 % sobre una capa de 140 %) y se desplaza
+
+// con transform ±19 %: misma escala de degradados y mismo recorrido, sin repintar (SPEC 03, I4).
 .auth-bg {
   position: absolute;
-  inset: -20%;
+  inset: -60%;
   background:
     radial-gradient(40% 50% at 20% 25%, rgba(5, 150, 105, 0.55), transparent 70%),
     radial-gradient(35% 45% at 80% 70%, rgba(52, 211, 153, 0.35), transparent 70%),
     radial-gradient(30% 40% at 70% 15%, rgba(14, 165, 233, 0.22), transparent 70%),
     linear-gradient(135deg, #0f172a 0%, #0b1324 55%, #064e3b 100%);
-  background-size: 160% 160%;
-  animation: cc-gradient 24s var(--ease-in-out) infinite alternate;
+  animation: cc-gradient 12s var(--ease-in-out) infinite alternate;
 }
 
 .single-card {

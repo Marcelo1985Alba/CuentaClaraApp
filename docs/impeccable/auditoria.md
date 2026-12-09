@@ -1,0 +1,278 @@
+# Impeccable — instalación y auditoría de la UI
+
+Registro del uso de [Impeccable](https://github.com/pbakaus/impeccable) en CuentaClara (SPEC 03, I1–I4).
+
+## Instalación
+
+| Dato | Valor |
+| --- | --- |
+| Versión de los skills | 4.13.2 (`.claude/skills/impeccable/SKILL.md`) |
+| Motor | `impeccable` v0.1.36 (binario en `~/.impeccable/bin`, descargado por el instalador) |
+| Licencia | Apache-2.0. Verificada en el `LICENSE` del repositorio oficial y en npm (`license = 'Apache-2.0'`). No exige pago para uso comercial. El texto completo está en `.claude/skills/impeccable/LICENSE`, copiado del paquete npm 4.13.2 (Apache §4a); el paquete no trae `NOTICE`. |
+| Comando | `npx impeccable@4.13.2 install --project --providers=claude-code --no-hooks -y` |
+| Alcance | Proyecto: `.claude/skills/impeccable/` y los agentes `.claude/agents/impeccable-*.md`, versionados para todo el equipo. |
+| Hooks | No instalados (`--no-hooks`): Impeccable no revisa cada edición automáticamente. Se pueden activar con `.claude/skills/impeccable/scripts/impeccable hooks on`. |
+| Telemetría | Desactivada (`npx impeccable telemetry off`, en `~/.impeccable/config.json` de cada desarrollador). |
+
+Comandos disponibles (se invocan como `/impeccable <comando>`):
+
+- Diseño nuevo: `shape`.
+- Evaluación: `audit` y `critique`.
+- Estilo y movimiento: `animate`, `bolder`, `colorize`, `delight`, `layout`, `overdrive`, `quieter` y `typeset`.
+- Contenido y adaptación: `adapt`, `clarify` y `distill`.
+- Terminación: `harden`, `onboard`, `optimize` y `polish`.
+- Sistema: `init`, `document`, `extract`, `live` y `generate`.
+
+CLI auxiliar (desde `packages/angular`):
+- `../../.claude/skills/impeccable/scripts/impeccable detect --json <archivos|url>`: detector mecánico de antipatrones;
+- `... context`: carga del contexto de producto y diseño.
+
+## Contexto de diseño (I2)
+
+- `packages/angular/PRODUCT.md`: usuarios, propósito, voz (voseo profesional), principios y compromiso WCAG 2.1 AA. Lo escribe `init` con las respuestas del usuario.
+- La identidad visual existente es la autoridad de diseño. No hay `DESIGN.md`: la definen `theme/styles/_palette.scss`, `theme/styles/_motion.scss`, las fuentes `--font-display` / `--font-sans` y el SPEC 02.
+- Reglas para todo pase de Impeccable en este repo:
+  - toda `transition`/`animation` usa `var(--ease-*)` y `var(--dur-*)`;
+  - se respeta `prefers-reduced-motion`;
+  - los estilos grandes van en parciales globales (budget de 10 kB por componente);
+  - en las rutas existentes solo se cambian estilo y movimiento, sin reorganizar layouts.
+
+## Auditoría (I4)
+
+Paso 17 del SPEC 03: `audit` y después `polish` de Impeccable 4.13.2 sobre las 18 rutas del SPEC 02 y `#/cookies`, en tema claro y oscuro. Las 3 rutas de Liquidaciones se auditan aparte (ver "Rutas de Liquidaciones", al final).
+
+### Metodología
+
+- **Rutas (19):**
+  - `#/auth/login`, `#/auth/reset-password`, `#/auth/create-account`, `#/auth/change-password/:id`;
+  - `#/admin-role-list`, `#/admin-users-list`;
+  - `#/crm-contact-list`, `#/crm-contact-details`;
+  - `#/planning-task-list`, `#/planning-task-details`, `#/planning-scheduler`;
+  - `#/analytics-dashboard`, `#/analytics-sales-report`, `#/analytics-geography`;
+  - `#/sign-in-form`, `#/sign-up-form`, `#/reset-password-form`, `#/user-profile`;
+  - `#/cookies`.
+- **Recorrido:**
+  - `ng serve --configuration development` (es) y Chromium de Playwright con `--remote-debugging-port`;
+  - sesión simulada con `localStorage.currentUser` y la API mockeada con `page.route`;
+  - por ruta y tema: captura, `axe-core` (WCAG 2.0/2.1 A y AA) e `impeccable detect --cdp <puerto> --target <ruta> --json`;
+  - además, `impeccable detect --json src/app` sobre el código;
+  - sondas a mano: recorrido con Tab (foco visible y nombre accesible), viewport de 390 px y `prefers-reduced-motion: reduce`.
+- **Contrastes:** se calcularon con la fórmula de WCAG sobre los colores computados. El criterio es 4,5:1 para texto y 3:1 para componentes no textuales y foco.
+- **Capturas y scripts:** temporales, fuera del repo (scratchpad de la sesión `paso17/`).
+  - `before/{light,dark}` y `after/{light,dark}`: PNG y JSON por ruta;
+  - `before-banner/`: cartel de cookies;
+  - `before/mobile/`: 390 px;
+  - `focus/`: foco con teclado.
+- **Sustitución en el flujo de `audit`/`polish`:** los pasos de Impeccable que piden confirmar con el usuario (prioridades y alcance del polish) se resolvieron con las decisiones del SPEC 03, porque el pase lo hizo un agente sin acceso al usuario:
+  - P0/P1 primero (contraste en ambos temas, foco y teclado), después P2 y pocos P3;
+  - en estas rutas solo cambian `.scss` y atributos `class`/`aria-*` de los `.html`;
+  - todo lo estructural se descarta con motivo.
+
+  No se ejecutaron `init`, `document` ni `live`, no se creó `DESIGN.md` y no se activaron hooks.
+
+### Puntaje
+
+Escala de `reference/audit.md`: cada dimensión vale de 0 a 4, y el total sobre 20 define la banda (18–20 Excelente, 14–17 Bueno, 10–13 Aceptable).
+
+| Dimensión | Antes | Después | Qué cambió |
+| --- | :---: | :---: | --- |
+| Accesibilidad | 2 | 3 | Sin violaciones de contraste de axe ni del detector en ningún tema. Hay foco visible en checkbox, grupos de botones, pestañas y desplazables, y los botones de ícono tienen nombre. Quedan los inputs sin etiqueta (N° 16). |
+| Rendimiento | 3 | 4 | El fondo de auth anima `transform` en lugar de `background-position`, y el ancho del panel usa el token de curva. |
+| Theming | 2 | 3 | Hay tokens de estado, éxito y peligro por tema; los neutros de Fluent (label, icon, disabled) pasan a la paleta slate y el primario es apto para texto en claro. Quedan colores fijos de la plantilla (cabecera de la política, gráficos demo). |
+| Responsive | 3 | 3 | Sin cambios: las grillas a 390 px requieren configuración (N° 26). |
+| Antipatrones | 3 | 3 | Se corrigieron la tarjeta anidada, la medida de lectura y los textos de 10 px. Quedan el contenido demo de la plantilla (N° 32) y el rebote del SPEC 02 (N° 19). |
+| **Total** | **13/20, Aceptable** | **16/20, Bueno** | |
+
+### Hallazgos
+
+Severidad según Impeccable: P0 bloquea, P1 incumple WCAG AA o es grave, P2 es importante y P3 es menor. Los valores son de la pasada "antes".
+
+| N° | Ruta(s) | Hallazgo | Categoría | Sev. | Estado | Motivo / acción |
+| --- | --- | --- | --- | :---: | --- | --- |
+| 1 | Auth (4), sign-in/sign-up/reset-password-form, usuarios, roles, crm-contact-list/details, planning-task-list/details, scheduler, analytics (3), cartel de cookies | Botón primario: texto blanco sobre `#059669` da 3,76:1 en claro | Accesibilidad (contraste) | P1 | Corregido | En claro, el botón contained default usa `#047857` (5,48:1), con hover `#065f46` y active `#064e3b` (`_accesibilidad.scss`). En oscuro no cambia. |
+| 2 | Auth, sign-in/sign-up/reset-password-form, cookies, cartel, crm-contact-details, planning-task-details | Enlaces y textos esmeralda `#059669` en claro, de 3,43 a 3,76:1 (enlaces, `.policy-back`, valores de acento, botones outlined/text) | Accesibilidad (contraste) | P1 | Corregido | `--accent-color` toma el token `accent-text` de cada tema (`#047857` en claro, `#34d399` en oscuro). Los enlaces de la tipografía de Fluent y los botones outlined/text default usan `#047857` en claro. |
+| 3 | `#/auth/login`, `#/auth/reset-password`, `#/auth/create-account` | Tarjeta de vidrio gris (`#cfd1d4`) en claro, con enlaces a 2,5:1 | Accesibilidad (contraste) | P1 | Corregido | La mezcla del vidrio pasa a ser un token por tema (`--cc-glass-mix`): 94 % en claro y 80 % en oscuro. |
+| 4 | crm-contact-list/details, planning-task-list/details, user-profile, kanban | Colores de estado y prioridad de 2,2 a 4,1:1 en claro y de 3,35 a 4,35:1 en oscuro | Accesibilidad (contraste) / Theming | P1 | Corregido | Nuevo mapa `$cc-status` por tema → `--cc-status-*`, usado en `styles.scss` y en `task-kanban-card`. |
+| 5 | Todas (oscuro), sobre todo crm-contact-list, planning-task-details y user-profile | Etiquetas, placeholders y textos secundarios `#5c7daa` sobre `#0f172a`: 4,22:1 | Accesibilidad (contraste) | P1 | Corregido | `$base-label-color` y `$texteditor-placeholder-color` de Fluent pasan a slate (`#94a3b8` en oscuro, `#475569` en claro). |
+| 6 | `#/analytics-dashboard` | Variación de los tickers: verde 2,88:1 y rojo 4,0:1 en claro, rojo 3,44:1 en oscuro | Accesibilidad (contraste) | P1 | Corregido | `ticker-card` usa `--cc-success-text` / `--cc-danger-text` por tema. |
+| 7 | analytics-dashboard, analytics-sales-report, analytics-geography (oscuro) | Ejes, selector de rango y porcentajes de los gráficos a 4,2:1 | Accesibilidad (contraste) | P1 | Corregido | `fill` slate en oscuro, con `!important` porque DevExtreme escribe el `fill` en un `style` en línea. |
+| 8 | `#/planning-scheduler` | Horario de las citas a 10 px con opacidad 0,7: de 4,1 a 4,3:1 | Accesibilidad (contraste/tamaño) | P1 | Corregido | 11 px y opacidad 1 en `planning-scheduler.component.scss`. |
+| 9 | Login, grillas, calendarios | El checkbox no muestra foco visible con teclado | Accesibilidad (teclado) | P1 | Corregido | `.dx-checkbox:focus-visible` se suma al anillo de foco de `_motion.scss`. |
+| 10 | Exportar, "Acciones", menús de tarjetas, idioma, vistas del scheduler | Grupos de botones y dropdowns sin foco visible | Accesibilidad (teclado) | P1 | Corregido | `.dx-buttongroup:focus-visible` se suma al mismo anillo. |
+| 11 | Grillas, paneles y listas | Contenedores desplazables enfocables sin indicador de foco | Accesibilidad (teclado) | P2 | Corregido | Contorno interior de 2 px para `.dx-scrollable-container:focus-visible`, con `cc-focus-in` y tokens. |
+| 12 | crm-contact-details, planning-task-details, user-profile | El foco de las pestañas casi no se ve | Accesibilidad (teclado) | P2 | Corregido | Contorno interior en `.dx-tabs:focus-visible .dx-tab.dx-state-focused`. |
+| 13 | Cabecera, crm-contact-details, planning-task-details, paneles, kanban, tarjetas de notas/mensajes, tooltip del scheduler | Botones de solo ícono con el nombre del ícono en inglés ("bell", "arrowleft", "close", "pin", "overflow"...) | Accesibilidad (nombre) | P2 | Corregido | `aria-label` en español con `i18n-aria-label` (Notificaciones, Volver, Fijar panel, Cerrar panel, Editar tarea, Más acciones, Mostrar u ocultar el panel), `[attr.aria-pressed]`/`[attr.aria-expanded]` y `aria-hidden` en los íconos decorativos del tooltip. Traducidos en en/pt. |
+| 14 | `#/planning-scheduler` | axe `aria-toggle-field-name`: los checkboxes de "Mis calendarios" no tienen nombre | Accesibilidad (nombre) | P1 | Corregido | `[attr.aria-label]="item.text"` en el `dx-check-box` de `calendar-list`. |
+| 15 | Menú, selector de tema, "info" de la contraseña, dropdowns de tarjetas | Botones configurados por `[options]` o en templates de TS, sin nombre en español | Accesibilidad (nombre) | P2 | Descartado | Requiere cambiar opciones o código TS, que no se pueden tocar en estas rutas (fuera de alcance del SPEC 03). |
+| 16 | `#/auth/reset-password`, `#/reset-password-form`, `#/user-profile` ("Estado", "Supervisor") | axe `label`: inputs sin etiqueta accesible | Accesibilidad (nombre) | P1 | Descartado | Requiere `editorOptions.inputAttr` con texto en TS: cambia componentes (fuera de alcance del SPEC 03). Queda como recomendación para un spec de accesibilidad. |
+| 17 | Grillas, calendario, formularios | Textos internos de DevExtreme sin traducir en es ("Show filter options for column…", "Previous month", "Display additional data") | Integridad / i18n | P2 | Descartado | Requiere completar `loadMessages` en `main.ts` (TS), fuera de alcance del SPEC 03. |
+| 18 | Todas | `prefers-reduced-motion` corta toda duración a 0,01 ms | Movimiento | P3 | Descartado | Es una decisión del SPEC 02, que tiene criterios con duración 0. Se verificó que con `reduce` los estados finales quedan visibles (tarjetas y `.cc-stagger`). |
+| 19 | Auth (tarjeta), cartel de cookies, token `--ease-spring` (detectado en `body`) | Detector `bounce-easing`: `cubic-bezier(0.34, 1.56, 0.64, 1)` / `cc-spring-in` | Movimiento | P3 | Descartado | Es la decisión M3 del SPEC 02 (entrada con resorte en la tarjeta de auth y en el cartel), con su propio criterio de aceptación. No es un error de detección, pero cambiarla contradice el SPEC 02. |
+| 20 | Auth (4) | El fondo animaba `background-position` a pantalla completa en bucle (repinta, y además está detrás de un `backdrop-filter`) | Rendimiento | P2 | Corregido | `@keyframes cc-gradient` anima `transform: translate3d(-19%, 0, 0)` sobre una capa con `inset: -60%`. Mantiene la escala y el recorrido (del 8–54 % al 46–92 % del degradado) con `var(--ease-in-out)`. |
+| 21 | Paneles `user-panel-edit` y `contact-panel` | Animan `right` en lugar de `transform` | Rendimiento | P3 | Descartado | Pasarlo a `transform` arriesga el Morph M4(d) del SPEC 02, que mide la posición del panel. El costo es menor, porque solo ocurre al abrir. |
+| 22 | Paneles laterales de planning y crm | `left-side-panel` animaba `width` sin el token de curva | Movimiento | P3 | Corregido | `transition: width var(--transition) var(--ease-out)`. |
+| 23 | Todas | Neutros de Fluent azulados (label `#37549a`/`#5c7daa`, icon `#2f4884`, disabled `#93a7d8`) fuera de la paleta slate | Theming | P2 | Corregido | `$base-label-color`, `$base-icon-color` y `$base-foreground-disabled` se toman de `palette.cc()` en `dx-theme-*.scss` y en `variables-mixin.scss`. |
+| 24 | Todas (footer) | Los enlaces del footer tenían colores distintos (la regla de Fluent ganaba por especificidad) | Theming | P3 | Corregido | Selector `.footer-links a` en `_layout.scss`. |
+| 25 | `#/planning-scheduler` | Días de la semana del calendario a 10 px | Tipografía | P3 | Corregido | `.dx-calendar .dx-calendar-body thead th { font-size: 11px }` en `_layout.scss`. |
+| 26 | `#/admin-users-list`, `#/admin-role-list` (390 px) | Grillas aplastadas en móvil | Responsive | P2 | Descartado | Requiere `columnHidingEnabled` o columnas adaptativas: configuración del componente (fuera de alcance del SPEC 03). |
+| 27 | `#/cookies` (móvil) | La tabla de cookies se desplaza en horizontal sin pista visual | Responsive | P3 | Descartado | Requiere cambiar el marcado (sombra o indicador de desplazamiento) o la tabla (fuera de alcance del SPEC 03). |
+| 28 | Todas | Objetivos de 24 px (tema compact) y filtros de columna de 20 px | Responsive | P3 | Descartado | El tamaño compact es una decisión del SPEC 02, para una app de escritorio, y cumple WCAG 2.5.8 (24 px). Los filtros de 20 px son internos de DevExtreme. |
+| 29 | planning-task-details, crm-contact-details | Detector `nested-cards`: cada actividad era una tarjeta con sombra y barra lateral dentro de otra tarjeta | Antipatrón | P3 | Corregido | `.activity` sin sombra ni `border-left`: fondo `--background-gray-color` y radio de 8 px. |
+| 30 | `#/cookies` | Detector `line-length`: ~107 caracteres por línea | Tipografía | P3 | Corregido | `section > p { max-width: 62ch; text-wrap: pretty; }`. Con 68ch quedaban ~86 caracteres y palabras sueltas (`straggler`); 62ch da ~78. |
+| 31 | `#/cookies` | Flecha Unicode "←" como ícono en "Volver a CuentaClara" | Antipatrón | P3 | Descartado | Requiere cambiar el texto o el marcado (fuera de alcance del SPEC 03). |
+| 32 | CRM, Planning y Analytics (11 rutas) | Contenido demo de la plantilla, en inglés y ajeno a la conciliación | Antipatrón / Integridad | P2 | Descartado | Requiere cambiar la estructura (fuera de alcance del SPEC 03). |
+| 33 | crm-contact-details, user-profile | Errores de consola 431 y `ERR_CONNECTION_RESET` | Integridad | P3 | Descartado | Falso positivo para la UI: son imágenes de la API demo externa de DevExpress que rechaza los encabezados. No hay nada de estilo para corregir. |
+| 34 | Toda lista de DevExtreme: lookup y select box (también en Liquidaciones), menús desplegables, "Mis calendarios" del scheduler | El nombre accesible de cada opción empieza con "_ " ("_ Arancel / comisión"). El `.dx-list-item-content::before` de DevExtreme (`widgets/base/list`) tiene `content: "_"` transparente para fijar la línea base, y Chrome suma el contenido generado al nombre. Lo encontró el agente de e2e. | Accesibilidad (nombre) | P2 | Corregido | `content: "_" / ""` en `_accesibilidad.scss`, para ambos temas: el texto alternativo vacío saca el "_" del árbol de accesibilidad y conserva la caja. Se probó en Chrome: el nombre pasa de "_ Arancel / comisión" a "Arancel / comisión" y el alto de la opción no cambia (20 px). |
+
+**Resumen:**
+
+| Severidad | Hallazgos | Corregidos | Descartados |
+| --- | :---: | :---: | :---: |
+| P0 | 0 | 0 | 0 |
+| P1 | 12 | 11 | 1 |
+| P2 | 10 | 6 | 4 |
+| P3 | 12 | 5 | 7 |
+| **Total** | **34** | **22** | **12** |
+
+**Pasada "después" (mismas 19 rutas y ambos temas):**
+- axe no encuentra violaciones de contraste. Solo quedan las `label` del N° 16, que están descartadas.
+- El detector ya no da `low-contrast`, `undersized-ui-text`, `nested-cards` ni `line-length`. Solo queda `bounce-easing` (N° 19).
+- El N° 34 apareció después de esa pasada y se verificó aparte, con el árbol de accesibilidad de Chrome.
+
+### Archivos del pase
+
+- **Estilos globales** (`src/app/theme/styles/`):
+  - `_accesibilidad.scss` (nuevo): reglas por tema y nombre accesible de las listas;
+  - `_palette.scss`: tokens `accent-text`, `label`, `icon`, `disabled`, `success-text`, `danger-text`, `glass`, mapa `$cc-status`, `$cc-primary-strong` y `$cc-primary-deep`;
+  - `dx-theme-light.scss`, `dx-theme-dark.scss` y `variables-mixin.scss`;
+  - `_motion.scss`: foco y `cc-gradient`;
+  - `_layout.scss`: footer, vidrio y calendario;
+  - `src/styles.scss`: estados con `var(--cc-status-*)`.
+- **`.scss` de componentes:**
+  - `task-kanban-card`, `ticker-card`, `card-activities`, `cookie-consent` y `left-side-panel`;
+  - `layouts/single-card`;
+  - `pages/cookie-policy` y `pages/planning-scheduler`.
+- **Atributos `aria-*` en `.html`:**
+  - `app-header`, `card-messages`, `card-notes`, `contact-panel`, `user-panel-edit`, `task-kanban-card` y `scheduler-tooltip`;
+  - `calendar-list`, `left-side-panel` y `right-side-panel`;
+  - `pages/crm-contact-details` y `pages/planning-task-details`.
+- **Traducciones:** `src/locale/messages{,.en,.pt}.json`, con 6 claves nuevas.
+
+### Rutas de Liquidaciones
+
+`#/liquidaciones/importar`, `#/liquidaciones/historial` y `#/liquidaciones/plan-cuentas`, en claro y oscuro, después del pulido del paso 16.
+
+#### Critique del paso 16
+
+Impeccable 4.13.2, `critique` delegado. Es de menor confianza, porque corrió en un solo contexto (`DEGRADED: single-context`).
+
+**Puntaje (heurísticas de Nielsen, 0–4):** H1 3, H2 3, H3 3, H4 2, H5 3, H6 3, H7 2, H8 3, H9 3 y H10 3, o sea **28/40 (Good)**.
+
+**Aplicados:**
+
+| N° | Cambio |
+| --- | --- |
+| F1 | Títulos pisados por la especificidad (22/18 px) |
+| F2 | Contraste en oscuro: `--cc-liq-muted`, de 4,22 a 8,32:1 (ver L6) |
+| F3 | Zona de arrastre propia: el input cubre la zona y el botón queda por encima |
+| F4 | A1 |
+| F5 | Tilde en "Diferencia 0,00" y en "0 sin clasificar" |
+| F6 | Grilla de la cabecera `auto-fit minmax(140px)` |
+| F7 | `minWidth` 96 en el código de cuenta |
+| F8 | Anillo de foco en la tarjeta de procesadora, con `:has(:focus-visible)` |
+| F10 | A7 |
+| F11 | A2 |
+| F12 | A6 con `repaintChangesOnly` |
+| F13 | Cabecera del panel `minmax(120px)` |
+| — | `side-tab` del detector: se quitó la franja de 3 px de `.cc-row-sin-clasificar` |
+| — | Halo de selección: pasa a borde inset |
+| — | Switch "Solo sin clasificar": nombre accesible por `aria-labelledby` |
+
+**Descartados:**
+- F14, "Volver" descarta sin avisar: el spec (P2) fija ese comportamiento;
+- F15, código vacío sin pista en el plan de cuentas: requiere un `cellTemplate`, que es estructura;
+- totales con forma de hero metric: los pide el brief (A5 y el cuadre).
+
+**F9:** no hay registro. El agente del critique lo armó en su razonamiento interno, y esa parte se perdió cuando la sesión se compactó por los reinicios de la PC. No se sabe si fue un salto de numeración o uno de los dos ítems sin número (el halo de selección, aplicado, o los totales con forma de hero metric, descartado). No se completa para no inventarlo.
+
+**Detector:** 7 avisos `bounce-easing` de tipo `advisory`, por `--ease-spring` (token M3 del SPEC 02). Se mantienen como decisión; uno es un falso positivo por el nombre `--dur-spring`.
+
+#### Audit (I4)
+
+**Metodología:** la misma que en las rutas existentes, con el mock de la API del paso 16 (`page.route`). Se recorrieron 13 estados por tema:
+- asistente:
+  - paso 1, procesadora;
+  - paso 2: archivo, leído, error 400 y duplicada 409;
+  - paso 3: revisión que cuadra y descuadre;
+  - paso 4, guardada;
+- historial: lista, panel abierto con `puedeBorrar` en true y panel en solo lectura;
+- plan de cuentas: `puedeEditar` en true y en false.
+
+Además:
+- sonda de teclado: orden de Tab, nombre e indicador de foco;
+- medición de contraste del texto sobre su fondo real;
+- foco de la grilla y del switch;
+- `prefers-reduced-motion: reduce`.
+
+**Puntaje (misma escala que el resto de la app):**
+
+| Dimensión | Antes | Después | Qué cambió |
+| --- | :---: | :---: | --- |
+| Accesibilidad | 3 | 4 | "Borrar" llega a AA en oscuro y el switch muestra el foco. El foco de las grillas pasa de 2,86 a 5,48:1 en claro. axe da 0 violaciones en los 26 estados, y el texto secundario mínimo es 6,38:1. |
+| Rendimiento | 4 | 4 | Animaciones con `transform`/`opacity` y `repaintChangesOnly`. Solo la línea de progreso transiciona `background-size` (L13). |
+| Theming | 3 | 4 | El rojo de descuadre usa el token apto para texto, y `--cc-liq-muted` vuelve a ser el label de la paleta. |
+| Responsive | 3 | 3 | A 390 px funcionan el asistente, los totales a 2 columnas y el panel a pantalla completa. La grilla de conceptos se desplaza en horizontal (L15). |
+| Antipatrones | 3 | 3 | Quedan las tarjetas de totales y el resorte M3, que son decisiones del brief y del SPEC 02. |
+| **Total** | **16/20, Bueno** | **18/20, Excelente** | |
+
+**Hallazgos:**
+
+| N° | Ruta(s) | Hallazgo | Categoría | Sev. | Estado | Motivo / acción |
+| --- | --- | --- | --- | :---: | --- | --- |
+| L1 | Historial, panel (oscuro) | Botón "Borrar" (`type="danger"`, modo texto): `#dc2626` sobre `#0f172a`, 3,69:1 (axe y detector) | Accesibilidad (contraste) | P1 | Corregido | `_accesibilidad.scss`, en oscuro: el texto y el ícono de los botones de peligro en modo texto o contorno usan `danger-text` (`#f87171`). Hover y foco conservan el rosa de Fluent. |
+| L2 | Importar, paso 3 (ambos temas) | El switch "Solo sin clasificar" no muestra foco visible con teclado | Accesibilidad (teclado) | P1 | Corregido | `.dx-switch:focus-visible` se suma al anillo de foco de `_motion.scss`. Verificado con captura en ambos temas. |
+| L3 | Las 3 rutas y toda grilla de la app (usuarios, roles, contactos, tareas) en claro | El foco de las grillas (cabecera, celda enfocada, filtros) es `#37ab87`: 2,86:1 sobre blanco. WCAG 1.4.11 pide 3:1. | Accesibilidad (teclado/contraste) | P2 | Corregido | `$datagrid-focused-border-color` = `#047857` (5,48:1) en `dx-theme-light.scss`. En oscuro (`#2dad83`, 6,4:1) no cambia. |
+| L4 | Importar (paso 3) y panel: lookup de categoría | El nombre accesible de las opciones empieza con "_ " | Accesibilidad (nombre) | P2 | Corregido | Es el N° 34 de las rutas existentes (`content: "_" / ""`). |
+| L5 | Importar, descuadre | El valor de "Diferencia" en `#dc2626` da 4,4:1 en claro y 3,59:1 en oscuro sobre el tinte. Pasa como texto grande (20 px, 700), pero justo. | Accesibilidad (contraste) | P3 | Corregido | `color: var(--cc-danger-text, var(--error-color))`. |
+| L6 | Las 3 rutas | `--cc-liq-muted` quedó redundante. Medición en 5 estados × 2 temas: con `--subtitle-text-color` (label slate) el mínimo es 6,38:1 en oscuro (chip "PDF", 11 px) y 6,91:1 en claro, mientras que la mezcla lo subía a 8,1–9,4:1 y achicaba la distancia con el texto principal. | Theming | P3 | Corregido | `--cc-liq-muted: var(--subtitle-text-color)`. Se mantiene el token para no tocar sus 13 usos. |
+| L7 | Importar, paso 4 | Detector `straggler`: "conceptos." solo en la última línea | Tipografía | P3 | Corregido | `text-wrap: pretty` en `.cc-exito-texto`. |
+| L8 | Importar, paso 2 | Detector `nested-cards` en la zona de arrastre | Antipatrón | P3 | Descartado | Falso positivo: es un área de soltar con borde punteado, no una tarjeta. |
+| L9 | Importar (paso 3) y panel | Detector `nested-cards` en los totales | Antipatrón | P3 | Descartado | Decisión del brief (A5 y el cuadre, igual que en el critique): el borde de "Diferencia" muestra el estado (cuadra o no). |
+| L10 | Historial con el panel abierto | Detector `text-occlusion`: el panel tapa celdas de la grilla | Antipatrón | P3 | Descartado | Falso positivo: el panel es un cajón superpuesto a propósito (Morph M4). La grilla vuelve a verse al cerrarlo. |
+| L11 | Importar y panel (`body`) | Detector `bounce-easing` (`var(--dur-spring)`) | Movimiento | P3 | Descartado | Decisión M3 del SPEC 02 (N° 19). En `body` es falso positivo por el nombre `--dur-spring`. |
+| L12 | Importar, errores 400/409 | Errores de consola "Failed to load resource" | Integridad | P3 | Descartado | Falso positivo: son las respuestas de error del mock, y la UI las muestra con `role="alert"`. |
+| L13 | Importar (indicador de pasos) | La línea de progreso transiciona `background-size` (no lo hace el compositor) | Rendimiento | P3 | Descartado | Costo despreciable: una línea de 2 px, una vez por paso. Pasarla a `transform` requiere otro elemento (marcado). |
+| L14 | Historial y panel | Textos internos de DevExtreme en inglés ("Show filter options for column 'Procesadora'") | Integridad / i18n | P3 | Descartado | Igual que el N° 17: requiere `loadMessages` en `main.ts` (TS). |
+| L15 | Importar (paso 3) y panel, a 390 px | La grilla de conceptos se desplaza en horizontal | Responsive | P3 | Descartado | Es el comportamiento de `dx-data-grid`. Ocultar columnas requiere `columnHidingEnabled` (configuración en TS), como el N° 26. |
+
+| Severidad | Hallazgos | Corregidos | Descartados |
+| --- | :---: | :---: | :---: |
+| P0 | 0 | 0 | 0 |
+| P1 | 2 | 2 | 0 |
+| P2 | 2 | 2 | 0 |
+| P3 | 11 | 3 | 8 |
+| **Total** | **15** | **7** | **8** |
+
+**Verificado sin hallazgos:**
+- teclado:
+  - orden de Tab en los 4 pasos (tarjetas de procesadora con `aria-pressed`, ejemplos con nombre, "Elegir archivo", "Anterior" y "Siguiente"), en el historial y en el plan de cuentas;
+  - el anillo de la tarjeta de procesadora se ve;
+- avisos: `role="alert"` en el 400, la duplicada y el descuadre, y `role="status"` en la lectura;
+- `reduce`: el panel del paso entra con duración 0 y los totales muestran el valor final sin contar.
+
+**Pasada "después":**
+- axe: 0 violaciones en los 26 estados;
+- contraste: no queda texto por debajo de 4,5:1;
+- detector: solo L8–L11.
+
+**Archivos:** `theme/styles/_liquidaciones.scss` (L5, L6 y L7). Las correcciones globales de esta pasada (`_accesibilidad.scss`: L1; `_motion.scss`: L2; `dx-theme-light.scss`: L3) también rigen en las rutas existentes.
+
+#### Ajustes después de la prueba con la app real
+
+La prueba de punta a punta (API y SQL Server reales, sin mocks) no encontró errores funcionales. Sí encontró tres detalles visuales, que se corrigieron:
+
+| N° | Ruta(s) | Hallazgo | Sev. | Estado | Acción |
+| --- | --- | --- | :---: | --- | --- |
+| R1 | Las 3 rutas | Importes de 4 dígitos sin separador de miles ("-4000,00" junto a "100.000,00"): en `es`, Intl agrupa recién desde 5 dígitos (`minimumGroupingDigits` 2) | P2 | Corregido | `FORMATO_IMPORTE` y `formatImporte` usan `Intl.NumberFormat` con `useGrouping: 'always'` en el idioma del build (`core/liquidaciones/liquidaciones.formato.ts`), como el Excel. |
+| R2 | Historial | "Subido por" (H3) quedaba oculta por `hidingPriority` a 1440 px con el menú abierto | P2 | Corregido | Se reordenaron las prioridades: se ocultan primero "Comercio" y "Fecha de carga". |
+| R3 | Toda la app (títulos en Plus Jakarta Sans) | Con `letter-spacing` negativo, el espacio entre palabras medía ~3 px ("Revisá los conceptos" se leía casi pegado) | P3 | Corregido | `word-spacing: 0.08em` en la regla global de títulos (`styles.scss`) y en el mixin `header` (`variables.scss`). |

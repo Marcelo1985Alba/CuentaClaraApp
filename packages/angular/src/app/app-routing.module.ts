@@ -26,6 +26,9 @@ import { AppResetPasswordComponent } from './pages/reset-password-form/reset-pas
 import { UserProfileComponent } from './pages/user-profile/user-profile.component';
 import { AdminUsersListComponent } from './pages/admin-users-list/admin-users-list.component';
 import { CookiePolicyComponent } from './pages/cookie-policy/cookie-policy.component';
+import { LiquidacionesImportarComponent } from './pages/liquidaciones-importar/liquidaciones-importar.component';
+import { LiquidacionesHistorialComponent } from './pages/liquidaciones-historial/liquidaciones-historial.component';
+import { PlanCuentasComponent } from './pages/plan-cuentas/plan-cuentas.component';
 
 const routes: Routes = [
   {
@@ -68,6 +71,22 @@ const routes: Routes = [
     path: '',
     component: SideNavOuterToolbarComponent,
     children: [
+      // Liquidaciones de procesadoras de pago (SPEC 03).
+      {
+        path: 'liquidaciones/importar',
+        component: LiquidacionesImportarComponent,
+        canActivate: [AuthGuardService],
+      },
+      {
+        path: 'liquidaciones/historial',
+        component: LiquidacionesHistorialComponent,
+        canActivate: [AuthGuardService],
+      },
+      {
+        path: 'liquidaciones/plan-cuentas',
+        component: PlanCuentasComponent,
+        canActivate: [AuthGuardService],
+      },
       {
         path: 'admin-role-list',
         component: AdminRolesListComponent,

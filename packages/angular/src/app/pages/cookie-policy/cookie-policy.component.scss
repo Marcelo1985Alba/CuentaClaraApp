@@ -44,10 +44,18 @@
   font-size: 15px;
 }
 
+// Medida de lectura: a 15 px, el ancho de 820 px daba ~107 caracteres por línea (SPEC 03, I4). 62ch rinden ~78 caracteres reales de Inter; text-wrap evita palabras sueltas en la última línea.
+section > p {
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+
 .policy-back {
   display: inline-block;
   margin-bottom: 16px;
-  color: var(--dx-color-primary);
+
+  // --accent-color es el esmeralda apto para texto de cada tema (SPEC 03, I4).
+  color: var(--accent-color);
   font-weight: 600;
   text-decoration: none;
 }

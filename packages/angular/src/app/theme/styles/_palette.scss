@@ -17,22 +17,71 @@ $cc-danger: #dc2626;
 $cc-font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
 $cc-font-display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", $cc-font-sans;
 
+// Esmeralda más oscuro para rellenos con texto blanco (hover y presión del botón primario en claro).
+$cc-primary-strong: #065f46;
+$cc-primary-deep: #064e3b;
+
+// Neutros slate para etiquetas, íconos y deshabilitados (SPEC 03, I4). Sin ellos, Fluent los deriva aclarando u oscureciendo el texto azul marino y quedan grises azulados (#37549a, #5c7daa, #93a7d8).
+
+// Contrastes de texto sobre la superficie de cada modo (WCAG 2.1 AA, 4,5:1): label claro #475569 7,58:1 y oscuro #94a3b8 6,96:1; accent-text claro #047857 5,48:1 (el #059669 queda en 3,76:1) y oscuro #34d399 9,29:1.
 $cc-modes: (
   "light": (
     "accent": $cc-primary,
     "accent-hover": $cc-primary-hover,
+    "accent-text": $cc-primary-hover,
     "bg": #f1f5f9,
     "surface": #fff,
     "text": $cc-navy,
     "border": #e2e8f0,
+    "label": #475569,
+    "icon": #475569,
+    "disabled": #94a3b8,
+    "success-text": #166534,
+    "danger-text": #b91c1c,
+    "glass": 94%,
   ),
   "dark": (
     "accent": $cc-primary-dark,
     "accent-hover": #6ee7b7,
+    "accent-text": $cc-primary-dark,
     "bg": #020617,
     "surface": $cc-navy,
     "text": #e2e8f0,
     "border": #1e293b,
+    "label": #94a3b8,
+    "icon": #94a3b8,
+    "disabled": #475569,
+    "success-text": #4ade80,
+    "danger-text": #f87171,
+    "glass": 80%,
+  ),
+);
+
+// Estados de contactos y tareas (datos demo de CRM y Planning): cada color llega a 4,5:1 sobre la superficie y sobre el fondo de los editores de su modo.
+$cc-status: (
+  "light": (
+    "commission": #0369a1,
+    "salaried": #15803d,
+    "terminated": #b91c1c,
+    "open": #505ed9,
+    "in-progress": #0f766e,
+    "deferred": #475569,
+    "completed": #15803d,
+    "low": #b45309,
+    "normal": #0e7490,
+    "high": #c2410c,
+  ),
+  "dark": (
+    "commission": #03a9f4,
+    "salaried": #2eb52c,
+    "terminated": #de8e8c,
+    "open": #818cf8,
+    "in-progress": #34aa95,
+    "deferred": #969696,
+    "completed": #22c55e,
+    "low": #d3a268,
+    "normal": #6fbaca,
+    "high": #ff5722,
   ),
 );
 

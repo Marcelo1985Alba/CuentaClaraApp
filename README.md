@@ -26,10 +26,13 @@
 - [Requisitos](#requisitos)
 - [Instalación](#instalación)
 - [Configuración](#configuración)
+- [Liquidaciones de procesadoras de pago](#liquidaciones-de-procesadoras-de-pago)
 - [Idiomas](#idiomas)
 - [Analítica y privacidad](#analítica-y-privacidad)
 - [SEO y Google Search Console](#seo-y-google-search-console)
+- [Tests del backend](#tests-del-backend)
 - [Tests e2e](#tests-e2e)
+- [Diseño con Impeccable](#diseño-con-impeccable)
 - [Scripts útiles](#scripts-útiles)
 - [Autores](#autores)
 - [Créditos](#créditos)
@@ -55,6 +58,7 @@ El proyecto tiene dos partes:
 | Idiomas: español, inglés y portugués (Brasil) | ✅ Implementado |
 | Cartel de cookies y analítica de producto (GA4) que espera al consentimiento | ✅ Implementado |
 | SEO: OpenGraph, `robots.txt` y `sitemap.xml` | ✅ Implementado |
+| Liquidaciones de procesadoras de pago (Mercado Pago, Payway y Getnet): lectura de PDF y Excel/CSV, clasificación contable, historial y exportación a Excel | ✅ Implementado. Los formatos se basan en documentación pública y falta validarlos con liquidaciones reales |
 | Alta de usuarios desde la UI | 🚧 Pendiente (hoy muestra un aviso de "próximamente") |
 | Conciliación bancaria | 🚧 Pendiente |
 | Formularios de registro y recuperación de contraseña | 🧩 De la plantilla, sin conectar a la API |
@@ -67,6 +71,8 @@ El proyecto tiene dos partes:
 | ![Pantalla de inicio de sesión](docs/images/login.png) | ![Lista de usuarios](docs/images/usuarios.png) |
 | **Lista de roles** | **API documentada con Swagger** |
 | ![Lista de roles](docs/images/roles.png) | ![Swagger de la API](docs/images/swagger.png) |
+| **Importar una liquidación: revisión de conceptos** | |
+| ![Asistente de liquidaciones, paso de revisión](docs/images/liquidaciones.png) | |
 
 ## Stack tecnológico
 
@@ -75,9 +81,10 @@ El proyecto tiene dos partes:
 | Frontend | Angular 17 (NgModules), DevExtreme 24.2, `@angular/localize`, RxJS, TypeScript 5.2 |
 | Diseño | Plus Jakarta Sans + Inter autoalojadas (`@fontsource-variable`), View Transitions API, animaciones de Angular |
 | Backend | ASP.NET Core 9 Web API, ASP.NET Identity, JWT Bearer, Swagger (Swashbuckle) |
+| Liquidaciones | PdfPig (PDF), ClosedXML (Excel) y CsvHelper (CSV) |
 | Datos | Entity Framework Core 9, SQL Server |
 | Analítica | Google Analytics 4 (solo con consentimiento) |
-| Calidad | ESLint, Stylelint, Prettier, Playwright (e2e) |
+| Calidad | ESLint, Stylelint, Prettier, xUnit (backend), Playwright (e2e), Impeccable (auditoría de diseño) |
 
 ## Arquitectura
 
@@ -133,13 +140,18 @@ CuentaClaraApp/
 │   ├── CuentaClaraAPI/            # Proyecto web: controllers, middleware, Program.cs
 │   ├── CuentaClara.Application/   # Servicios, DTOs e interfaces de servicio
 │   ├── CuentaClara.Domain/        # Entidades e interfaces de repositorio
-│   └── CuentaClara.Infrastructure/# EF Core, Identity, JWT, repositorios y migraciones
+│   ├── CuentaClara.Infrastructure/# EF Core, Identity, JWT, repositorios, migraciones, lectores de liquidaciones y Excel
+│   └── CuentaClara.Tests/         # Tests xUnit del backend
 ├── packages/angular/              # Frontend Angular 17 + DevExtreme
 │   ├── src/locale/                # Textos extraídos (es) y traducciones (en, pt)
 │   ├── tools/                     # postbuild (SEO), plantillas de robots/sitemap, marca y chequeo de traducciones
-│   └── e2e/                       # Tests e2e de consentimiento y analítica (Playwright)
+│   ├── e2e/                       # Tests e2e (Playwright)
+│   └── PRODUCT.md                 # Contexto de producto para Impeccable
 ├── docs/images/                   # Capturas usadas en este README
+├── docs/liquidaciones/            # Formatos de liquidación de cada procesadora (formatos.md)
+├── docs/impeccable/               # Instalación y auditoría de diseño con Impeccable
 ├── specs/                         # Especificaciones de cambios (spec-driven development)
+├── .claude/                       # Skills (Impeccable) y agentes de Claude Code del proyecto
 └── packages/{react,vue,shell,…}   # Restos de la plantilla DevExtreme (no se usan)
 ```
 
@@ -148,7 +160,7 @@ CuentaClaraApp/
 - [.NET SDK 9](https://dotnet.microsoft.com/download/dotnet/9.0)
 - [Node.js](https://nodejs.org/) 18.13 o superior (LTS recomendada)
 - SQL Server 2017 o superior
-- Herramienta de EF Core: `dotnet tool update --global dotnet-ef` (la versión 9.x debe coincidir con EF Core)
+- Herramienta de EF Core: viene en el manifiesto local `api/CuentaClaraAPI/.config/dotnet-tools.json` (dotnet-ef 9) y se instala con `dotnet tool restore`
 - Opcional: [mkcert](https://github.com/FiloSottile/mkcert) para servir Angular por HTTPS
 
 ## Instalación
@@ -174,6 +186,7 @@ CuentaClaraApp/
 3. **Crear la base de datos**
 
    ```bash
+   dotnet tool restore
    dotnet ef database update --project CuentaClara.Infrastructure --startup-project CuentaClaraAPI
    ```
 
@@ -219,6 +232,41 @@ CuentaClaraApp/
 - Completar los datos marcados en la política de cookies (`[RAZÓN SOCIAL]`, `[CUIT]`, `[EMAIL DE CONTACTO]`, en `src/app/pages/cookie-policy/cookie-policy.component.ts`) y revisarla con un asesor legal antes de publicar.
 - Ajustar los orígenes permitidos de la política CORS `AllowAngularApp` en `Program.cs`, que hoy solo admite `localhost:4200`.
 
+## Liquidaciones de procesadoras de pago
+
+El menú **Liquidaciones** lee las liquidaciones de **Mercado Pago**, **Payway** y **Getnet**, clasifica cada gasto e impuesto con su cuenta contable y las exporta a Excel:
+
+- **Importar** (`#/liquidaciones/importar`) es un asistente en 4 pasos:
+  1. Elegir la procesadora.
+  2. Subir la liquidación en PDF, `.xlsx` o `.csv` (10 MB como máximo).
+  3. Revisar los conceptos clasificados y asignarles categoría a los "Sin clasificar".
+  4. Guardar y descargar el Excel.
+- **Historial** (`#/liquidaciones/historial`) muestra todas las liquidaciones importadas, con quién las subió.
+  - Desde ahí se puede ver el detalle, cambiar la categoría de un concepto y descargar el Excel o el archivo original.
+  - Solo `Admin` puede borrar.
+- **Plan de cuentas** (`#/liquidaciones/plan-cuentas`) asigna el código y el nombre de la cuenta contable de cada categoría. Solo `Admin` lo edita.
+
+Cómo funciona:
+
+- **Categorías:**
+  - ventas brutas;
+  - devoluciones y contracargos;
+  - gastos: arancel/comisión, costo financiero y otros cargos;
+  - impuestos: IVA crédito fiscal, percepción y retención de IVA, retención de Ganancias, retención y percepción de Ingresos Brutos, impuesto a los débitos y créditos, y sellos.
+
+  Lo que ninguna regla reconoce queda **Sin clasificar** y resaltado, para corregirlo a mano. Las reglas están en `CuentaClara.Application/Liquidaciones/ReglasClasificacion.cs`.
+- **Control de cuadre:**
+  - la suma de los conceptos se compara con el neto informado por la procesadora, con una tolerancia de 0,01;
+  - si no cuadra, la app avisa pero no bloquea el guardado.
+- **Duplicados:** si coincide el archivo, o la procesadora y el número de liquidación, la importación se rechaza y se ofrece abrir la liquidación existente.
+- **Excel** (siempre en español):
+  - la hoja **Movimientos** tiene un concepto por fila, con su tipo, categoría y cuenta;
+  - la hoja **Resumen** tiene los totales por categoría, los subtotales de gastos, impuestos y ajustes, y el control entre bruto, deducciones y neto.
+- **Archivo original:** se guarda en la base de datos y solo se descarga con sesión iniciada.
+- **Liquidaciones de ejemplo:** en el paso 1 del asistente se descargan un PDF y un Excel ficticios de cada procesadora, que sirven para probar el flujo.
+
+> ⚠️ **Formatos sin validar con archivos reales.** Todavía no hay liquidaciones reales. Los lectores siguen los formatos documentados en [`docs/liquidaciones/formatos.md`](docs/liquidaciones/formatos.md). Solo la planilla de Mercado Pago está respaldada por documentación oficial: el resto está marcado como "Supuesto (sin muestra real)" y hay que ajustarlo con liquidaciones reales anonimizadas antes de usarlo en producción.
+
 ## Idiomas
 
 La app está en **español** (idioma fuente), **inglés** y **portugués de Brasil**, con [`@angular/localize`](https://angular.dev/guide/i18n):
@@ -256,9 +304,22 @@ Cuando el sitio esté publicado en su dominio:
 2. Verificarla por registro DNS TXT (propiedad de dominio) o subiendo el archivo HTML de verificación a la raíz de `build/`.
 3. En **Sitemaps**, enviar `<SITE_URL>/sitemap.xml`.
 
+## Tests del backend
+
+El proyecto `CuentaClara.Tests` (xUnit) prueba:
+- el clasificador y el generador de ejemplos;
+- los 6 lectores, incluido que el PDF, el `.xlsx` y el `.csv` de una misma liquidación den el mismo resultado;
+- el exportador de Excel;
+- la detección de duplicados.
+
+```bash
+cd api/CuentaClaraAPI
+dotnet test CuentaClaraAPI.sln
+```
+
 ## Tests e2e
 
-Tests de Playwright para el cartel de cookies y la analítica (`packages/angular/e2e`). La API va mockeada y `gtag.js` stubeado: no hace falta backend ni conexión a Google.
+Tests de Playwright para el cartel de cookies, la analítica y las pantallas de liquidaciones (`packages/angular/e2e`). La API va mockeada y `gtag.js` stubeado: no hace falta backend ni conexión a Google.
 
 ```bash
 cd packages/angular
@@ -267,6 +328,16 @@ npm run e2e                       # levanta ng serve en los puertos 4300 y 4301
 # Con el Chrome instalado en lugar del Chromium de Playwright:
 PW_CHANNEL=chrome npm run e2e
 ```
+
+## Diseño con Impeccable
+
+La interfaz se audita y se pule con [Impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0):
+
+- Está instalado en el proyecto, en `.claude/skills/impeccable`, junto con sus agentes `.claude/agents/impeccable-*.md`. Se usa desde Claude Code con `/impeccable audit`, `/impeccable critique`, `/impeccable animate`, `/impeccable polish`, etc.
+- El contexto de producto (usuarios, voz con voseo y compromiso WCAG 2.1 AA) está en `packages/angular/PRODUCT.md`.
+- El registro de la instalación y de la auditoría de toda la app está en [`docs/impeccable/auditoria.md`](docs/impeccable/auditoria.md).
+- Los hooks automáticos están desactivados.
+- Cada desarrollador puede apagar la telemetría con `npx impeccable telemetry off`.
 
 ## Scripts útiles
 
@@ -279,11 +350,13 @@ PW_CHANNEL=chrome npm run e2e
 | `npm run extract-i18n` | `packages/angular` | Extrae los textos a `src/locale/messages.json` |
 | `npm run i18n:check` | `packages/angular` | Compara las claves de las traducciones con las de español |
 | `npm run brand` | `packages/angular` | Genera imágenes OpenGraph y favicons |
-| `npm run e2e` | `packages/angular` | Tests e2e de consentimiento y analítica (Playwright) |
+| `npm run e2e` | `packages/angular` | Tests e2e de consentimiento, analítica y liquidaciones (Playwright) |
 | `npm test` | `packages/angular` | Tests unitarios (Karma/Jasmine) |
 | `npm run lint-angular` | raíz | ESLint sobre el frontend |
 | `npm run lint-css` | raíz | Stylelint sobre CSS/SCSS |
 | `dotnet build CuentaClaraAPI.sln` | `api/CuentaClaraAPI` | Compila la solución de la API |
+| `dotnet test CuentaClaraAPI.sln` | `api/CuentaClaraAPI` | Tests xUnit del backend |
+| `dotnet tool restore` | `api/CuentaClaraAPI` | Instala la herramienta local `dotnet-ef` 9 |
 | `dotnet ef migrations add <Nombre> --project CuentaClara.Infrastructure --startup-project CuentaClaraAPI` | `api/CuentaClaraAPI` | Crea una migración de EF Core |
 
 ## Autores

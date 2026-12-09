@@ -68,6 +68,15 @@
             color: #333;
           }
 
+          // Horario de la cita: 10 px y opacidad 0,7 lo dejaban en 4,1–4,3:1 sobre los fondos pastel (SPEC 03, I4).
+          .dx-scheduler-appointment-content-details {
+            font-size: 11px;
+          }
+
+          .dx-scheduler-appointment-content-date {
+            opacity: 1;
+          }
+
           .dx-scheduler-work-space {
             border-radius: 0 0 8px 8px;
           }

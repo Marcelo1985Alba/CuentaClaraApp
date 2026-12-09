@@ -1,0 +1,951 @@
+/* Liquidaciones (SPEC 03): asistente, historial y plan de cuentas. Estilos globales para no romper el budget
+   de 10 kB por componente. Movimiento (I3, A1–A8) con los tokens de _motion.scss: toda transition/animation usa
+   var(--ease-*) y var(--dur-*). Con prefers-reduced-motion, la regla global de _motion.scss y el bloque del final
+   de este archivo dejan las animaciones en 0 y quitan los desplazamientos; los cambios de estado se conservan. */
+
+$radius-card: 14px;
+$radius-block: 12px;
+
+// Ícono de subida de la zona de arrastre (SVG propio, se pinta con background-color a través de la máscara).
+$icono-subir: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V4M7.5 8.5 12 4l4.5 4.5M4.5 14v3.5A2.5 2.5 0 0 0 7 20h10a2.5 2.5 0 0 0 2.5-2.5V14'/%3E%3C/svg%3E");
+
+// Tilde de "resuelto" (cuadra, todo clasificado): el mismo trazo que el check de éxito del paso 4.
+$icono-tilde: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+
+// ---------- Tokens locales ----------
+
+/* Texto secundario. Antes se mezclaba con el color del texto porque el --subtitle-text-color de Fluent quedaba en
+   4,2:1 sobre la superficie oscura. Desde la auditoría I4 ese color es el label slate de la paleta: medido en las
+   3 rutas, el mínimo es 6,38:1 en oscuro y 6,91:1 en claro, así que alcanza solo y conserva la jerarquía con el
+   texto principal (la mezcla lo subía a 8,1–9,4:1). Se mantiene el token para no tocar sus usos. */
+.cc-liq-page,
+.cc-liq-panel,
+.cc-historial,
+.cc-plan-cuentas {
+  --cc-liq-muted: var(--subtitle-text-color);
+}
+
+// ---------- Utilidades ----------
+
+// Solo para lectores de pantalla.
+.cc-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// ---------- Página (asistente) ----------
+
+.cc-liq-page {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: var(--content-padding) var(--page-padding) calc(var(--content-padding) * 2);
+
+  .screen-x-small & {
+    padding: 16px;
+  }
+}
+
+.cc-liq-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.cc-liq-header {
+  margin-bottom: 20px;
+}
+
+/* `.content h1/h2` y la tipografía Fluent (especificidad 0,1,1) le ganan a una sola clase: los títulos del
+   asistente suben a dos clases para conservar la escala (22 px la página, como el header() de las grillas;
+   18 px el paso). */
+.cc-liq-header .cc-liq-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.cc-liq-header .cc-liq-subheading {
+  max-width: 72ch;
+  margin: 4px 0 0;
+  color: var(--cc-liq-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+// ---------- Indicador de pasos (WizardStepsComponent) ----------
+
+.cc-wizard-steps {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.cc-wizard-step {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--cc-liq-muted);
+  font-size: 14px;
+  font-weight: 500;
+  transition: color var(--dur-base) var(--ease-out);
+
+  // Conector hacia el paso siguiente: al completar el paso se llena de izquierda a derecha.
+  &:not(:last-child)::after {
+    content: "";
+    flex: 1;
+    min-width: 16px;
+    height: 2px;
+    border-radius: 1px;
+    background: linear-gradient(var(--accent-color), var(--accent-color)) left center / 0% 100% no-repeat, var(--border-color);
+    transition: background-size var(--dur-slow) var(--ease-out);
+  }
+
+  &:last-child {
+    flex: none;
+  }
+
+  &.is-current {
+    color: var(--base-text-color);
+    font-weight: 600;
+  }
+
+  &.is-done::after {
+    background-size: 100% 100%;
+  }
+}
+
+.cc-wizard-step-marker {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--border-color);
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out);
+
+  // El paso actual se asienta con resorte; el check del paso completado aparece con el mismo resorte.
+  .cc-wizard-step.is-current & {
+    border-color: var(--accent-color);
+    color: var(--accent-color);
+    animation: cc-paso-marcador var(--dur-spring) var(--ease-spring) backwards;
+  }
+
+  .cc-wizard-step.is-done & {
+    border-color: var(--accent-color);
+    background: var(--accent-color);
+    color: var(--base-bg);
+  }
+
+  .cc-wizard-step.is-done & > i {
+    animation: cc-paso-check var(--dur-spring) var(--ease-spring) backwards;
+  }
+}
+
+.cc-wizard-step-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+// En pantallas angostas solo se lee la etiqueta del paso actual, completa: ese paso no se encoge.
+@media (max-width: 640px) {
+  .cc-wizard-step:not(.is-current) .cc-wizard-step-label {
+    display: none;
+  }
+
+  .cc-wizard-step.is-current {
+    flex: 1 0 auto;
+  }
+}
+
+@keyframes cc-paso-marcador {
+  from {
+    transform: scale(0.8);
+  }
+}
+
+@keyframes cc-paso-check {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-20deg);
+  }
+}
+
+// ---------- Paneles del asistente ----------
+
+.cc-wizard-panel {
+  padding: 24px;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  background: var(--base-bg);
+
+  .screen-x-small & {
+    padding: 16px;
+  }
+}
+
+/* A1: cambio de paso. El panel nuevo entra con un fundido y un desplazamiento corto desde el lado hacia el que
+   se avanza (data-direccion lo pone el asistente al cambiar de paso; la primera carga no lo tiene y solo
+   entra con la transición de página). Sin relleno hacia adelante: al terminar no queda ningún transform. */
+.cc-wizard[data-direccion] .cc-wizard-panel {
+  animation: cc-paso-entra var(--dur-slow) var(--ease-out) backwards;
+}
+
+.cc-wizard[data-direccion="atras"] .cc-wizard-panel {
+  animation-name: cc-paso-entra-atras;
+}
+
+@keyframes cc-paso-entra {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+@keyframes cc-paso-entra-atras {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+
+.cc-wizard .cc-wizard-title {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+
+  // Recibe el foco al cambiar de paso: sin anillo con el mouse, con anillo desde el teclado.
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+}
+
+.cc-wizard-hint {
+  max-width: 72ch;
+  margin: 0 0 20px;
+  color: var(--cc-liq-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.cc-wizard-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+
+  // "Anterior" / "Volver" a la izquierda, la acción principal a la derecha.
+  > :first-child:not(:last-child) {
+    margin-right: auto;
+  }
+}
+
+// ---------- Paso 1: tarjetas de procesadora ----------
+
+.cc-procesadoras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+/* A2: la tarjeta no se mueve (su área de puntero queda quieta): se elevan su superficie (::before) y su
+   contenido. La selección marca el borde completo y el check entra con resorte. */
+.cc-procesadora-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  border-radius: $radius-card;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: 1.5px solid var(--border-color);
+    border-radius: inherit;
+    background: var(--base-bg);
+    transition: transform var(--dur-spring) var(--ease-spring), box-shadow var(--dur-base) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+  }
+
+  > * {
+    position: relative;
+    transition: transform var(--dur-spring) var(--ease-spring);
+  }
+
+  &.is-selected::before {
+    border-color: var(--accent-color);
+    box-shadow: inset 0 0 0 1px var(--accent-color);
+  }
+}
+
+@media (hover: hover) {
+  .cc-procesadora-card:hover::before,
+  .cc-procesadora-card:hover > * {
+    transform: translateY(-3px);
+  }
+
+  .cc-procesadora-card:hover::before {
+    border-color: color-mix(in srgb, var(--accent-color) 45%, var(--border-color));
+    box-shadow: var(--shadow-lift);
+  }
+
+  .cc-procesadora-card.is-selected:hover::before {
+    border-color: var(--accent-color);
+    box-shadow: inset 0 0 0 1px var(--accent-color), var(--shadow-lift);
+  }
+}
+
+.cc-procesadora-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 96px;
+  padding: 20px 20px 12px;
+  border: 0;
+  border-radius: $radius-card $radius-card 0 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline-offset: -4px;
+  }
+}
+
+// Con :has(), el foco de teclado se dibuja sobre toda la tarjeta (sigue su radio) en lugar de un recuadro interno.
+@supports selector(:has(*)) {
+  .cc-procesadora-select:focus-visible {
+    outline-color: transparent;
+  }
+
+  .cc-procesadora-card:has(.cc-procesadora-select:focus-visible)::before {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 3px;
+  }
+}
+
+.cc-procesadora-nombre {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.cc-procesadora-check {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--border-color);
+  border-radius: 50%;
+  color: transparent;
+  font-size: 14px;
+  transition: background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out);
+
+  .cc-procesadora-card.is-selected & {
+    border-color: var(--accent-color);
+    background: var(--accent-color);
+    color: var(--base-bg);
+    animation: cc-seleccion var(--dur-spring) var(--ease-spring) backwards;
+  }
+}
+
+@keyframes cc-seleccion {
+  from {
+    transform: scale(0.55);
+  }
+}
+
+.cc-procesadora-ejemplos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 8px 10px;
+}
+
+// ---------- Paso 2: zona de arrastre y lectura ----------
+
+/* A3: la zona propia del dx-file-uploader (uploadMode useForm). El archivo se puede soltar en cualquier punto de
+   la zona (antes, fuera de la etiqueta el navegador lo abría y se perdía el asistente) y "Elegir archivo" abre el
+   selector con el mouse y el teclado. Al arrastrar, borde, fondo e ícono pasan a esmeralda y el ícono sube con
+   resorte. */
+.cc-dropzone {
+  margin-bottom: 16px;
+  transition: opacity var(--dur-base) var(--ease-out);
+
+  .dx-fileuploader .dx-fileuploader-wrapper {
+    padding: 0;
+  }
+
+  .dx-fileuploader .dx-fileuploader-input-wrapper {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 28px 16px 24px;
+    border: 1.5px dashed color-mix(in srgb, var(--base-text-color) 24%, transparent);
+    border-radius: $radius-card;
+    background: var(--background-gray-color);
+    text-align: center;
+    transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-base) var(--ease-out);
+
+    &::before {
+      content: "";
+      width: 32px;
+      height: 32px;
+      background-color: var(--cc-liq-muted);
+      mask: $icono-subir center / contain no-repeat;
+      transition: transform var(--dur-spring) var(--ease-spring), background-color var(--dur-base) var(--ease-out);
+    }
+  }
+
+  .dx-fileuploader .dx-fileuploader-input-container {
+    position: static;
+    display: block;
+  }
+
+  .dx-fileuploader .dx-fileuploader-input-label {
+    position: static;
+    padding: 0;
+    color: var(--cc-liq-muted);
+    white-space: normal;
+  }
+
+  /* El input nativo recibe el archivo que se suelta: cubre toda la zona. DevExtreme no abre el selector con un
+     clic directo sobre el input (useNativeInputClick: false), así que el botón queda por encima para el clic y el
+     teclado; mientras se arrastra deja pasar el puntero, y lo soltado sobre él también cae en el input. */
+  .dx-fileuploader .dx-fileuploader-input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    cursor: default;
+  }
+
+  .dx-fileuploader .dx-fileuploader-input-wrapper .dx-fileuploader-button {
+    z-index: 2;
+  }
+
+  /* Durante el arrastre DevExtreme (.dx-fileuploader-dragover) oculta el botón, agrega su propio recuadro
+     punteado y relleno: se anulan para que la zona no cambie de tamaño y el estado lo pinte esta zona. */
+  .dx-fileuploader.dx-fileuploader-dragover .dx-fileuploader-input-wrapper .dx-fileuploader-button {
+    display: flex;
+    pointer-events: none;
+  }
+
+  .dx-fileuploader.dx-fileuploader-dragover .dx-fileuploader-content {
+    background-color: transparent;
+  }
+
+  .dx-fileuploader.dx-fileuploader-dragover .dx-fileuploader-input-label {
+    padding: 0;
+    border: 0;
+  }
+
+  .dx-fileuploader.dx-fileuploader-dragover .dx-fileuploader-input {
+    box-sizing: border-box;
+    padding: 0;
+  }
+
+  &:hover:not(.is-busy) .dx-fileuploader .dx-fileuploader-input-wrapper {
+    border-color: color-mix(in srgb, var(--accent-color) 55%, var(--border-color));
+  }
+
+  &.is-dragging .dx-fileuploader .dx-fileuploader-input-wrapper {
+    border-color: var(--accent-color);
+    background-color: color-mix(in srgb, var(--accent-color) 10%, var(--base-bg));
+
+    &::before {
+      background-color: var(--accent-color);
+      transform: translateY(-4px) scale(1.08);
+    }
+  }
+
+  &.is-dragging .dx-fileuploader .dx-fileuploader-input-label {
+    color: var(--base-text-color);
+  }
+
+  &.is-busy {
+    opacity: 0.55;
+  }
+}
+
+// A4: la lectura aparece con su skeleton de la grilla de revisión (grid-skeleton, filas escalonadas).
+.cc-lectura {
+  margin-bottom: 16px;
+  animation: cc-fade-up var(--dur-base) var(--ease-out) backwards;
+}
+
+.cc-lectura-estado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-weight: 500;
+}
+
+.cc-lectura-skeleton {
+  position: relative;
+  height: 280px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: $radius-block;
+}
+
+// ---------- Avisos ----------
+
+.cc-alerta {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: $radius-block;
+  animation: cc-fade-up var(--dur-base) var(--ease-out) backwards;
+
+  > i {
+    flex: none;
+    font-size: 20px;
+    line-height: 1.3;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .dx-button {
+    margin-top: 10px;
+  }
+}
+
+.cc-alerta-titulo {
+  font-weight: 600;
+}
+
+.cc-alerta-texto {
+  overflow-wrap: anywhere;
+}
+
+.cc-alerta-error {
+  border-color: color-mix(in srgb, var(--error-color) 40%, transparent);
+  background: color-mix(in srgb, var(--error-color) 8%, transparent);
+
+  > i {
+    color: var(--error-color);
+  }
+}
+
+.cc-alerta-aviso {
+  border-color: color-mix(in srgb, var(--warning-color) 55%, transparent);
+  background: color-mix(in srgb, var(--warning-color) 12%, transparent);
+
+  > i {
+    color: var(--warning-color);
+  }
+}
+
+.cc-alerta-ok {
+  border-color: color-mix(in srgb, var(--success-color) 40%, transparent);
+  background: color-mix(in srgb, var(--success-color) 8%, transparent);
+
+  > i {
+    color: var(--success-color);
+  }
+}
+
+// ---------- Paso 3 y panel: cabecera, totales y contador ----------
+
+.cc-cabecera {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px 20px;
+  margin: 12px 0 20px;
+
+  dt {
+    margin-bottom: 2px;
+    color: var(--cc-liq-muted);
+    font-size: 12px;
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}
+
+.cc-cabecera-compacta {
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  margin-top: 0;
+}
+
+.cc-formato {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--background-gray-color);
+  color: var(--cc-liq-muted);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+// A5 y A8: los totales entran escalonados (.cc-stagger) y cuentan hasta su valor (ContadorDirective).
+.cc-totales {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.cc-total {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: $radius-block;
+  background: var(--base-bg);
+  transition: border-color var(--dur-base) var(--ease-out), background-color var(--dur-base) var(--ease-out);
+}
+
+.cc-total-label {
+  color: var(--cc-liq-muted);
+  font-size: 12px;
+}
+
+.cc-total-valor {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.cc-total-diferencia.is-descuadre {
+  border-color: color-mix(in srgb, var(--error-color) 45%, transparent);
+  background: color-mix(in srgb, var(--error-color) 6%, transparent);
+
+  // Rojo apto para texto de cada tema (I4): el #dc2626 daba 4,4:1 en claro y 3,59:1 en oscuro sobre el tinte.
+  .cc-total-valor {
+    color: var(--cc-danger-text, var(--error-color));
+  }
+}
+
+/* "Que cuadre": con diferencia 0 el control se sella en esmeralda y el valor lleva el tilde de resuelto, que
+   entra con resorte cuando los demás totales terminaron de contar. El número sigue siendo el dato; el tilde
+   es la forma (no solo el color) que confirma el cuadre. */
+.cc-total-diferencia:not(.is-descuadre) {
+  border-color: color-mix(in srgb, var(--accent-color) 45%, var(--border-color));
+
+  .cc-total-valor::after {
+    content: "";
+    display: inline-block;
+    width: 0.8em;
+    height: 0.8em;
+    margin-left: 8px;
+    background-color: var(--accent-color);
+    vertical-align: -0.05em;
+    mask: $icono-tilde center / contain no-repeat;
+    animation: cc-resuelto var(--dur-spring) var(--ease-spring) var(--dur-slow) backwards;
+  }
+}
+
+@keyframes cc-resuelto {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+.cc-totales-compactos {
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+
+  .cc-total {
+    padding: 10px 12px;
+  }
+
+  .cc-total-valor {
+    font-size: 16px;
+  }
+}
+
+.cc-revision-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 12px;
+}
+
+.cc-contador-sin-clasificar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--warning-color) 18%, transparent);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--dur-base) var(--ease-out);
+
+  &::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--warning-color);
+    transition: background-color var(--dur-base) var(--ease-out);
+  }
+
+  // Todo clasificado: el punto ámbar se convierte en el tilde de resuelto, con resorte.
+  &.is-cero {
+    background: color-mix(in srgb, var(--success-color) 14%, transparent);
+
+    &::before {
+      width: 12px;
+      height: 12px;
+      border-radius: 0;
+      background: var(--success-color);
+      mask: $icono-tilde center / contain no-repeat;
+      animation: cc-resuelto var(--dur-spring) var(--ease-spring) backwards;
+    }
+  }
+}
+
+.cc-switch-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+// ---------- Grillas de conceptos ----------
+
+.cc-conceptos-grid {
+  /* Importes y números alineados por columna. */
+  .dx-datagrid-rowsview .dx-data-row > td {
+    font-variant-numeric: tabular-nums;
+    transition: background-color var(--dur-base) var(--ease-out);
+  }
+
+  /* Concepto sin regla (C3): fondo ámbar, como el relleno #FEF3C7 del Excel. A6: al clasificarlo, la clase se
+     quita de la misma fila (la grilla usa repaintChangesOnly, así que la fila no se vuelve a crear) y el fondo
+     vuelve a neutro con la transición de las celdas. */
+  .dx-datagrid-rowsview .dx-data-row.cc-row-sin-clasificar > td {
+    background-color: color-mix(in srgb, var(--warning-color) 16%, transparent);
+  }
+
+  .dx-datagrid-rowsview .dx-data-row.cc-row-sin-clasificar:hover > td {
+    background-color: color-mix(in srgb, var(--warning-color) 24%, transparent);
+  }
+
+  // La categoría es la única celda editable.
+  .dx-data-row > td.cc-col-categoria {
+    font-weight: 500;
+    cursor: pointer;
+  }
+}
+
+// Fila guardada (recategorización en el panel, cuenta en el plan de cuentas): un destello esmeralda que se apaga.
+.dx-datagrid-rowsview .dx-data-row.cc-fila-guardada > td {
+  animation: cc-fila-guardada var(--dur-spring) var(--ease-out) backwards;
+}
+
+@keyframes cc-fila-guardada {
+  from {
+    background-color: color-mix(in srgb, var(--accent-color) 20%, transparent);
+  }
+}
+
+// ---------- Paso 4: éxito ----------
+
+.cc-exito {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 0 8px;
+  text-align: center;
+}
+
+// A7: el sello entra con resorte, se traza el círculo, después el tilde, y el círculo se rellena apenas.
+.cc-exito-check {
+  width: 72px;
+  height: 72px;
+  margin-bottom: 16px;
+  overflow: visible;
+  animation: cc-exito-entra var(--dur-spring) var(--ease-spring) backwards;
+}
+
+.cc-exito-circulo {
+  fill: color-mix(in srgb, var(--accent-color) 10%, transparent);
+  stroke: var(--accent-color);
+  stroke-width: 3;
+  stroke-dasharray: 151;
+  transform: rotate(-90deg);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cc-exito-circulo var(--dur-slow) var(--ease-out) backwards, cc-exito-relleno var(--dur-slow) var(--ease-out) var(--dur-slow) backwards;
+}
+
+.cc-exito-trazo {
+  stroke: var(--accent-color);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 32;
+  animation: cc-exito-trazo var(--dur-base) var(--ease-out) calc(var(--dur-base) + var(--stagger-step)) backwards;
+}
+
+@keyframes cc-exito-entra {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes cc-exito-circulo {
+  from {
+    stroke-dashoffset: 151;
+  }
+}
+
+@keyframes cc-exito-relleno {
+  from {
+    fill: transparent;
+  }
+}
+
+@keyframes cc-exito-trazo {
+  from {
+    stroke-dashoffset: 32;
+  }
+}
+
+.cc-exito .cc-wizard-title {
+  font-size: 20px;
+}
+
+.cc-exito-texto {
+  max-width: 60ch;
+  margin: 4px 0 20px;
+  color: var(--cc-liq-muted);
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.cc-exito-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+// ---------- Historial ----------
+
+.cc-historial .dx-data-row > td,
+.cc-plan-cuentas .dx-data-row > td {
+  font-variant-numeric: tabular-nums;
+}
+
+.cc-historial .dx-data-row.cc-row-con-pendientes > td.cc-col-sin-clasificar {
+  background-color: color-mix(in srgb, var(--warning-color) 16%, transparent);
+  font-weight: 700;
+}
+
+// El destino del Morph se abre sin su transición propia (como user-panel-edit y contact-panel en _motion.scss).
+html.cc-morphing liquidacion-panel .panel {
+  transition-property: none !important;
+}
+
+// ---------- Plan de cuentas ----------
+
+.cc-plan-cuentas.is-editable .dx-data-row > td.cc-col-editable {
+  cursor: text;
+}
+
+.cc-solo-lectura {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--background-gray-color);
+  color: var(--cc-liq-muted);
+  font-size: 13px;
+}
+
+// ---------- Movimiento reducido ----------
+
+/* Cambio de paso, check de éxito, stagger y resortes con duración 0 (exacta, no los 0,01 ms de la regla
+   global), y sin desplazamientos: el estado final se ve de inmediato. El conteo lo resuelve ContadorDirective. */
+@media (prefers-reduced-motion: reduce) {
+  .cc-wizard-panel,
+  .cc-wizard-step-marker,
+  .cc-wizard-step-marker > i,
+  .cc-procesadoras > *,
+  .cc-procesadora-check,
+  .cc-totales > *,
+  .cc-lectura,
+  .cc-alerta,
+  .cc-exito-check,
+  .cc-exito-circulo,
+  .cc-exito-trazo,
+  .cc-total-diferencia .cc-total-valor::after,
+  .cc-contador-sin-clasificar.is-cero::before,
+  .dx-datagrid-rowsview .dx-data-row.cc-fila-guardada > td {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+
+  .cc-procesadora-card:hover::before,
+  .cc-procesadora-card:hover > *,
+  .cc-dropzone.is-dragging .dx-fileuploader .dx-fileuploader-input-wrapper::before {
+    transform: none !important;
+  }
+}

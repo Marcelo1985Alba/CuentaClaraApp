@@ -1,9 +1,10 @@
 @use "../../../../variables.scss" as *;
 
+// Mismos colores por tema que la lista de tareas (--cc-status-*): los fijos daban 2,2:1 en claro (SPEC 03, I4).
 :host {
-  --low-priorety-color: #f59e0b;
-  --normal-priorety-color: #0ea5e9;
-  --high-priorety-color: #dc2626;
+  --low-priorety-color: var(--cc-status-low);
+  --normal-priorety-color: var(--cc-status-normal);
+  --high-priorety-color: var(--cc-status-high);
 
   display: block;
 }

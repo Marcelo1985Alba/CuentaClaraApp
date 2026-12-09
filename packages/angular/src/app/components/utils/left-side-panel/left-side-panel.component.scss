@@ -27,7 +27,7 @@
 
   .side-panel-content-wrapper {
     width: 0;
-    transition: width var(--transition);
+    transition: width var(--transition) var(--ease-out);
     overflow: hidden;
 
     .dx-scrollview {

@@ -99,5 +99,16 @@
                 Errors = errors
             };
         }
+
+        /// <summary>Error que además devuelve datos, por ejemplo el id de la liquidación existente en un 409.</summary>
+        public static ApiResult<T> Fail(T data, string error)
+        {
+            return new ApiResult<T>
+            {
+                Success = false,
+                Message = error,
+                Data = data
+            };
+        }
     }
 }

@@ -12,6 +12,9 @@
           <dx-button
             stylingMode="text"
             [icon]="pinned ? 'pin' : 'unpin'"
+            aria-label="Fijar panel"
+            i18n-aria-label
+            [attr.aria-pressed]="pinned"
             (onClick)="onPinClick()"
           ></dx-button>
         </dxi-item>
@@ -19,6 +22,8 @@
           <dx-button
             icon="close"
             stylingMode="text"
+            aria-label="Cerrar panel"
+            i18n-aria-label
             (onClick)="onClosePanel()"></dx-button>
         </dxi-item>
       </dx-toolbar>

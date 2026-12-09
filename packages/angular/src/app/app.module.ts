@@ -29,6 +29,9 @@ import { HTTP_INTERCEPTORS } from '@angular/common/http';
 import { AuthInterceptor } from './core/interceptors/auth.interceptor';
 import { CookieConsentModule } from './components/utils/cookie-consent/cookie-consent.component';
 import { CookiePolicyModule } from './pages/cookie-policy/cookie-policy.component';
+import { LiquidacionesImportarModule } from './pages/liquidaciones-importar/liquidaciones-importar.component';
+import { LiquidacionesHistorialModule } from './pages/liquidaciones-historial/liquidaciones-historial.component';
+import { PlanCuentasModule } from './pages/plan-cuentas/plan-cuentas.component';
 
 @NgModule({
   declarations: [
@@ -56,6 +59,9 @@ import { CookiePolicyModule } from './pages/cookie-policy/cookie-policy.componen
     AnalyticsDashboardModule,
     AnalyticsSalesReportModule,
     AnalyticsGeographyModule,
+    LiquidacionesImportarModule,
+    LiquidacionesHistorialModule,
+    PlanCuentasModule,
 
     AppRoutingModule,
   ],

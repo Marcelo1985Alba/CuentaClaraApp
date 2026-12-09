@@ -1,0 +1,302 @@
+import {
+  Component, EventEmitter, Input, NgModule, OnChanges, OnDestroy, Output, SimpleChanges,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Subscription, finalize } from 'rxjs';
+import { DxButtonModule } from 'devextreme-angular/ui/button';
+import { DxDataGridModule, DxDataGridTypes } from 'devextreme-angular/ui/data-grid';
+import { DxLoadIndicatorModule } from 'devextreme-angular/ui/load-indicator';
+import { confirm } from 'devextreme/ui/dialog';
+import notify from 'devextreme/ui/notify';
+import {
+  CategoriaConcepto,
+  ConceptoDto,
+  LiquidacionDto,
+  LiquidacionResumenDto,
+  TotalesLiquidacion,
+} from 'src/app/core/liquidaciones/liquidaciones.models';
+import {
+  CATEGORIAS,
+  CATEGORIAS_ASIGNABLES,
+  etiquetaTipo,
+  tipoCategoria,
+} from 'src/app/core/liquidaciones/categorias';
+import {
+  FORMATO_IMPORTE,
+  calcularTotales,
+  contarSinClasificar,
+  parseFecha,
+} from 'src/app/core/liquidaciones/liquidaciones.formato';
+import { LiquidacionesPipesModule } from 'src/app/core/liquidaciones/liquidaciones.pipes';
+import { destacarFilaGuardada } from 'src/app/core/liquidaciones/filas';
+import { LiquidacionesService, mensajeApi } from 'src/app/core/liquidaciones/liquidaciones.service';
+
+/** Lo que el historial necesita para actualizar su fila sin volver a pedir la lista. */
+export type ResumenActualizado = Pick<LiquidacionResumenDto, 'id' | 'sinClasificar' | 'totalDeducciones'>;
+
+type CamposClasificacion = Pick<ConceptoDto, 'categoria' | 'tipo' | 'clasificadoManual' | 'cuentaCodigo' | 'cuentaNombre'>;
+
+const CLASE_SIN_CLASIFICAR = 'cc-row-sin-clasificar';
+
+function camposClasificacion(concepto: CamposClasificacion): CamposClasificacion {
+  return {
+    categoria: concepto.categoria,
+    tipo: concepto.tipo ?? tipoCategoria(concepto.categoria),
+    clasificadoManual: concepto.clasificadoManual,
+    cuentaCodigo: concepto.cuentaCodigo,
+    cuentaNombre: concepto.cuentaNombre,
+  };
+}
+
+function escaparHtml(texto: string): string {
+  return texto.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+/**
+ * Panel de detalle de una liquidación del historial (SPEC 03, P3 y H4). Se abre con Morph desde la fila
+ * (patrón M4 d del SPEC 02, como user-panel-edit y contact-panel). La categoría de cada concepto se guarda al cambiarla.
+ */
+@Component({
+  selector: 'liquidacion-panel',
+  templateUrl: './liquidacion-panel.component.html',
+  styleUrl: './liquidacion-panel.component.scss',
+})
+export class LiquidacionPanelComponent implements OnChanges, OnDestroy {
+  @Input() liquidacionId: string | null = null;
+
+  @Input() isOpened = false;
+
+  /** Lo informa la API (`puedeBorrar`, rol Admin). */
+  @Input() puedeBorrar = false;
+
+  @Output() isOpenedChange = new EventEmitter<boolean>();
+
+  @Output() actualizada = new EventEmitter<ResumenActualizado>();
+
+  @Output() borrada = new EventEmitter<string>();
+
+  readonly categorias = CATEGORIAS;
+
+  readonly formatoImporte = FORMATO_IMPORTE;
+
+  readonly textos = {
+    cerrar: $localize`Cerrar el detalle`,
+  };
+
+  detalle: LiquidacionDto | null = null;
+
+  totales: TotalesLiquidacion | null = null;
+
+  sinClasificar = 0;
+
+  isLoading = false;
+
+  errorCarga: string | null = null;
+
+  descargando: 'excel' | 'original' | null = null;
+
+  borrando = false;
+
+  private carga?: Subscription;
+
+  /** Conceptos cuya categoría la API acaba de guardar (para el feedback de la fila en onRowUpdated). */
+  private guardados = new Set<string>();
+
+  constructor(private liquidaciones: LiquidacionesService) {}
+
+  ngOnChanges(changes: SimpleChanges): void {
+    // Se recarga en cada apertura (el historial vuelve el id a null al cerrar). Con null se conserva el detalle
+    // para que el panel no se vacíe mientras se cierra.
+    if (changes['liquidacionId'] && this.liquidacionId) {
+      this.cargar(this.liquidacionId);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.carga?.unsubscribe();
+  }
+
+  cerrar(): void {
+    this.isOpened = false;
+    this.isOpenedChange.emit(false);
+  }
+
+  /** Escape cierra el panel, salvo dentro de la grilla (ahí cancela la edición de la celda). */
+  onEscape(event: Event): void {
+    if ((event.target as Element | null)?.closest?.('.dx-datagrid')) {
+      return;
+    }
+    this.cerrar();
+  }
+
+  fechaConcepto = (row: ConceptoDto): Date | null => parseFecha(row.fecha);
+
+  tipoConcepto = (row: ConceptoDto): string => etiquetaTipo(tipoCategoria(row.categoria));
+
+  cuentaConcepto = (row: ConceptoDto): string => [row.cuentaCodigo, row.cuentaNombre].filter(Boolean).join(' · ');
+
+  clasificacionConcepto = (row: ConceptoDto): string => (row.clasificadoManual ? $localize`Manual` : $localize`Automática`);
+
+  onEditorPreparing(e: DxDataGridTypes.EditorPreparingEvent): void {
+    if (e.parentType === 'dataRow' && e.dataField === 'categoria') {
+      e.editorOptions.dataSource = CATEGORIAS_ASIGNABLES;
+    }
+  }
+
+  onRowPrepared(e: DxDataGridTypes.RowPreparedEvent<ConceptoDto, string>): void {
+    if (e.rowType === 'data') {
+      e.rowElement.classList.toggle(CLASE_SIN_CLASIFICAR, e.data.categoria === 'SinClasificar');
+    }
+  }
+
+  /**
+   * Guarda la categoría con `PUT .../conceptos/{conceptoId}` antes de aplicar el cambio en la grilla.
+   * Con la respuesta se completan tipo, cuenta y `clasificadoManual`; si falla, la fila vuelve a su valor anterior.
+   */
+  onRowUpdating(e: DxDataGridTypes.RowUpdatingEvent<ConceptoDto, string>): void {
+    const categoria = e.newData.categoria as CategoriaConcepto | undefined;
+    const detalle = this.detalle;
+    if (!detalle || !e.key || !categoria || categoria === e.oldData.categoria) {
+      return;
+    }
+    e.cancel = new Promise<boolean>((resolve) => {
+      this.liquidaciones.recategorizar(detalle.id, e.key, categoria).subscribe({
+        next: (response) => {
+          const concepto = response.data;
+          Object.assign(e.newData, concepto
+            ? camposClasificacion(concepto)
+            : { categoria, tipo: tipoCategoria(categoria), clasificadoManual: true });
+          this.guardados.add(e.key);
+          notify($localize`Categoría actualizada`, 'success', 2000);
+          resolve(false);
+        },
+        error: (error) => {
+          Object.assign(e.newData, camposClasificacion(e.oldData));
+          notify(mensajeApi(error) ?? $localize`No se pudo cambiar la categoría.`, 'error', 4000);
+          resolve(false);
+        },
+      });
+    });
+  }
+
+  onRowUpdated(e: DxDataGridTypes.RowUpdatedEvent<ConceptoDto, string>): void {
+    this.actualizarResumen();
+    const guardado = this.guardados.delete(e.key);
+    const index = e.component.getRowIndexByKey(e.key);
+    if (index >= 0) {
+      const sinClasificar = e.data.categoria === 'SinClasificar';
+      e.component.getRowElement(index)?.forEach((row: Element) => {
+        const eraSinClasificar = row.classList.contains(CLASE_SIN_CLASIFICAR);
+        row.classList.toggle(CLASE_SIN_CLASIFICAR, sinClasificar);
+        // Una fila que deja de estar sin clasificar ya tiene su transición de ámbar a neutra (A6).
+        if (guardado && !eraSinClasificar && !sinClasificar) {
+          destacarFilaGuardada([row]);
+        }
+      });
+    }
+    if (this.detalle && this.totales) {
+      this.actualizada.emit({
+        id: this.detalle.id,
+        sinClasificar: this.sinClasificar,
+        totalDeducciones: this.totales.totalDeducciones,
+      });
+    }
+  }
+
+  descargarExcel(): void {
+    if (!this.detalle) {
+      return;
+    }
+    this.descargando = 'excel';
+    this.liquidaciones.descargarExcel(this.detalle)
+      .pipe(finalize(() => this.descargando = null))
+      .subscribe({
+        error: (error) => notify(mensajeApi(error) ?? $localize`No se pudo descargar el Excel.`, 'error', 4000),
+      });
+  }
+
+  descargarOriginal(): void {
+    if (!this.detalle) {
+      return;
+    }
+    this.descargando = 'original';
+    this.liquidaciones.descargarOriginal(this.detalle)
+      .pipe(finalize(() => this.descargando = null))
+      .subscribe({
+        error: (error) => notify(mensajeApi(error) ?? $localize`No se pudo descargar el archivo original.`, 'error', 4000),
+      });
+  }
+
+  async borrar(): Promise<void> {
+    const detalle = this.detalle;
+    if (!detalle || !this.puedeBorrar || this.borrando) {
+      return;
+    }
+    const numero = escaparHtml(detalle.numeroLiquidacion);
+    const confirmado = await confirm(
+      $localize`¿Borrar la liquidación ${numero}:numero:? También se borran sus conceptos y el archivo original. Esta acción no se puede deshacer.`,
+      $localize`Borrar liquidación`,
+    );
+    if (!confirmado) {
+      return;
+    }
+    this.borrando = true;
+    this.liquidaciones.borrar(detalle.id)
+      .pipe(finalize(() => this.borrando = false))
+      .subscribe({
+        next: () => {
+          notify($localize`Liquidación borrada`, 'success', 2000);
+          this.detalle = null;
+          this.borrada.emit(detalle.id);
+          this.cerrar();
+        },
+        error: (error) => notify(mensajeApi(error) ?? $localize`No se pudo borrar la liquidación.`, 'error', 4000),
+      });
+  }
+
+  private cargar(id: string): void {
+    this.carga?.unsubscribe();
+    this.isLoading = true;
+    this.errorCarga = null;
+    this.detalle = null;
+    this.carga = this.liquidaciones.obtener(id)
+      .pipe(finalize(() => this.isLoading = false))
+      .subscribe({
+        next: (response) => {
+          if (!response.data) {
+            this.errorCarga = mensajeApi(response) ?? $localize`No se encontró la liquidación.`;
+            return;
+          }
+          this.detalle = response.data;
+          this.actualizarResumen();
+        },
+        error: (error) => {
+          this.errorCarga = mensajeApi(error)
+            ?? (error?.status === 404 ? $localize`No se encontró la liquidación.` : $localize`No se pudo cargar la liquidación.`);
+        },
+      });
+  }
+
+  private actualizarResumen(): void {
+    if (!this.detalle) {
+      this.totales = null;
+      this.sinClasificar = 0;
+      return;
+    }
+    this.totales = calcularTotales(this.detalle.importeBruto, this.detalle.importeNeto, this.detalle.conceptos);
+    this.sinClasificar = contarSinClasificar(this.detalle.conceptos);
+  }
+}
+
+@NgModule({
+  imports: [
+    CommonModule,
+    DxButtonModule,
+    DxDataGridModule,
+    DxLoadIndicatorModule,
+    LiquidacionesPipesModule,
+  ],
+  declarations: [LiquidacionPanelComponent],
+  exports: [LiquidacionPanelComponent],
+})
+export class LiquidacionPanelModule { }

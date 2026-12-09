@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
-  API, USER_ID, consentRecord, events, fulfillJson, readDataLayer, seedStorage, setupPage, signedIn,
+  API, DEMO_ADMIN, USER_ID, consentRecord, events, fulfillJson, readDataLayer, seedStorage, setupPage, signedIn,
 } from './support';
 
 // Consentimiento de cookies y analítica GA4 (SPEC 02, criterios de "Privacidad y analítica").
@@ -134,7 +134,7 @@ test.describe('Cartel de cookies y analítica', () => {
       }),
     });
     await page.goto(LOGIN);
-    await signedIn(page);
+    await signedIn(page, DEMO_ADMIN);
     await seedStorage(page, { 'cc-consent': consentRecord('granted') });
     // Cambiar solo el hash no recarga la app: se recarga para que lea el consentimiento.
     await page.goto('/#/admin-users-list');
@@ -182,7 +182,7 @@ test.describe('Cartel de cookies y analítica', () => {
   test('logout: conserva cc-consent y cc-lang', async ({ page }) => {
     await setupPage(page);
     await page.goto(LOGIN);
-    await signedIn(page);
+    await signedIn(page, DEMO_ADMIN);
     await seedStorage(page, { 'cc-consent': consentRecord('denied'), 'cc-lang': 'es', 'app-theme': 'dark' });
     await page.goto('/#/admin-role-list');
     await expect(page.locator('.layout-header')).toBeVisible();
@@ -233,7 +233,7 @@ test.describe('Cartel de cookies y analítica', () => {
     await page.goto(LOGIN);
     await expect(page.locator('.auth-links a[href="#/cookies"]')).toBeVisible();
 
-    await signedIn(page);
+    await signedIn(page, DEMO_ADMIN);
     await page.goto('/#/admin-role-list');
     await expect(page.locator('app-footer a[href="#/cookies"]')).toBeVisible();
     await expect(page.locator('app-footer')).not.toContainText('Developer Express');

@@ -12,6 +12,7 @@ import { ThemeService } from 'src/app/services';
       class="theme-button"
       stylingMode="text"
       [icon]="themeService.currentTheme !== 'dark' ? 'moon' : 'sun'"
+      [elementAttr]="{ 'aria-label': etiqueta }"
       (onClick)="onButtonClick()"
     ></dx-button>
 `,
@@ -19,6 +20,11 @@ import { ThemeService } from 'src/app/services';
 })
 export class ThemeSwitcherComponent {
   constructor(public themeService: ThemeService) {}
+
+  /** Nombre accesible (SPEC 06): el botón solo muestra el ícono de la luna o del sol. */
+  get etiqueta(): string {
+    return this.themeService.currentTheme !== 'dark' ? $localize`Cambiar a tema oscuro` : $localize`Cambiar a tema claro`;
+  }
 
   onButtonClick () {
     this.themeService.switchTheme();

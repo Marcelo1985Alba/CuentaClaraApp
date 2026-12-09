@@ -1,19 +1,4 @@
-@use "../../../../variables.scss" as *;
-
+// Footer al pie del contenido (SPEC 06, L4). Estilos en theme/styles/_navegacion.scss.
 :host {
   display: block;
-  color: var(--base-text-color-alpha);
-  padding: 14px 12px 14px var(--footer-left-padding);
-  background-color: var(--side-panel-background);
-  height: var(--footer-height);
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  opacity: 0;
-
-  .dx-drawer-opened & {
-    opacity: 1;
-    transition: opacity var(--dur-slow) var(--ease-out);
-  }
 }

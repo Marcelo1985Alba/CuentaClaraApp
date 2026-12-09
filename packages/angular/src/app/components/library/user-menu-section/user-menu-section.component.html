@@ -1,20 +1,18 @@
 <div>
   <div class="user-info">
-    <div class="image-container" *ngIf="showAvatar">
-      <div
-        [style.backgroundImage]="'url(' + user?.imageUrl + ')'"
-        class="user-image"
-      ></div>
+    <user-avatar *ngIf="showAvatar" [usuario]="user" [tamano]="40"></user-avatar>
+    <div class="user-datos">
+      <div class="user-name">{{ nombre }}</div>
+      <div class="user-email" *ngIf="user?.email">{{ user?.email }}</div>
+      <span class="user-rol" [attr.data-rol]="admin ? 'admin' : 'cliente'">{{ rol }}</span>
     </div>
-    <!-- <div class="user-name">{{ user?.userName }}</div> -->
-    <div class="user-name">{{ user?.firstName }} {{user?.lastName}}</div>
   </div>
+  <!-- El dx-list ejecuta el onClick de cada ítem: no hace falta (onItemClick), que lo llamaba dos veces. -->
   <dx-list
     #userInfoList
     [items]="menuItems"
     [elementAttr]="{
       class: 'user-info-list'
     }"
-    (onItemClick)="handleListItemClick($event)"
   ></dx-list>
 </div>

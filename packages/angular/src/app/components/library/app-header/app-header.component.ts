@@ -1,93 +1,93 @@
-import { IUserDto } from './../../../core/models/user/user-dto';
 import {
-  ChangeDetectorRef, Component, NgModule, Input, Output, EventEmitter, OnDestroy, OnInit, ViewChild,
+  Component, ElementRef, EventEmitter, HostBinding, Input, NgModule, OnDestroy, OnInit, Output, ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subscription } from 'rxjs';
 
-import { DxButtonModule } from 'devextreme-angular/ui/button';
-import { DxToolbarComponent, DxToolbarModule } from 'devextreme-angular/ui/toolbar';
-
-import { UserPanelModule } from '../user-panel/user-panel.component';
-import { AuthService, IUser, ScreenService } from 'src/app/services';
+import { AuthService, ThemeService } from 'src/app/services';
 import { ThemeSwitcherModule } from 'src/app/components/library/theme-switcher/theme-switcher.component';
 import { LanguageSwitcherModule } from 'src/app/components/utils/language-switcher/language-switcher.component';
-import { LogoModule, LogoVariante } from 'src/app/components/utils/logo/logo.component';
-import { leerUsuarioGuardado } from 'src/app/core/auth/usuario-guardado';
+import { LogoModule } from 'src/app/components/utils/logo/logo.component';
+import { SesionService } from 'src/app/core/auth/sesion.service';
+import { IUserDto } from 'src/app/core/models/user/user-dto';
+import { UserPanelModule } from '../user-panel/user-panel.component';
 
+/**
+ * Toolbar de la app (SPEC 06, T1–T4): solo sobre el contenido. Sigue el tema (data-tema), muestra la ubicación
+ * de la pantalla y, en el tramo cajón, el botón de menú y el símbolo del logo. Estilos en _navegacion.scss.
+ */
 @Component({
   selector: 'app-header',
   templateUrl: 'app-header.component.html',
   styleUrls: ['./app-header.component.scss'],
 })
-
 export class AppHeaderComponent implements OnInit, OnDestroy {
-  @Output()
-  menuToggle = new EventEmitter<boolean>();
+  @ViewChild('botonMenu') botonMenu?: ElementRef<HTMLButtonElement>;
 
-  @Input()
-  menuToggleEnabled = false;
+  @Input() conMenu = false;
 
-  @Input()
-  title!: string;
+  @Input() menuAbierto = false;
 
-  @ViewChild(DxToolbarComponent)
-  toolbar?: DxToolbarComponent;
+  @Input() ubicacion: { seccion: string; pantalla: string } | null = null;
 
-  user: IUserDto | null = {id: '', userName: '', email: '', firstName:'', lastName:'', imageUrl: '', phoneNumber:'' };
+  @Input() desplazado = false;
 
-  searchPlaceholder = $localize`Buscar`;
+  @Output() menuToggle = new EventEmitter<void>();
 
-  /** SPEC 04, A2: en pantallas XSmall (ScreenService) el header ya está cargado de controles y queda solo el símbolo. */
-  logoVariante: LogoVariante = 'horizontal';
+  user: IUserDto | null = null;
 
-  private pantallaSub?: Subscription;
+  oscuro = false;
 
+  readonly textoAbrirMenu = $localize`Abrir menú`;
+
+  readonly textoCerrarMenu = $localize`Cerrar menú`;
+
+  readonly etiquetaUbicacion = $localize`Ubicación`;
+
+  // "Cerrar sesión" es el primer ítem de la lista: lo usa consent-analytics.spec.ts.
   userMenuItems = [
-  {
-    text: $localize`Cerrar sesión`,
-    icon: 'runner',
-    onClick: () => {
-      this.authService.logOut();
-    },
-  }];
+    {
+      text: $localize`Cerrar sesión`,
+      icon: 'runner',
+      onClick: () => {
+        this.authService.logOut();
+      },
+    }];
 
-  constructor(private authService: AuthService, private screen: ScreenService, private cdr: ChangeDetectorRef) { }
+  private subs = new Subscription();
 
-  ngOnInit() {
-    this.pantallaSub = this.screen.xSmallScreenChanged.subscribe((esXSmall) => {
-      const variante: LogoVariante = esXSmall ? 'simbolo' : 'horizontal';
-      if (variante === this.logoVariante) {
-        return;
-      }
-      this.logoVariante = variante;
-      // dx-toolbar midió el ítem con la variante anterior: si no se vuelve a medir, al agrandar la ventana
-      // el buscador puede quedar encima del nombre (critique SPEC 04, F1).
-      this.cdr.detectChanges();
-      this.toolbar?.instance.repaint();
-    });
-    // this.authService.getUser().subscribe((e) => this.user = e.data);
-    // currentUser puede estar en localStorage o en sessionStorage según "Recordarme" (SPEC 05, S1).
-    this.user = leerUsuarioGuardado();
-    if (this.user) {
-      this.user.imageUrl = 'https://js.devexpress.com/Demos/WidgetsGallery/JSDemos/images/employees/01.png';
-    }
+  constructor(private authService: AuthService, private sesion: SesionService, private theme: ThemeService) { }
+
+  @HostBinding('attr.data-tema') get tema(): string {
+    return this.oscuro ? 'oscuro' : 'claro';
   }
 
-  ngOnDestroy() {
-    this.pantallaSub?.unsubscribe();
+  @HostBinding('attr.data-scroll') get scroll(): string {
+    return this.desplazado ? 'si' : 'no';
   }
 
-  toggleMenu = () => {
-    this.menuToggle.emit();
-  };
+  ngOnInit(): void {
+    this.subs.add(this.sesion.usuario$.subscribe((usuario) => {
+      this.user = usuario;
+    }));
+    this.subs.add(this.theme.isDark.subscribe((oscuro) => {
+      this.oscuro = oscuro;
+    }));
+  }
+
+  ngOnDestroy(): void {
+    this.subs.unsubscribe();
+  }
+
+  /** El layout devuelve el foco acá al cerrar el cajón (Esc, tocar fuera o navegar). */
+  enfocarBotonMenu(): void {
+    setTimeout(() => this.botonMenu?.nativeElement.focus());
+  }
 }
 
 @NgModule({
   imports: [
     CommonModule,
-    DxButtonModule,
-    DxToolbarModule,
     ThemeSwitcherModule,
     LanguageSwitcherModule,
     LogoModule,

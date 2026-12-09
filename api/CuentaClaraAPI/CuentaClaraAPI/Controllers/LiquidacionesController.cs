@@ -5,6 +5,7 @@ using CuentaClara.API.Extensions;
 using CuentaClara.Application.DTOs.Liquidaciones;
 using CuentaClara.Application.Interfaces;
 using CuentaClara.Application.Liquidaciones;
+using CuentaClara.Domain.Entities;
 using CuentaClara.Domain.Entities.Liquidaciones;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -92,7 +93,7 @@ namespace CuentaClara.API.Controllers
             var resultado = await _liquidacionService.ListarAsync();
             var listado = new LiquidacionesListadoDto
             {
-                PuedeBorrar = User.IsInRole("Admin"),
+                PuedeBorrar = User.IsInRole(NombresRoles.Admin),
                 Items = resultado.Liquidaciones
             };
             return this.OkResult(listado, "Liquidaciones obtenidas correctamente.");
@@ -123,7 +124,7 @@ namespace CuentaClara.API.Controllers
 
         /// <summary>Borra la liquidación con sus conceptos y su archivo original. Solo Admin.</summary>
         [HttpDelete("{id:guid}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = NombresRoles.Admin)]
         public async Task<IActionResult> Borrar(Guid id)
         {
             var resultado = await _liquidacionService.BorrarAsync(id);

@@ -1,6 +1,7 @@
 ﻿using CuentaClara.API.Extensions;
 using CuentaClara.Application.DTOs.Liquidaciones;
 using CuentaClara.Application.Interfaces;
+using CuentaClara.Domain.Entities;
 using CuentaClara.Domain.Entities.Liquidaciones;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -27,14 +28,14 @@ namespace CuentaClara.API.Controllers
             var resultado = await _planCuentasService.ListarAsync();
             var plan = new PlanCuentasDto
             {
-                PuedeEditar = User.IsInRole("Admin"),
+                PuedeEditar = User.IsInRole(NombresRoles.Admin),
                 Cuentas = resultado.Cuentas
             };
             return this.OkResult(plan, "Plan de cuentas obtenido correctamente.");
         }
 
         [HttpPut("{categoria}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = NombresRoles.Admin)]
         public async Task<IActionResult> Actualizar(string categoria, [FromBody] ActualizarCuentaContableDto dto)
         {
             if (string.IsNullOrWhiteSpace(categoria)

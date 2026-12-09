@@ -1,13 +1,21 @@
 ﻿using CuentaClara.API.Extensions;
 using CuentaClara.Application.DTOs;
 using CuentaClara.Application.Interfaces;
+using CuentaClara.Domain.Entities;
 using CuentaClara.Infrastructure.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 
 namespace CuentaClara.API.Controllers
 {
+    /// <summary>
+    /// Usuarios y sesión. Los permisos van en cada acción y no en la clase (SPEC 06, B3):
+    /// ASP.NET Core exige a la vez el [Authorize] de la clase y el de la acción, así que con
+    /// Admin en la clase /me también lo exigiría. Todo exige Admin salvo login y logout
+    /// (anónimos) y me (cualquier usuario con sesión).
+    /// </summary>
     [ApiController]
     [Route("api/[controller]")]
     public class UsersController : ControllerBase
@@ -36,25 +44,54 @@ namespace CuentaClara.API.Controllers
         };
 
         [HttpGet]
-        [Authorize] //(Roles = "Admin")
+        [Authorize(Roles = NombresRoles.Admin)]
         public async Task<IActionResult> GetAll()
         {
             var result = await _userService.GetAllAsync();
             return this.OkResult(result.Users, "Usuarios obtenidos correctamente");
         }
 
-        [HttpGet("{id}")]
+        /// <summary>
+        /// Usuario de la sesión (SPEC 06, B2), con cualquier rol. Los datos salen de la base,
+        /// buscando por el claim NameId del token; los roles salen de los claims de rol del
+        /// token, que son los que la API aplica (un cambio de roles en la base recién se ve
+        /// al volver a iniciar sesión). La ruta literal "me" tiene prioridad sobre "{id}".
+        /// </summary>
+        [HttpGet("me")]
         [Authorize]
+        public async Task<IActionResult> Me()
+        {
+            // JwtBearer mapea el claim "nameid" del token a ClaimTypes.NameIdentifier;
+            // se acepta también "nameid" por si algún día se desactiva MapInboundClaims.
+            var id = User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? User.FindFirstValue(JwtRegisteredClaimNames.NameId);
+            if (string.IsNullOrEmpty(id)) return this.UnauthorizedResult("Sesión inválida");
+
+            var result = await _userService.GetByIdAsync(id);
+            if (!result.Success || result.User == null) return this.UnauthorizedResult("Sesión inválida");
+
+            var usuario = result.User;
+            usuario.Roles = User.FindAll(ClaimTypes.Role)
+                .Select(c => c.Value)
+                .Distinct()
+                .ToList();
+
+            return this.OkResult(usuario, "Usuario de la sesión obtenido correctamente");
+        }
+
+        [HttpGet("{id}")]
+        [Authorize(Roles = NombresRoles.Admin)]
         public async Task<IActionResult> GetById(string id)
         {
             var result = await _userService.GetByIdAsync(id);
             if (!result.Success) return this.NotFoundResult(result.ErrorMessage);
 
-            return this.OkResult(result.userDtoDetails);
+            return this.OkResult(result.User);
         }
 
+        // Alta por administrador (SPEC 06): ya no es anónimo.
         [HttpPost("register")]
-        [AllowAnonymous]
+        [Authorize(Roles = NombresRoles.Admin)]
         public async Task<IActionResult> Register(CreateUserDto createUserDto)
         {
             var result = await _userService.CreateAsync(createUserDto);
@@ -89,6 +126,7 @@ namespace CuentaClara.API.Controllers
         }
 
         [HttpPost("logout")]
+        [AllowAnonymous]
         public async Task<IActionResult> Logout()
         {
             try
@@ -115,7 +153,7 @@ namespace CuentaClara.API.Controllers
 
 
         [HttpGet("UserLoggedIn")]
-        [Authorize]
+        [Authorize(Roles = NombresRoles.Admin)]
         public IActionResult GetUserLoggedIn()
         {
             var token = Request.Cookies["AuthToken"];
@@ -130,6 +168,7 @@ namespace CuentaClara.API.Controllers
         }
 
         [HttpGet("debug-auth")]
+        [Authorize(Roles = NombresRoles.Admin)]
         public IActionResult DebugAuth()
         {
             var token = Request.Cookies["AuthToken"];
@@ -172,7 +211,7 @@ namespace CuentaClara.API.Controllers
 
 
         [HttpPut("{id}")]
-        [Authorize]
+        [Authorize(Roles = NombresRoles.Admin)]
         public async Task<IActionResult> Update(string id, UpdateUserDto updateUserDto)
         {
             var result = await _userService.UpdateAsync(id, updateUserDto);
@@ -183,7 +222,7 @@ namespace CuentaClara.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = NombresRoles.Admin)]
         public async Task<IActionResult> Delete(string id)
         {
             var result = await _userService.DeleteAsync(id);

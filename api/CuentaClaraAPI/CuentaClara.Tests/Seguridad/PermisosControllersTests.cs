@@ -1,0 +1,128 @@
+﻿using System.Reflection;
+using CuentaClara.API.Controllers;
+using CuentaClara.Domain.Entities;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace CuentaClara.Tests.Seguridad
+{
+    /// <summary>
+    /// Permisos de Administración (SPEC 06, B3) leídos por reflexión: todo exige Admin salvo
+    /// login y logout (anónimos) y me (cualquier usuario con sesión). Los atributos van por
+    /// acción: un [Authorize(Roles = Admin)] en la clase se combinaría con el de /me.
+    /// </summary>
+    public class PermisosControllersTests
+    {
+        /// <summary>Acciones anónimas de UsersController.</summary>
+        private static readonly string[] Anonimas = { nameof(UsersController.Login), nameof(UsersController.Logout) };
+
+        /// <summary>Acciones que solo piden sesión, sin rol.</summary>
+        private static readonly string[] SoloSesion = { nameof(UsersController.Me) };
+
+        public static TheoryData<Type> Controladores => new() { typeof(UsersController), typeof(RolesController) };
+
+        /// <summary>Las acciones públicas declaradas en el controlador (las que MVC expone).</summary>
+        private static List<MethodInfo> Acciones(Type controlador) =>
+            controlador.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+                .Where(m => !m.IsSpecialName && m.GetCustomAttribute<NonActionAttribute>() == null)
+                .ToList();
+
+        private static List<AuthorizeAttribute> Authorize(MemberInfo miembro) =>
+            miembro.GetCustomAttributes<AuthorizeAttribute>(inherit: true).ToList();
+
+        private static bool EsAnonima(MemberInfo miembro) =>
+            miembro.GetCustomAttributes<AllowAnonymousAttribute>(inherit: true).Any();
+
+        [Theory]
+        [MemberData(nameof(Controladores))]
+        public void LaClaseNoTieneAuthorizeNiAllowAnonymous(Type controlador)
+        {
+            Assert.Empty(Authorize(controlador));
+            Assert.False(EsAnonima(controlador), $"{controlador.Name} no debe ser anónimo a nivel de clase.");
+        }
+
+        [Theory]
+        [MemberData(nameof(Controladores))]
+        public void TodasLasAccionesExigenAdminSalvoLoginLogoutYMe(Type controlador)
+        {
+            var acciones = Acciones(controlador);
+            Assert.NotEmpty(acciones);
+
+            foreach (var accion in acciones.Where(a => !Anonimas.Contains(a.Name) && !SoloSesion.Contains(a.Name)))
+            {
+                var authorize = Assert.Single(Authorize(accion));
+                Assert.True(authorize.Roles == NombresRoles.Admin,
+                    $"{controlador.Name}.{accion.Name} debe exigir [Authorize(Roles = NombresRoles.Admin)] (tiene Roles = '{authorize.Roles}').");
+                Assert.Null(authorize.Policy);
+                Assert.False(EsAnonima(accion), $"{controlador.Name}.{accion.Name} no debe tener [AllowAnonymous].");
+            }
+        }
+
+        [Fact]
+        public void UsersController_TieneLasAccionesEsperadas()
+        {
+            // Si se agrega o renombra una acción, este test obliga a revisar sus permisos.
+            var nombres = Acciones(typeof(UsersController)).Select(a => a.Name).OrderBy(n => n).ToArray();
+            Assert.Equal(new[]
+            {
+                nameof(UsersController.DebugAuth),
+                nameof(UsersController.Delete),
+                nameof(UsersController.GetAll),
+                nameof(UsersController.GetById),
+                nameof(UsersController.GetUserLoggedIn),
+                nameof(UsersController.Login),
+                nameof(UsersController.Logout),
+                nameof(UsersController.Me),
+                nameof(UsersController.Register),
+                nameof(UsersController.Update),
+            }.OrderBy(n => n), nombres);
+        }
+
+        [Theory]
+        [InlineData(nameof(UsersController.Login))]
+        [InlineData(nameof(UsersController.Logout))]
+        public void LoginYLogoutSonAnonimos(string nombre)
+        {
+            var accion = Assert.Single(Acciones(typeof(UsersController)), a => a.Name == nombre);
+            Assert.True(EsAnonima(accion), $"UsersController.{nombre} debe tener [AllowAnonymous].");
+            Assert.Empty(Authorize(accion));
+        }
+
+        [Fact]
+        public void MeExigeSesionSinRol()
+        {
+            var me = Assert.Single(Acciones(typeof(UsersController)), a => a.Name == nameof(UsersController.Me));
+            var authorize = Assert.Single(Authorize(me));
+            Assert.True(string.IsNullOrEmpty(authorize.Roles), $"Me no debe exigir rol (tiene Roles = '{authorize.Roles}').");
+            Assert.Null(authorize.Policy);
+            Assert.False(EsAnonima(me));
+
+            var get = me.GetCustomAttribute<HttpGetAttribute>();
+            Assert.NotNull(get);
+            Assert.Equal("me", get.Template);
+        }
+
+        [Fact]
+        public void RolesController_NoTieneAccionesAnonimasNiSoloSesion()
+        {
+            Assert.All(Acciones(typeof(RolesController)), accion =>
+            {
+                Assert.DoesNotContain(accion.Name, Anonimas.Concat(SoloSesion));
+                Assert.False(EsAnonima(accion));
+            });
+        }
+
+        /// <summary>Liquidaciones y Plan de cuentas conservan sus permisos: sesión en la clase y Admin para borrar o editar.</summary>
+        [Theory]
+        [InlineData(typeof(LiquidacionesController), nameof(LiquidacionesController.Borrar))]
+        [InlineData(typeof(PlanCuentasController), nameof(PlanCuentasController.Actualizar))]
+        public void LiquidacionesYPlanCuentas_SoloAdminBorraOEdita(Type controlador, string accionAdmin)
+        {
+            var deClase = Assert.Single(Authorize(controlador));
+            Assert.True(string.IsNullOrEmpty(deClase.Roles));
+
+            var accion = Assert.Single(Acciones(controlador), a => a.Name == accionAdmin);
+            Assert.Equal(NombresRoles.Admin, Assert.Single(Authorize(accion)).Roles);
+        }
+    }
+}

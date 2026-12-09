@@ -39,6 +39,22 @@ export function guardarUsuario(usuario: IUserDto, recordar: boolean): void {
   }
 }
 
+/**
+ * Reescribe el usuario donde ya estaba guardado (SPEC 06, R2): /me refresca los datos y los roles sin
+ * cambiar la elección de "Recordarme". Si no estaba en ninguno, no guarda nada.
+ */
+export function actualizarUsuarioGuardado(usuario: IUserDto): void {
+  const destino = leerDe(sessionStorage) ? sessionStorage : leerDe(localStorage) ? localStorage : null;
+  if (!destino) {
+    return;
+  }
+  try {
+    destino.setItem(CLAVE_USUARIO, JSON.stringify(usuario));
+  } catch {
+    // Sin almacenamiento disponible: el usuario en memoria (SesionService) igual se actualiza.
+  }
+}
+
 /** Borra de los dos almacenamientos. */
 export function borrarUsuarioGuardado(): void {
   borrarDe(sessionStorage);

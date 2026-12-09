@@ -6,6 +6,7 @@
 @use "app/theme/styles/layout";
 @use "app/theme/styles/brand";
 @use "app/theme/styles/auth";
+@use "app/theme/styles/navegacion";
 @use "app/theme/styles/liquidaciones";
 
 :root {
@@ -274,19 +275,6 @@ body {
 .dx-theme-fluent {
   .dx-widget {
     font-family: var(--font-sans);
-  }
-
-  .dx-drawer-panel-content {
-    box-shadow: 0 4px 4px 0 rgba(0, 0, 0, 0.12);
-  }
-
-  .layout-body .menu-container.theme-dependent,
-  app-footer {
-    background-color: var(--base-bg);
-  }
-
-  .layout-body .menu-container.theme-dependent {
-    padding-top: 0;
   }
 
   .view-wrapper {

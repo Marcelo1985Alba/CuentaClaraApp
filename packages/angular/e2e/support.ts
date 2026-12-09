@@ -12,7 +12,11 @@ export const DEMO_USER = {
   lastName: 'User',
   phoneNumber: '1155550000',
   imageUrl: '',
+  roles: ['Cliente'],
 };
+
+/** Mismo usuario con el rol Admin (SPEC 06): ve la sección Administración. */
+export const DEMO_ADMIN = { ...DEMO_USER, roles: ['Admin'] };
 
 const GOOGLE = /googletagmanager\.com|google-analytics\.com|doubleclick\.net|googleapis\.com|gstatic\.com|google\.[a-z.]+\//;
 
@@ -125,7 +129,16 @@ export async function setupPage(page: Page, overrides: ApiOverrides = {}) {
       await overrides[key](route);
       return;
     }
-    if (key === 'GET /api/Users') {
+    if (key === 'GET /api/Users/me') {
+      // Como la API real: devuelve el usuario de la sesión, que acá es el guardado en el navegador (401 si no hay).
+      const guardado = await page.evaluate(() => sessionStorage.getItem('currentUser') ?? localStorage.getItem('currentUser'))
+        .catch(() => null);
+      if (guardado) {
+        await fulfillJson(route, 200, ok(JSON.parse(guardado)));
+      } else {
+        await fulfillJson(route, 401, fail('Sesión inválida'));
+      }
+    } else if (key === 'GET /api/Users') {
       await fulfillJson(route, 200, ok([DEMO_USER]));
     } else if (key === `GET /api/Users/${USER_ID}`) {
       await fulfillJson(route, 200, ok({ ...DEMO_USER, roles: ['Admin'] }));
@@ -170,8 +183,8 @@ export function consentRecord(analytics: 'granted' | 'denied', daysAgo = 0, vers
   return JSON.stringify({ version, analytics, decidedAt });
 }
 
-export async function signedIn(page: Page): Promise<void> {
-  await seedStorage(page, { currentUser: JSON.stringify(DEMO_USER) });
+export async function signedIn(page: Page, usuario: object = DEMO_USER): Promise<void> {
+  await seedStorage(page, { currentUser: JSON.stringify(usuario) });
 }
 
 /** Estado de la pantalla de carga (#cc-splash) en un momento: los dos arcos de la C, el tilde y el desvío. */

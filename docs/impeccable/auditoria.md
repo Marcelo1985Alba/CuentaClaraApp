@@ -476,3 +476,68 @@ Puntaje después de las correcciones del critique:
 | --- | --- | :---: | --- | --- |
 | E1 | Después de un 401, el reintento no enviaba la petición. `dx-text-box` actualizaba `formData` en `change`, o sea en el blur que provoca el `mousedown` sobre "Iniciar sesión". Entonces el mensaje de error desaparecía, el botón subía y el `mouseup` caía fuera de él. | P1 | Corregido | `valueChangeEvent: 'input'` en Usuario y Contraseña: el mensaje se va mientras se escribe. El e2e del 401 ahora verifica el segundo intento. |
 | E2 | Con el viewport emulado de Playwright más grande que la ventana headless, achicarlo con la página abierta dejaba el alto viejo en `.auth-shell` (`100dvh`) | — | Descartado | No es un bug del producto: con una ventana real (CDP `Browser.setWindowBounds`) se recalcula bien. El e2e carga cada tamaño desde cero. |
+
+## SPEC 06 — Sidebar y toolbar por rol
+
+### Critique del layout (paso 13)
+
+Fecha: 2026-12-09. Alcance: el layout con sesión (sidebar, toolbar, menú de usuario y footer) contra la app real (API + base), como `qa.admin` y como `qa.usuario`, en:
+- 1440×900 expandido y en rail, en los dos temas;
+- 768×1024 y 390×844 con el cajón cerrado y abierto, en los dos temas;
+- el menú de usuario abierto, en los dos temas.
+
+Método: revisión de diseño sobre las capturas de control (Playwright con el Chrome instalado, fuera del repo) y el detector de Impeccable sobre los archivos del layout. El overlay no se inyectó porque no hay una pestaña visible para el usuario.
+
+**Puntaje antes de las correcciones: 30/40 (Bueno).** Visibilidad del estado 3, mundo real 4, control 3, consistencia 3, prevención de errores 3, reconocimiento 4, flexibilidad 3, estética 3, recuperación de errores 3, ayuda 1.
+
+**Especificidad:** el sidebar reutiliza el lenguaje del panel de marca del login (azul marino, aurora con grano, spotlight y esmeralda) en vez de un menú genérico de plantilla, y el menú muestra solo las pantallas reales. El toolbar se vacía a propósito (ubicación, idioma, tema y usuario): lo que identifica a la app es el sidebar.
+
+| N° | Dónde | Hallazgo | Sev. | Estado | Acción o motivo |
+| --- | --- | --- | :---: | --- | --- |
+| S6-1 | Cajón (<1024 px) | Al tocar el botón de menú el cajón se abría y se cerraba en el mismo clic: `closeOnOutsideClick` del `dx-drawer` escucha el clic en todo el contenido, botón incluido | P1 | Corregido | `closeOnOutsideClick` es una función que excluye `.cc-toolbar-menu`. |
+| S6-2 | Cajón | El panel medía 0 px: en `overlap` + `slide` DevExtreme toma el ancho del contenido, y el sidebar tenía `width: 100%` | P1 | Corregido | En el tramo cajón, `side-navigation-menu` lleva el ancho explícito (280 px o el 85 % del ancho). La sombra pasa al `.cc-sidebar`. |
+| S6-3 | Rail | Los íconos quedaban cortados contra el borde: `dx-treeview-expander-icon-stub` reservaba 28 px a la izquierda | P1 | Corregido | El stub se oculta y el ícono mide 20 px: queda centrado en los 68 px. |
+| S6-4 | Menú, clic | Después de un clic con el mouse quedaba el contorno de foco sobre el ítem (`dx-state-focused`) | P2 | Corregido | El contorno esmeralda solo va con `:focus-visible`. |
+| S6-5 | Cajón, teclado | Con el cajón cerrado, Tab entraba al sidebar fuera de pantalla; al abrirlo, el foco quedaba en el botón de menú, tapado por el panel | P1 | Corregido | `inert` en el sidebar mientras el cajón está cerrado, y el foco pasa al menú (la pantalla actual) al abrirlo. Esc lo devuelve al botón de menú. |
+| S6-6 | Menú, teclado | Las flechas del `dx-tree-view` pasaban por los títulos de sección (deshabilitados) y el foco arrancaba en "Liquidaciones" | P2 | Corregido | Flechas, Inicio y Fin propios (`registerKeyHandler`) que recorren solo las pantallas; el foco arranca en la pantalla actual. |
+| S6-7 | Botón de usuario | El lector de pantalla leía "dropdownbutton": DevExtreme le pone ese `aria-label` al botón | P2 | Corregido | `aria-label="Menú de usuario"` en el `contentReady` del `dx-drop-down-button`. |
+| S6-8 | Layout | Dos landmarks `banner`: el toolbar y el encabezado de cada pantalla | P2 | Corregido | El área de contenido es `<main class="content">`: los `<header>` de las pantallas quedan dentro del landmark principal. |
+| S6-9 | Menú de usuario | "Cerrar sesión" mandaba `POST /api/Users/logout` dos veces: el `dx-list` ya ejecuta el `onClick` del ítem y `user-menu-section` lo volvía a llamar | P2 | Corregido | Se quitó el `(onItemClick)`. Venía de la plantilla. |
+| S6-10 | Toolbar y pantalla | La ubicación ("Liquidaciones › Historial") repite el título de la pantalla ("Historial de liquidaciones") | P3 | Descartado | Fuera de alcance: el spec no cambia el contenido de las 5 pantallas ni sus títulos. Si se repasan las pantallas, el título propio puede achicarse. |
+| S6-11 | Cajón abierto | No hay un botón para cerrar dentro del cajón: el de menú queda debajo del panel | P3 | Descartado | Se cierra tocando el fondo oscurecido, eligiendo una pantalla o con Esc, que es el patrón esperado en un cajón. |
+| S6-12 | Toolbar | El selector de tema mide 24×24 px | P3 | Descartado | Cumple el mínimo de WCAG 2.5.8 (24 px), como el selector de idioma (AU4 del SPEC 05). |
+
+**Detector:**
+
+| N° | Hallazgo | Sev. | Estado | Acción o motivo |
+| --- | --- | :---: | --- | --- |
+| S6-D1 | `side-tab`: franja de 3 px a la izquierda del indicador activo | P2 | Corregido | Se quitó la franja: el indicador es una píldora con tinte esmeralda y borde interno, como dice el spec (M3). |
+| S6-D2 | `bounce-easing` en `_navegacion.scss:75` | — | Descartado | Falso positivo: la regla es la deriva de la aurora con `var(--ease-out)`; el detector lee "spring" en `--dur-spring`. El indicador sí usa `--ease-spring` (M3), con un sobrepaso de 1,7 % en la versión `linear()`. |
+
+### Audit técnico (paso 13)
+
+**Metodología:** `e2e/layout.spec.ts` (46 tests), con:
+- contraste medido sobre los colores computados en los dos temas (los fondos translúcidos se componen);
+- recorrido por teclado;
+- cajón a 768 y 390 px;
+- sin scroll horizontal a 390 y 320 px;
+- movimiento reducido;
+- View Transitions.
+
+A eso se suman las pruebas con `curl` de los permisos de la API real (403 para `qa.usuario` y 200 para `qa.admin`), el detector y la revisión del código.
+
+| Dimensión | Puntaje | Clave |
+| --- | :---: | --- |
+| Accesibilidad | 4 | `nav` "Navegación principal", `aria-selected`, `aria-expanded` en el botón de rail y en el de menú, tooltips en rail también con foco, Esc y vuelta del foco, `inert` en el cajón cerrado, contraste ≥ 4,5:1 (e2e), `main` como landmark, movimiento reducido y `forced-colors`. |
+| Rendimiento | 3 | El indicador anima `transform`. La aurora repinta solo durante la deriva (≤ 1,2 s) y queda quieta, y el spotlight escribe 2 variables por cuadro fuera de Angular. El `backdrop-filter` cubre solo los 60 px del toolbar. |
+| Theming | 4 | El toolbar, el menú de usuario y el footer usan las variables del tema; el sidebar va con colores fijos a propósito, porque es azul marino en los dos temas. |
+| Responsive | 4 | Dos tramos (escritorio con rail recordado, cajón con menos de 1024 px), sin scroll horizontal a 320 px y la ubicación abreviada con menos de 600 px. |
+| Integridad | 3 | Todo con tokens `--ease-*` / `--dur-*`. El `dx-drawer` y el `dx-tree-view` necesitaron 5 ajustes contra su comportamiento por defecto (S6-1, S6-2, S6-3, S6-6 y S6-7): están comentados en el código y cubiertos por los e2e. |
+| **Total** | **18/20, Excelente** | |
+
+### Ajustes encontrados por los e2e y las pruebas manuales
+
+| N° | Hallazgo | Sev. | Estado | Acción |
+| --- | --- | :---: | --- | --- |
+| S6-E1 | Al sacar los módulos demo de `AppModule` desapareció el `HttpClientModule` (llegaba con `PlanningTaskListModule`) y la app no arrancaba | P0 | Corregido | `HttpClientModule` explícito en `AppModule`, así rige el `AuthInterceptor`. |
+| S6-E2 | La tabla de roles real es `AspNetRoles`, no `Roles` (que es la del `IdentityRole` base, sin uso) | — | Documentado | `CLAUDE.md` lo aclara. No se cambia el esquema en este spec. |

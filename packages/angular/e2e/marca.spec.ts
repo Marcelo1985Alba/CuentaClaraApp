@@ -1,5 +1,5 @@
 import { expect, Locator, Page, test } from '@playwright/test';
-import { consentRecord, DEMO_USER, estadoSplash, leerSplashes, registrarPantallaDeCarga, setupPage } from './support';
+import { consentRecord, DEMO_ADMIN, estadoSplash, leerSplashes, registrarPantallaDeCarga, setupPage } from './support';
 
 // Logo y kit de marca (SPEC 04, Q2): header, autenticación, política de cookies, movimiento,
 // pantalla de carga y web manifest. Servidor: configuración "e2e". API mockeada con page.route.
@@ -8,7 +8,7 @@ import { consentRecord, DEMO_USER, estadoSplash, leerSplashes, registrarPantalla
 async function preparar(page: Page, { sesion = false, tema }: { sesion?: boolean; tema?: 'light' | 'dark' } = {}): Promise<void> {
   const valores: Record<string, string> = { 'cc-consent': consentRecord('denied') };
   if (sesion) {
-    valores['currentUser'] = JSON.stringify(DEMO_USER);
+    valores['currentUser'] = JSON.stringify(DEMO_ADMIN);
   }
   if (tema) {
     valores['app-theme'] = tema;
@@ -40,18 +40,20 @@ function animaciones(elemento: Locator): Promise<Animacion[]> {
   }));
 }
 
-const logoHeader = (page: Page) => page.locator('app-header cc-logo');
+// SPEC 06: en escritorio el logo está en el sidebar; en celular, el símbolo va en el toolbar.
+const logoApp = (page: Page) => page.locator('.cc-sidebar cc-logo');
+const logoToolbar = (page: Page) => page.locator('app-header cc-logo');
 // SPEC 05: en auth el logo es horizontal y está en el panel de marca.
 const logoAuth = (page: Page) => page.locator('.auth-marca cc-logo');
 
 test.describe('Marca: logo en la app', () => {
-  test('header a 1280 px: logo horizontal con role="img" y nombre accesible "CuentaClara"', async ({ page }) => {
+  test('sidebar a 1280 px: logo horizontal con role="img" y nombre accesible "CuentaClara"', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await setupPage(page);
     await preparar(page, { sesion: true });
     await page.goto('/#/admin-role-list');
 
-    const logo = logoHeader(page);
+    const logo = logoApp(page);
     await expect(logo).toHaveAttribute('role', 'img');
     await expect(page.getByRole('img', { name: 'CuentaClara' }).first()).toBeVisible();
     await expect(logo).toHaveAccessibleName('CuentaClara');
@@ -59,37 +61,18 @@ test.describe('Marca: logo en la app', () => {
     await expect(logo.locator('svg')).toHaveAttribute('aria-hidden', 'true');
   });
 
-  test('header a 375 px: queda solo el símbolo', async ({ page }) => {
+  test('toolbar a 375 px: queda solo el símbolo', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 780 });
     await setupPage(page);
     await preparar(page, { sesion: true });
     await page.goto('/#/admin-role-list');
 
-    const logo = logoHeader(page);
+    const logo = logoToolbar(page);
+    await expect(logo).toBeVisible();
     await expect(logo).toHaveClass(/cc-logo-simbolo/);
     await expect(logo).toHaveAccessibleName('CuentaClara');
     await expect(logo.locator('.cc-logo-texto')).toHaveCount(0);
   });
-
-  for (const ancho of [580, 590, 600, 640]) {
-    test(`header: al agrandar la ventana de 375 a ${ancho} px el buscador no tapa el nombre`, async ({ page }) => {
-      await page.setViewportSize({ width: 375, height: 780 });
-      await setupPage(page);
-      await preparar(page, { sesion: true });
-      await page.goto('/#/admin-role-list');
-      await expect(logoHeader(page)).toHaveClass(/cc-logo-simbolo/);
-
-      await page.setViewportSize({ width: ancho, height: 780 });
-      await expect(logoHeader(page)).toHaveClass(/cc-logo-horizontal/);
-      await page.waitForTimeout(300);
-      const logo = await logoHeader(page).boundingBox();
-      const buscador = page.locator('app-header .global-search-box');
-      if (logo && await buscador.isVisible()) {
-        const caja = await buscador.boundingBox();
-        expect(caja && caja.x >= logo.x + logo.width).toBe(true);
-      }
-    });
-  }
 
   test('alto contraste (forced-colors): el símbolo y el nombre usan el color del texto del sistema', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
@@ -152,9 +135,9 @@ test.describe('Marca: logo en la app', () => {
         await page.goto(`/#/${ruta}`);
         await expect(page.locator('cc-logo').first()).toBeVisible();
       }
-      await page.evaluate((usuario) => localStorage.setItem('currentUser', usuario), JSON.stringify(DEMO_USER));
+      await page.evaluate((usuario) => localStorage.setItem('currentUser', usuario), JSON.stringify(DEMO_ADMIN));
       await page.goto('/#/admin-role-list');
-      await expect(logoHeader(page)).toBeVisible();
+      await expect(logoApp(page)).toBeVisible();
       expect(errores).toEqual([]);
     });
   }
@@ -174,14 +157,14 @@ test.describe('Marca: movimiento', () => {
     }
   });
 
-  test('header: el hover anima el símbolo en 240 ms o menos', async ({ page }) => {
+  test('sidebar: el hover anima el símbolo en 240 ms o menos', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.setViewportSize({ width: 1280, height: 800 });
     await setupPage(page);
     await preparar(page, { sesion: true });
     await page.goto('/#/admin-role-list');
 
-    const logo = logoHeader(page);
+    const logo = logoApp(page);
     await expect(logo).toHaveClass(/cc-logo-hover/);
     await logo.hover();
     const lista = await animaciones(logo);
@@ -221,10 +204,10 @@ test.describe('Marca: movimiento', () => {
     expect(await page.evaluate(() => (window as unknown as { __splashFundido: boolean }).__splashFundido)).toBe(false);
     expect((await animaciones(logoAuth(page))).filter((a) => a.estado === 'running')).toEqual([]);
 
-    await page.evaluate((usuario) => localStorage.setItem('currentUser', usuario), JSON.stringify(DEMO_USER));
+    await page.evaluate((usuario) => localStorage.setItem('currentUser', usuario), JSON.stringify(DEMO_ADMIN));
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/#/admin-role-list');
-    const logo = logoHeader(page);
+    const logo = logoApp(page);
     await logo.hover();
     expect((await animaciones(logo)).filter((a) => a.estado === 'running')).toEqual([]);
   });

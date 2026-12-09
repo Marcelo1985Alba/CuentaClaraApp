@@ -9,21 +9,11 @@ import {
   ChangePasswordFormComponent,
 } from './components';
 import { AuthGuardService } from './services';
+import { RolGuardService } from './core/auth/rol.guard';
+import { ROL_ADMIN } from './core/auth/roles';
 
 import { SideNavOuterToolbarComponent, UnauthenticatedContentComponent } from './layouts';
 
-import { CrmContactListComponent } from './pages/crm-contact-list/crm-contact-list.component';
-import { CrmContactDetailsComponent } from './pages/crm-contact-details/crm-contact-details.component';
-import { PlanningTaskListComponent } from './pages/planning-task-list/planning-task-list.component';
-import { PlanningTaskDetailsComponent } from './pages/planning-task-details/planning-task-details.component';
-import { AnalyticsDashboardComponent } from './pages/analytics-dashboard/analytics-dashboard.component';
-import { AnalyticsSalesReportComponent } from './pages/analytics-sales-report/analytics-sales-report.component';
-import { AnalyticsGeographyComponent } from './pages/analytics-geography/analytics-geography.component';
-import { PlanningSchedulerComponent } from './pages/planning-scheduler/planning-scheduler.component';
-import { AppSignInComponent } from './pages/sign-in-form/sign-in-form.component';
-import { AppSignUpComponent } from './pages/sign-up-form/sign-up-form.component';
-import { AppResetPasswordComponent } from './pages/reset-password-form/reset-password-form.component';
-import { UserProfileComponent } from './pages/user-profile/user-profile.component';
 import { AdminUsersListComponent } from './pages/admin-users-list/admin-users-list.component';
 import { CookiePolicyComponent } from './pages/cookie-policy/cookie-policy.component';
 import { LiquidacionesImportarComponent } from './pages/liquidaciones-importar/liquidaciones-importar.component';
@@ -87,77 +77,29 @@ const routes: Routes = [
         component: PlanCuentasComponent,
         canActivate: [AuthGuardService],
       },
+      // Administración (SPEC 06, N5): solo Admin. La API también lo exige (B3).
       {
         path: 'admin-role-list',
         component: AdminRolesListComponent,
-        canActivate: [AuthGuardService],
+        canActivate: [AuthGuardService, RolGuardService],
+        data: { roles: [ROL_ADMIN] },
       },
       {
         path: 'admin-users-list',
         component: AdminUsersListComponent,
-        canActivate: [AuthGuardService],
+        canActivate: [AuthGuardService, RolGuardService],
+        data: { roles: [ROL_ADMIN] },
       },
+      // Pantalla inicial (SPEC 06, N4). Las rutas demo de la plantilla se cerraron (N3): cualquier otra ruta
+      // cae acá.
       {
-        path: 'crm-contact-list',
-        component: CrmContactListComponent,
-        canActivate: [AuthGuardService],
-      },
-      {
-        path: 'crm-contact-details',
-        component: CrmContactDetailsComponent,
-        canActivate: [AuthGuardService],
-      },
-      {
-        path: 'planning-task-list',
-        component: PlanningTaskListComponent,
-        canActivate: [AuthGuardService],
-      },
-      {
-        path: 'planning-task-details',
-        component: PlanningTaskDetailsComponent
-      },
-      {
-        path: 'planning-scheduler',
-        component: PlanningSchedulerComponent
-      },
-      {
-        path: 'analytics-dashboard',
-        component: AnalyticsDashboardComponent,
-        canActivate: [AuthGuardService],
-      },
-      {
-        path: 'analytics-sales-report',
-        component: AnalyticsSalesReportComponent,
-        canActivate: [AuthGuardService],
-      },
-      {
-        path: 'analytics-geography',
-        component: AnalyticsGeographyComponent,
-        canActivate: [AuthGuardService],
-      },
-      {
-        path: 'sign-in-form',
-        component: AppSignInComponent,
-        canActivate: [AuthGuardService],
-      },
-      {
-        path: 'sign-up-form',
-        component: AppSignUpComponent,
-        canActivate: [AuthGuardService],
-      },
-      {
-        path: 'reset-password-form',
-        component: AppResetPasswordComponent,
-        canActivate: [AuthGuardService],
-      },
-      {
-        path: 'user-profile',
-        component: UserProfileComponent
+        path: '',
+        redirectTo: 'liquidaciones/importar',
+        pathMatch: 'full',
       },
       {
         path: '**',
-        redirectTo: 'crm-contact-list',
-        pathMatch: 'full',
+        redirectTo: 'liquidaciones/importar',
       },
     ]
   },

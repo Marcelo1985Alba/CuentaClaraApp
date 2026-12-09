@@ -1,1 +1,9 @@
-<div class="circle" [attr.data-letters]="dataLetters"> </div>
+<ng-container *ngIf="usuario !== undefined; else letras">
+  <span class="cc-avatar" [style.width.px]="tamano" [style.height.px]="tamano" aria-hidden="true">
+    <img *ngIf="foto as url; else iniciales_" class="cc-avatar-foto" [src]="url" alt="" (error)="fotoFallo = true" />
+    <ng-template #iniciales_><span class="cc-avatar-iniciales">{{ iniciales }}</span></ng-template>
+  </span>
+</ng-container>
+<ng-template #letras>
+  <div class="circle" [attr.data-letters]="dataLetters"></div>
+</ng-template>

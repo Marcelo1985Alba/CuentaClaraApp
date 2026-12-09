@@ -1,8 +1,7 @@
-@use "../../../variables.scss" as *;
-
+// Layout de alto completo (SPEC 06, L1). El sidebar, el toolbar y el footer se estilan en theme/styles/_navegacion.scss.
 :host {
-  flex-direction: column;
   display: flex;
+  flex-direction: column;
   height: 100%;
   width: 100%;
 }
@@ -13,9 +12,22 @@
   background-color: var(--background-color);
 }
 
+// Columna del contenido: toolbar arriba, la pantalla ocupa el alto restante y el footer es una línea al pie.
+
+// Las pantallas se desplazan dentro de sí mismas (position: absolute; inset: 0), así hay una sola barra de scroll.
+.layout-contenido {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
 .content {
   position: relative;
-  flex-grow: 1;
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
   width: 100%;
 
   // Solo el área de contenido participa del cambio de página (SPEC 02, M5).

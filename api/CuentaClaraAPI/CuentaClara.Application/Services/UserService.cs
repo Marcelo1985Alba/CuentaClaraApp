@@ -16,7 +16,7 @@ namespace CuentaClara.Application.Services
             _jwtGenerator = jwtGenerator;
         }
 
-        public async Task<(bool Success, UserDtoDetails? userDtoDetails, string? ErrorMessage)> GetByIdAsync(string id)
+        public async Task<(bool Success, UserDto? User, string? ErrorMessage)> GetByIdAsync(string id)
         {
             if (string.IsNullOrEmpty(id))
                 return (false, null, "El id de usuario es requerido");
@@ -26,7 +26,7 @@ namespace CuentaClara.Application.Services
             if (user == null)
                 return (false, null, "Usuario no encontrado");
 
-            return (true, MapToDtoDetails(user), null);
+            return (true, MapToDto(user), null);
         }
 
         public async Task<(bool Success, UserDto?, string? ErrorMessage)> GetByEmailAsync(string email)
@@ -117,6 +117,7 @@ namespace CuentaClara.Application.Services
             return ((true, userDto, null), token);
         }
 
+        // Login, /me, listado y detalle devuelven el mismo UserDto, con la imagen y los roles (SPEC 06).
         private UserDto MapToDto(ApplicationUser user)
         {
             return new UserDto
@@ -127,22 +128,8 @@ namespace CuentaClara.Application.Services
                 FirstName = user.FirstName,
                 LastName = user.LastName,
                 PhoneNumber = user.PhoneNumber,
-                //ImageUrl = user.ImageUrl
-            };
-        }
-
-        private UserDtoDetails MapToDtoDetails(ApplicationUser user)
-        {
-            return new UserDtoDetails
-            {
-                Id = user.Id,
-                UserName = user.UserName,
-                Email = user.Email,
-                FirstName = user.FirstName,
-                LastName = user.LastName,
-                PhoneNumber = user.PhoneNumber,
                 ImageUrl = user.ImageUrl,
-                Roles = user.Roles,
+                Roles = user.Roles?.ToList() ?? new List<string>(),
             };
         }
 

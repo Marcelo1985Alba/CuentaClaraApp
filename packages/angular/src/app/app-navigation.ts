@@ -1,124 +1,60 @@
-export const navigation = [
+import { esAdmin } from './core/auth/roles';
+import { IUserDto } from './core/models/user/user-dto';
+
+/**
+ * Ítem del menú lateral (SPEC 06). La lista es plana para el dx-tree-view (keyExpr="id"): los títulos de sección
+ * son ítems deshabilitados que no se pliegan y cada pantalla lleva su ícono, así en rail un clic navega directo.
+ */
+export interface ItemNavegacion {
+  id: string;
+  text: string;
+  seccion?: boolean;
+  icon?: string;
+  path?: string;
+  soloAdmin?: boolean;
+}
+
+/** Única fuente del menú y de la ubicación del toolbar. Solo pantallas que usan la API real (SPEC 06, N1). */
+export const navigation: readonly ItemNavegacion[] = [
+  { id: 'seccion-liquidaciones', text: $localize`Liquidaciones`, seccion: true },
+  { id: 'liquidaciones-importar', text: $localize`Importar`, icon: 'upload', path: '/liquidaciones/importar' },
+  { id: 'liquidaciones-historial', text: $localize`Historial`, icon: 'clock', path: '/liquidaciones/historial' },
   {
-    // Liquidaciones de procesadoras de pago (SPEC 03, P1): primera sección del menú.
-    text: $localize`Liquidaciones`,
-    icon: 'money',
-    path: '',
-    items: [
-      {
-        text: $localize`Importar`,
-        path: '/liquidaciones/importar',
-      },
-      {
-        text: $localize`Historial`,
-        path: '/liquidaciones/historial',
-      },
-      {
-        text: $localize`Plan de cuentas`,
-        path: '/liquidaciones/plan-cuentas',
-      },
-    ],
+    id: 'liquidaciones-plan-cuentas', text: $localize`Plan de cuentas`, icon: 'detailslayout', path: '/liquidaciones/plan-cuentas',
   },
-  {
-    text: $localize`Administración`,
-    icon: 'group',
-    path: '',
-    items: [
-      {
-        text: $localize`Roles`,
-        path: '/admin-role-list',
-      },
-      {
-        text: $localize`Usuarios`,
-        path: '/admin-users-list',
-      },
-      {
-        text: $localize`Detalles del contacto`,
-        path: '/admin-user-details',
-      },
-    ],
-  },
-  {
-    text: $localize`CRM`,
-    icon: 'user',
-    path: '',
-    items: [
-      {
-        text: $localize`Lista de contactos`,
-        path: '/crm-contact-list',
-      },
-      {
-        text: $localize`Detalles del contacto`,
-        path: '/crm-contact-details',
-      },
-    ],
-  },
-  {
-    text: $localize`Planificación`,
-    icon: 'event',
-    path: '',
-    items: [
-      {
-        text: $localize`Lista de tareas`,
-        path: '/planning-task-list',
-      },
-      {
-        text: $localize`Detalles de la tarea`,
-        path: '/planning-task-details',
-      },
-      {
-        text: $localize`Calendario`,
-        path: '/planning-scheduler',
-      },
-    ],
-  },
-  {
-    text: $localize`Analítica`,
-    icon: 'chart',
-    path: '',
-    items: [
-      {
-        text: $localize`Tablero`,
-        path: '/analytics-dashboard',
-      },
-      {
-        text: $localize`Informe de ventas`,
-        path: '/analytics-sales-report',
-      },
-      {
-        text: $localize`Geografía`,
-        path: '/analytics-geography',
-      },
-    ],
-  },
-  {
-    text: $localize`Autenticación`,
-    icon: 'card',
-    path: '',
-    items: [
-      {
-        text: $localize`Iniciar sesión`,
-        path: '/sign-in-form',
-      },
-      {
-        text: $localize`Crear una cuenta`,
-        path: '/sign-up-form',
-      },
-      {
-        text: $localize`Restablecer contraseña`,
-        path: '/reset-password-form',
-      }
-    ],
-  },
-  {
-    text: $localize`General`,
-    icon: 'box',
-    path: '',
-    items: [
-      {
-        text: $localize`Perfil de usuario`,
-        path: '/user-profile',
-      },
-    ]
-  }
+  { id: 'seccion-administracion', text: $localize`Administración`, seccion: true, soloAdmin: true },
+  { id: 'admin-roles', text: $localize`Roles`, icon: 'key', path: '/admin-role-list', soloAdmin: true },
+  { id: 'admin-usuarios', text: $localize`Usuarios`, icon: 'group', path: '/admin-users-list', soloAdmin: true },
 ];
+
+/** Pantalla inicial (SPEC 06, N4): destino del login, de la ruta vacía y del comodín. */
+export const RUTA_INICIAL = '/liquidaciones/importar';
+
+/**
+ * Menú visible para el usuario (SPEC 06, N2): Admin ve todo; cualquier otro (Cliente o sin rol), lo que no es
+ * soloAdmin. Quita las secciones que se quedan sin pantallas y devuelve copias (el dx-tree-view las modifica).
+ */
+export function navegacionPara(usuario: IUserDto | null): ItemNavegacion[] {
+  const admin = esAdmin(usuario);
+  const visibles = navigation.filter((item) => admin || !item.soloAdmin);
+  return visibles
+    .filter((item, i) => !item.seccion || (visibles[i + 1] && !visibles[i + 1].seccion))
+    .map((item) => ({ ...item }));
+}
+
+/** Sección y pantalla de una ruta, para la ubicación del toolbar. null si la ruta no está en el menú. */
+export function ubicacion(path: string): { seccion: string; pantalla: string } | null {
+  const limpio = path.split(/[?#;]/)[0];
+  const indice = navigation.findIndex((item) => item.path === limpio);
+  if (indice < 0) {
+    return null;
+  }
+  const seccion = [...navigation.slice(0, indice)].reverse().find((item) => item.seccion);
+  return { seccion: seccion?.text ?? '', pantalla: navigation[indice].text };
+}
+
+/** id del ítem del menú para una ruta (el dx-tree-view selecciona por id). */
+export function idDeRuta(path: string): string | null {
+  const limpio = path.split(/[?#;]/)[0];
+  return navigation.find((item) => item.path === limpio)?.id ?? null;
+}

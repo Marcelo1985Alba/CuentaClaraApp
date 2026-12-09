@@ -245,6 +245,22 @@ builder.Services.AddCors(options =>
 
 
 var app = builder.Build();
+
+// Roles de la app (SPEC 06): crea Admin y Cliente si faltan. Si la base no responde,
+// se registra el error y la API arranca igual; los roles se crean en el próximo arranque.
+using (var scope = app.Services.CreateScope())
+{
+    try
+    {
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<AppUserRole>>();
+        await SembradorRoles.SembrarAsync(roleManager);
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "No se pudieron sembrar los roles (Admin y Cliente). La API arranca igual.");
+    }
+}
+
 app.UseStaticFiles(); // Esto permite servir imágenes desde wwwroot
 app.UseErrorHandler();
 

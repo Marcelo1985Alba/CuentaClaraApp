@@ -1,11 +1,16 @@
 ﻿using CuentaClara.API.Extensions;
 using CuentaClara.Application.DTOs.Role;
 using CuentaClara.Application.Interfaces;
+using CuentaClara.Domain.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CuentaClara.API.Controllers
 {
+    /// <summary>
+    /// Roles. Todas las acciones exigen Admin (SPEC 06, B3). El atributo va en cada acción,
+    /// como en UsersController, para que una acción nueva sin rol no herede Admin de la clase.
+    /// </summary>
     [ApiController]
     [Route("api/[controller]")]
     public class RolesController : ControllerBase
@@ -17,7 +22,7 @@ namespace CuentaClara.API.Controllers
         }
 
         [HttpGet]
-        [Authorize] //(Roles = "Admin")
+        [Authorize(Roles = NombresRoles.Admin)]
         public async Task<IActionResult> GetAll()
         {
             var result = await _rolService.GetAllAsync();
@@ -25,7 +30,7 @@ namespace CuentaClara.API.Controllers
         }
 
         [HttpGet("{id}")]
-        [Authorize]
+        [Authorize(Roles = NombresRoles.Admin)]
         public async Task<IActionResult> GetById(string id)
         {
             var result = await _rolService.GetByIdAsync(id);
@@ -34,7 +39,7 @@ namespace CuentaClara.API.Controllers
         }
 
         [HttpPost]
-        [Authorize]
+        [Authorize(Roles = NombresRoles.Admin)]
         public async Task<IActionResult> Create(RoleDto role)
         {
             var result = await _rolService.CreateAsync(role);
@@ -44,7 +49,7 @@ namespace CuentaClara.API.Controllers
         }
 
         [HttpPut("{id}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = NombresRoles.Admin)]
         public async Task<IActionResult> Update(string id,RoleDto role)
         {
             var result = await _rolService.UpdateAsync(id, role);

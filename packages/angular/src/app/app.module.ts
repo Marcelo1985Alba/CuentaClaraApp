@@ -17,15 +17,8 @@ import {
 import { AuthService, ScreenService, AppInfoService } from './services';
 import { UnauthenticatedContentModule } from './layouts/unauthenticated-content/unauthenticated-content';
 import { AppRoutingModule } from './app-routing.module';
-import { CrmContactListModule } from './pages/crm-contact-list/crm-contact-list.component';
-import { CrmContactDetailsModule } from './pages/crm-contact-details/crm-contact-details.component';
-import { PlanningTaskListModule } from './pages/planning-task-list/planning-task-list.component';
-import { PlanningTaskDetailsModule } from './pages/planning-task-details/planning-task-details.component';
-import { AnalyticsDashboardModule } from './pages/analytics-dashboard/analytics-dashboard.component';
-import { AnalyticsSalesReportModule } from './pages/analytics-sales-report/analytics-sales-report.component';
-import { AnalyticsGeographyModule } from './pages/analytics-geography/analytics-geography.component';
 import { ThemeService } from './services';
-import { HTTP_INTERCEPTORS } from '@angular/common/http';
+import { HTTP_INTERCEPTORS, HttpClientModule } from '@angular/common/http';
 import { AuthInterceptor } from './core/interceptors/auth.interceptor';
 import { CookieConsentModule } from './components/utils/cookie-consent/cookie-consent.component';
 import { CookiePolicyModule } from './pages/cookie-policy/cookie-policy.component';
@@ -40,6 +33,8 @@ import { PlanCuentasModule } from './pages/plan-cuentas/plan-cuentas.component';
   imports: [
     BrowserModule,
     BrowserAnimationsModule,
+    // Antes llegaba con los módulos demo (SPEC 06, N3): va en la raíz para que rija el AuthInterceptor.
+    HttpClientModule,
     DxHttpModule,
     CookieConsentModule,
     CookiePolicyModule,
@@ -52,13 +47,7 @@ import { PlanCuentasModule } from './pages/plan-cuentas/plan-cuentas.component';
     LoginFormModule,
     UnauthenticatedContentModule,
 
-    CrmContactListModule,
-    CrmContactDetailsModule,
-    PlanningTaskListModule,
-    PlanningTaskDetailsModule,
-    AnalyticsDashboardModule,
-    AnalyticsSalesReportModule,
-    AnalyticsGeographyModule,
+    // Las páginas demo de la plantilla ya no se importan: sus rutas se cerraron (SPEC 06, N3).
     LiquidacionesImportarModule,
     LiquidacionesHistorialModule,
     PlanCuentasModule,

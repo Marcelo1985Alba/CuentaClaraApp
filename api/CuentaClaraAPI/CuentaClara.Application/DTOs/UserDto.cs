@@ -6,6 +6,10 @@ using System.Threading.Tasks;
 
 namespace CuentaClara.Application.DTOs
 {
+    /// <summary>
+    /// Usuario que devuelven el login, /me, el listado y el detalle (SPEC 06: UserDtoDetails
+    /// desapareció y sus campos ImageUrl y Roles subieron acá).
+    /// </summary>
     public class UserDto
     {
         public string Id { get; set; } = null!;
@@ -14,15 +18,9 @@ namespace CuentaClara.Application.DTOs
         public string FirstName { get; set; } = null!;
         public string LastName { get; set; } = null!;
         public string PhoneNumber { get; set; } = null!;
-        //public string ImageUrl { get; set; } = null!;
+        public string? ImageUrl { get; set; }
 
-        //public string? Token { get; set; }
-        //public ICollection<string> Roles { get; set; } = null!;
-    }
-
-    public class UserDtoDetails : UserDto
-    {
-        public string ImageUrl { get; set; } = null!;
-        public ICollection<string> Roles { get; set; } = null!;
+        /// <summary>Nombres de los roles. En /me salen de los claims del token, no de la base.</summary>
+        public ICollection<string> Roles { get; set; } = new List<string>();
     }
 }

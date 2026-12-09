@@ -1,29 +1,45 @@
-<app-header
-  class="layout-header"
-  [menuToggleEnabled]="true"
-  (menuToggle)="menuOpened = !menuOpened"
-  [title]="appInfo.title"
-></app-header>
-
 <dx-drawer
   class="layout-body"
   position="before"
-  [closeOnOutsideClick]="shaderEnabled"
-  [openedStateMode]="menuMode"
-  [revealMode]="menuRevealMode"
-  [minSize]="minMenuSize"
-  [maxSize]="250"
-  [shading]="shaderEnabled"
-  [(opened)]="menuOpened"
+  template="panel"
+  [openedStateMode]="escritorio ? 'shrink' : 'overlap'"
+  [revealMode]="escritorio ? 'expand' : 'slide'"
+  [minSize]="escritorio ? anchoRail : 0"
+  [maxSize]="anchoMaximo"
+  [shading]="!escritorio"
+  [closeOnOutsideClick]="cerrarAlTocarFuera"
+  [animationDuration]="240"
+  [opened]="drawerAbierto"
+  (openedChange)="onDrawerOpenedChange($event)"
 >
   <side-navigation-menu
-    [compactMode]="!menuOpened"
-    [selectedItem]="selectedRoute"
+    *dxTemplate="let datos of 'panel'"
     class="dx-swatch-additional"
-    *dxTemplate="let dataMenu of 'panel'"
-    (selectedItemChanged)="navigationChanged($event)"
-    (openMenu)="navigationClick()"
-  >
+    [style.width.px]="escritorio ? null : anchoMaximo"
+    [attr.inert]="!escritorio && !cajonAbierto ? '' : null"
+    [items]="items"
+    [rutaActual]="rutaActual"
+    [rail]="escritorio && rail"
+    [conRail]="escritorio"
+    (navegar)="navegar($event)"
+    (alternarRail)="alternarRail()"
+  ></side-navigation-menu>
+
+  <div class="layout-contenido" #contenido>
+    <app-header
+      class="layout-header"
+      [conMenu]="!escritorio"
+      [menuAbierto]="!escritorio && cajonAbierto"
+      [ubicacion]="ubicacionActual"
+      [desplazado]="desplazado"
+      (menuToggle)="alternarCajon()"
+    ></app-header>
+
+    <!-- Landmark principal: así los encabezados de cada pantalla no cuentan como un segundo banner. -->
+    <main class="content">
+      <router-outlet></router-outlet>
+    </main>
+
     <app-footer>
       <span class="footer-copy">© {{ appInfo.currentYear }} CuentaClara</span>
       <span class="footer-links">
@@ -31,9 +47,5 @@
         <button type="button" (click)="openCookiePreferences()" i18n>Preferencias de cookies</button>
       </span>
     </app-footer>
-  </side-navigation-menu>
-
-  <div class="content">
-    <router-outlet></router-outlet>
   </div>
 </dx-drawer>

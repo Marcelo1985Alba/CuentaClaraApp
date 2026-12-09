@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 
 import { DxDropDownButtonModule } from 'devextreme-angular/ui/drop-down-button';
 import { UserMenuSectionModule, UserMenuSectionComponent } from '../user-menu-section/user-menu-section.component';
-import { IUser } from '../../../services/auth.service';
+import { UserAvatarModule } from '../user-avatar/user-avatar.component';
 import { IUserDto } from 'src/app/core/models/user/user-dto';
 @Component({
   selector: 'user-panel',
@@ -23,9 +23,14 @@ export class UserPanelComponent {
 
   @ViewChild(UserMenuSectionComponent) userMenuSection: UserMenuSectionComponent;
 
+  /** Nombre accesible del botón (SPEC 06, T4): el botón solo muestra el avatar. */
+  readonly etiquetaMenu = $localize`Menú de usuario`;
+
   constructor() {}
 
-  handleDropDownButtonContentReady({ component }) {
+  handleDropDownButtonContentReady({ component, element }) {
+    // DevExtreme le pone aria-label="dropdownbutton" al botón, que pisa el texto para lectores de pantalla.
+    (element as HTMLElement).querySelector('.dx-button')?.setAttribute('aria-label', this.etiquetaMenu);
     component.registerKeyHandler('downArrow', () => {
       this.userMenuSection.userInfoList.nativeElement.focus();
     });
@@ -36,6 +41,7 @@ export class UserPanelComponent {
   imports: [
     DxDropDownButtonModule,
     UserMenuSectionModule,
+    UserAvatarModule,
     CommonModule,
   ],
   declarations: [UserPanelComponent],

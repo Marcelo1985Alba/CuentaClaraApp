@@ -1,77 +1,34 @@
-<header>
-  <dx-toolbar class="header-toolbar">
-    <dxi-item
-      *ngIf="menuToggleEnabled"
-      location="before"
-      widget="dxButton"
-      cssClass="menu-button"
-      [options]="{
-        icon: 'menu',
-        stylingMode: 'text',
-        onClick: toggleMenu
-      }"
-    >
-    </dxi-item>
-    <dxi-item location="before" cssClass="header-title" *ngIf="title">
-      <div *dxTemplate>
-        <cc-logo [variante]="logoVariante" tono="fondo-oscuro" movimiento="hover" [alto]="24"></cc-logo>
-      </div>
-    </dxi-item>
+<header class="cc-toolbar">
+  <div class="cc-toolbar-inicio">
+    <ng-container *ngIf="conMenu">
+      <button
+        #botonMenu
+        type="button"
+        class="cc-toolbar-menu"
+        aria-controls="cc-sidebar"
+        [attr.aria-expanded]="menuAbierto"
+        [attr.aria-label]="menuAbierto ? textoCerrarMenu : textoAbrirMenu"
+        (click)="menuToggle.emit()"
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+          <path d="M3.5 6h13M3.5 10h13M3.5 14h13" />
+        </svg>
+      </button>
+      <cc-logo class="cc-toolbar-logo" variante="simbolo" [tono]="oscuro ? 'fondo-oscuro' : 'fondo-claro'" [alto]="24"></cc-logo>
+    </ng-container>
 
-    <dxi-item
-      location="after"
-      widget="dxTextBox"
-      locateInMenu="auto"
-      cssClass="global-search-box"
-      [options]="{
-        stylingMode: 'filled',
-        mode: 'search',
-        placeholder: searchPlaceholder,
-        width: 180
-      }"
-    >
-    </dxi-item>
-    <dxi-item location="after" locateInMenu="never">
-      <ng-container *dxTemplate>
-        <language-switcher [onDark]="true"></language-switcher>
-      </ng-container>
-    </dxi-item>
-    <dxi-item location="after" locateInMenu="never">
-      <ng-container *dxTemplate>
-        <theme-switcher></theme-switcher>
-      </ng-container>
-    </dxi-item>
+    <nav class="cc-toolbar-ubicacion" *ngIf="ubicacion" [attr.aria-label]="etiquetaUbicacion">
+      <span class="cc-toolbar-seccion" *ngIf="ubicacion.seccion">{{ ubicacion.seccion }}</span>
+      <svg class="cc-toolbar-separador" viewBox="0 0 16 16" aria-hidden="true" focusable="false" *ngIf="ubicacion.seccion">
+        <path d="M6 3.5l4.5 4.5L6 12.5" />
+      </svg>
+      <span class="cc-toolbar-pantalla" aria-current="page">{{ ubicacion.pantalla }}</span>
+    </nav>
+  </div>
 
-    <dxi-item location="after">
-      <div *dxTemplate>
-        <div class="messages">
-          <dx-button
-            icon="belloutline"
-            stylingMode="text"
-            aria-label="Notificaciones"
-            i18n-aria-label
-          >
-          </dx-button>
-          <div class="dx-badge"> 4 </div>
-        </div>
-      </div>
-    </dxi-item>
-
-    <dxi-item location="after" locateInMenu="auto" menuItemTemplate="menuItem">
-      <div *dxTemplate="let data of 'item'">
-        <user-panel
-          [user]="user"
-          [menuItems]="userMenuItems"
-          menuMode="context"
-        ></user-panel>
-      </div>
-    </dxi-item>
-    <div *dxTemplate="let data of 'menuItem'">
-      <user-panel
-        [user]="user"
-        [menuItems]="userMenuItems"
-        menuMode="list"
-      ></user-panel>
-    </div>
-  </dx-toolbar>
+  <div class="cc-toolbar-acciones">
+    <language-switcher [onDark]="oscuro"></language-switcher>
+    <theme-switcher></theme-switcher>
+    <user-panel [user]="user" [menuItems]="userMenuItems" menuMode="context"></user-panel>
+  </div>
 </header>

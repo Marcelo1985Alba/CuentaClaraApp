@@ -15,7 +15,7 @@ Antes de mostrarlos se les pasó `/impeccable critique` (12/24). Los 31 hallazgo
 **Elegido: A, "C con check"** (el usuario, 2026-12-09).
 
 - **Motivo:**
-  - Es el único que se lee a 16 px en la pestaña del navegador y en el header, al lado del botón de menú.
+  - Es el único que se lee a 16 px en la pestaña del navegador, en el sidebar contraído (rail) y en el toolbar del celular, al lado del botón de menú.
   - Es la C de CuentaClara, así que el símbolo nombra el producto aun sin el texto.
   - Mantiene la continuidad con el favicon y las imágenes para compartir anteriores.
   - B podía leerse como un gráfico de barras y C seguía recordando el ícono "copiar".
@@ -107,9 +107,10 @@ El componente `LogoComponent` (`cc-logo`, en `components/utils/logo/`) dibuja el
 - Los colores y las animaciones están en `theme/styles/_brand.scss`.
 
 Dónde se usa:
-- **Header:** horizontal, 24 px, con `hover`. En pantallas XSmall de `ScreenService` (menos de 576 px) queda solo el símbolo; al cambiar de variante, el header vuelve a medir el toolbar para que el buscador no tape el nombre. No es un link.
+- **Sidebar (SPEC 06):** horizontal, 24 px, tono `fondo-oscuro` (el sidebar es azul marino en los dos temas), con `hover`. Con el sidebar contraído (rail) queda solo el símbolo. Es un link a la pantalla inicial (`/liquidaciones/importar`).
+- **Toolbar en celular y tablet (SPEC 06):** con menos de 1024 px el sidebar es un cajón y el toolbar muestra el símbolo de 24 px al lado del botón de menú, en el tono del tema (`fondo-claro` o `fondo-oscuro`). No es un link.
 - **Autenticación** (login, registro, recuperar y cambiar contraseña): vertical, 104 px, con `entrada`; el tagline va debajo.
-- **Política de cookies:** horizontal, 24 px (el mismo alto que en el header), con `hover`, dentro del link a `/`.
+- **Política de cookies:** horizontal, 24 px (el mismo alto que en el sidebar), con `hover`, dentro del link a `/`.
 - **Pantalla de carga** (`#cc-splash` en `src/index.html`): el símbolo de 64 px, con el fondo según el tema guardado (`app-theme`). Aparece al abrir la app y otra vez al entrar después del login; la retira `ocultarSplash()` cuando la app está lista.
 - **Botón "Iniciar sesión"**: mientras se valida muestra la C como anillo (22 px, del color del texto del botón).
 
@@ -118,7 +119,7 @@ Dónde se usa:
 Todo usa los tokens de `_motion.scss`. Con `prefers-reduced-motion: reduce` no se anima nada.
 
 - **Entrada (autenticación):** la C y el tilde se dibujan con `stroke-dashoffset` (`--dur-slow`, `--ease-out`, el tilde 80 ms después). Después aparece el nombre, con un fundido y un ascenso de 4 px (`--dur-base`, desde los 360 ms). Termina antes de los 700 ms y corre una sola vez. El tagline aparece al final (termina a los 640 ms).
-- **Hover (header y política de cookies):** el tilde "se puntea": al pasar el mouse se vuelve a trazar con `stroke-dashoffset` en `--dur-base` (240 ms) con `--ease-out`, el mismo gesto que la entrada. La C no se mueve.
+- **Hover (sidebar y política de cookies):** el tilde "se puntea": al pasar el mouse se vuelve a trazar con `stroke-dashoffset` en `--dur-base` (240 ms) con `--ease-out`, el mismo gesto que la entrada. La C no se mueve.
 - **Pantalla de carga: "la cuenta que cierra".** La C es un anillo abierto, armado con dos arcos de 156° del mismo color. Mientras la app carga, giran a distinto ritmo (dos vueltas cada 2,4 s; uno parejo y el otro acelerando y frenando), así que juntos crecen casi hasta cerrar el anillo (291°) y se vuelven a abrir. El tilde no está: todavía no hay nada que puntear.
   - Solo se anima `transform`, que el navegador compone en la GPU: el giro sigue fluido aunque la app esté ocupada arrancando. No animar el largo del trazo (`stroke-dasharray`) ni girar el `<svg>`: eso se traba.
   - Cuando la app está lista, los dos arcos frenan superpuestos justo en la C, siempre hacia adelante (360 ms, `--ease-out`). Después se traza el tilde (200 ms) y la pantalla se funde (`--dur-base`). El check aparece solo cuando la carga terminó de verdad: si el arranque falla, hay fundido sin check.

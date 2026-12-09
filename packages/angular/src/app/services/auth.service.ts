@@ -1,4 +1,4 @@
-import { map, Observable, tap } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { CanActivate, Router, ActivatedRouteSnapshot } from '@angular/router';
@@ -6,25 +6,15 @@ import { IApiResponseData } from '../core/models/response/response';
 import { IUserDto } from '../core/models/user/user-dto';
 import { environment } from 'src/environments/environment';
 import { borrarUsuarioGuardado, guardarUsuario, leerUsuarioGuardado } from '../core/auth/usuario-guardado';
-
-export interface IUser {
-  email: string;
-  name?: string;
-  avatarUrl?: string;
-}
+import { SesionService } from '../core/auth/sesion.service';
 
 export interface IResponse {
   isOk: boolean;
-  data?: IUser;
+  data?: IUserDto;
   message?: string;
 }
 
 const defaultPath = '/';
-export const defaultUser: IUser = {
-  email: 'jheart@dx-email.com',
-  name: 'John Heart',
-  avatarUrl: 'https://js.devexpress.com/Demos/WidgetsGallery/JSDemos/images/employees/01.png',
-};
 
 @Injectable()
 export class AuthService {
@@ -44,7 +34,7 @@ export class AuthService {
     this._lastAuthenticatedPath = value;
   }
 
-  constructor(private http: HttpClient, private router: Router) { }
+  constructor(private http: HttpClient, private router: Router, private sesion: SesionService) { }
 
   // async logIn(username: string, password: string) {
   //   try {
@@ -65,6 +55,7 @@ export class AuthService {
 
   // rememberMe (SPEC 05, F6): la API decide si la cookie AuthToken es persistente o de sesión, y el
   // usuario se guarda en localStorage o en sessionStorage según lo mismo.
+  // La respuesta trae los roles y la imagen del usuario (SPEC 06, B1); sin imagen, el toolbar muestra las iniciales.
   logIn(username: string, password: string, rememberMe = false) : Observable<IApiResponseData<IUserDto>> {
       const user = { username, password, rememberMe };
       return this.http.post<IApiResponseData<IUserDto>>(`${environment.apiUrl}/api/Users/login`, user)
@@ -72,10 +63,8 @@ export class AuthService {
         tap(response=> {
           if (response && response.data) {
             this._user = response.data;
-            if(!this._user.imageUrl){
-              this._user.imageUrl = 'https://js.devexpress.com/Demos/WidgetsGallery/JSDemos/images/employees/01.png'
-            }
             guardarUsuario(response.data, rememberMe);
+            this.sesion.establecer(response.data);
           }
         })
       );
@@ -83,10 +72,9 @@ export class AuthService {
   }
 
 
-  getUser() : Observable<any> {
-    // Send request
-    return this.http.get<any>(`${environment.apiUrl}/api/Users/UserLoggedIn`);
-    // return this.http.get<any>(`${environment.apiUrl}/api/Users/debug-auth`);
+  /** Usuario de la sesión según la API (SPEC 06, B2): datos de la base y roles del token. */
+  getUser() : Observable<IApiResponseData<IUserDto>> {
+    return this.http.get<IApiResponseData<IUserDto>>(`${environment.apiUrl}/api/Users/me`);
   }
 
   async createAccount(email: string, password: string) {
@@ -150,9 +138,10 @@ export class AuthService {
   }
 
 private clearSessionData() {
-  // Solo los datos de sesión: el consentimiento de cookies (cc-consent), el idioma (cc-lang)
-  // y el tema (app-theme) sobreviven al logout (SPEC 02, P7).
+  // Solo los datos de sesión: el consentimiento de cookies (cc-consent), el idioma (cc-lang),
+  // el tema (app-theme) y el estado del menú lateral (cc-sidebar) sobreviven al logout (SPEC 02, P7; SPEC 06, L3).
   borrarUsuarioGuardado();
+  this.sesion.establecer(null);
   localStorage.removeItem('token');
 
   // Limpiar sessionStorage

@@ -208,3 +208,22 @@ export function mostrarSplash(origen?: HTMLElement | null, doc: Document = docum
 
   return apertura.finished.then(() => undefined, () => undefined);
 }
+
+/**
+ * Resuelve cuando no hay pantalla de carga en el DOM (SPEC 06, M4): la entrada del sidebar (aurora y cascada)
+ * espera a que se vaya, porque si no se reproduciría debajo de ella. Sin pantalla de carga, resuelve en el momento.
+ */
+export function sinSplash(doc: Document = document): Promise<void> {
+  if (!doc.getElementById('cc-splash') || typeof MutationObserver === 'undefined') {
+    return Promise.resolve();
+  }
+  return new Promise((resolver) => {
+    const observador = new MutationObserver(() => {
+      if (!doc.getElementById('cc-splash')) {
+        observador.disconnect();
+        resolver();
+      }
+    });
+    observador.observe(doc.body, { childList: true });
+  });
+}

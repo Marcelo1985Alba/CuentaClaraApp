@@ -6,8 +6,12 @@ export interface IUserDto {
   firstName: string;
   lastName: string;
   phoneNumber: string;
-  imageUrl: string;
-  // token: string;
+  imageUrl: string | null;
+  /**
+   * Roles del usuario (SPEC 06, R1): los trae el login y GET /api/Users/me. Ausente en una sesión
+   * guardada antes del SPEC 06: el guard por rol espera a /me antes de decidir.
+   */
+  roles?: string[];
 }
 
 export interface IUserDtoDetails extends IUserDto {

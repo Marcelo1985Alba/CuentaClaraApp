@@ -485,9 +485,10 @@ test.describe('Login: movimiento', () => {
     await completar(page);
     await botonIngresar(page).click();
     await expect(page).not.toHaveURL(/#\/auth\//);
-    await expect(page.locator('app-header cc-logo')).toBeVisible();
+    // Desde el SPEC 06 el logo de escritorio está en el sidebar.
+    await expect(page.locator('.cc-sidebar cc-logo')).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { __transiciones: number }).__transiciones)).toBeGreaterThan(antes);
-    expect(await nombre('app-header cc-logo')).toBe('none');
+    expect(await nombre('.cc-sidebar cc-logo')).toBe('none');
   });
 
   test('reduced motion: escena final directa, aurora quieta, sin sacudida ni spotlight', async ({ page }) => {

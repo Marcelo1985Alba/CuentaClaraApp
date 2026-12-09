@@ -1,126 +1,239 @@
 import {
+  AfterViewInit,
   Component,
-  OnInit,
-  OnDestroy,
+  ElementRef,
+  HostBinding,
+  HostListener,
   NgModule,
-  Input,
+  NgZone,
+  OnDestroy,
+  OnInit,
   ViewChild,
 } from '@angular/core';
-import { DxTreeViewTypes } from 'devextreme-angular/ui/tree-view';
-import { DxDrawerModule, DxDrawerTypes } from 'devextreme-angular/ui/drawer';
-import { DxScrollViewComponent } from 'devextreme-angular/ui/scroll-view';
 import { CommonModule } from '@angular/common';
-
-import { Router, RouterModule, NavigationEnd, Event } from '@angular/router';
-import { ScreenService, AppInfoService } from '../../services';
-import { ConsentService } from '../../core/consent/consent.service';
-import { SideNavigationMenuModule, AppHeaderModule, AppFooterModule } from '../../components';
-
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { DxDrawerModule } from 'devextreme-angular/ui/drawer';
+import {
+  Event, NavigationEnd, Router, RouterModule,
+} from '@angular/router';
 import { Subscription } from 'rxjs';
 
+import { AppInfoService } from '../../services';
+import { ConsentService } from '../../core/consent/consent.service';
+import { SesionService } from '../../core/auth/sesion.service';
+import { navegacionPara, ubicacion } from '../../app-navigation';
+import {
+  SideNavigationMenuModule, AppHeaderModule, AppFooterModule, AppHeaderComponent,
+} from '../../components';
+import { ItemMenu } from '../../components/library/side-navigation-menu/side-navigation-menu.component';
+
+/** Estado del menú lateral en escritorio (SPEC 06, L3). Sobrevive al logout, como el idioma y el tema. */
+export const CLAVE_SIDEBAR = 'cc-sidebar';
+type EstadoSidebar = 'expandido' | 'rail';
+
+// Tramos y anchos (SPEC 06, L2). El tramo es una media query propia, independiente de ScreenService.
+const MEDIA_ESCRITORIO = '(min-width: 1024px)';
+const ANCHO_EXPANDIDO = 248;
+const ANCHO_RAIL = 68;
+const ANCHO_CAJON = 280;
+
+function leerEstadoSidebar(): EstadoSidebar {
+  try {
+    return localStorage.getItem(CLAVE_SIDEBAR) === 'rail' ? 'rail' : 'expandido';
+  } catch {
+    return 'expandido';
+  }
+}
+
+/**
+ * Layout con sesión (SPEC 06, L1): dx-drawer de alto completo con el sidebar en el panel y, en el contenido,
+ * el toolbar, la pantalla y el footer. Conserva el nombre de la plantilla para no tocar rutas ni e2e.
+ */
 @Component({
   selector: 'app-side-nav-outer-toolbar',
   templateUrl: './side-nav-outer-toolbar.component.html',
   styleUrls: ['./side-nav-outer-toolbar.component.scss'],
 })
-export class SideNavOuterToolbarComponent implements OnInit, OnDestroy {
-  @ViewChild(DxScrollViewComponent, { static: true }) scrollView!: DxScrollViewComponent;
+export class SideNavOuterToolbarComponent implements OnInit, AfterViewInit, OnDestroy {
+  @ViewChild(AppHeaderComponent) header?: AppHeaderComponent;
 
-  @Input()
-  title!: string;
+  @ViewChild('contenido') contenido?: ElementRef<HTMLElement>;
 
-  selectedRoute = '';
+  /** Esc cierra el cajón y devuelve el foco al botón de menú (L2). */
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (!this.escritorio && this.cajonAbierto) {
+      this.cerrarCajon();
+    }
+  }
 
-  menuOpened!: boolean;
+  escritorio = true;
 
-  temporaryMenuOpened = false;
+  rail = leerEstadoSidebar() === 'rail';
 
-  menuMode: DxDrawerTypes.OpenedStateMode = 'shrink';
+  /** Solo en el tramo cajón: el cajón está abierto. */
+  cajonAbierto = false;
 
-  menuRevealMode: DxDrawerTypes.RevealMode = 'expand';
+  rutaActual = '';
 
-  minMenuSize = 0;
+  items: ItemMenu[] = [];
 
-  shaderEnabled = false;
+  ubicacionActual: { seccion: string; pantalla: string } | null = null;
 
-  routerSubscription: Subscription;
+  /** El contenido de la pantalla está desplazado (borde del toolbar, T3). */
+  desplazado = false;
 
-  screenSubscription: Subscription;
+  readonly anchoRail = ANCHO_RAIL;
+
+
+  private subs = new Subscription();
 
   constructor(
-    private screen: ScreenService,
     private router: Router,
+    private breakpoints: BreakpointObserver,
+    private sesion: SesionService,
     public appInfo: AppInfoService,
     private consent: ConsentService,
+    private zone: NgZone,
+    private elemento: ElementRef<HTMLElement>,
   ) {
-    this.routerSubscription = this.router.events.subscribe((event: Event) => {
-      if (event instanceof NavigationEnd) {
-        this.selectedRoute = event.urlAfterRedirects.split('?')[0];
+    // El dx-drawer llama a closeOnOutsideClick sin contexto.
+    this.cerrarAlTocarFuera = this.cerrarAlTocarFuera.bind(this);
+    this.escritorio = this.breakpoints.isMatched(MEDIA_ESCRITORIO);
+    this.actualizarRuta(this.router.url);
+    this.subs.add(this.router.events.subscribe((evento: Event) => {
+      if (evento instanceof NavigationEnd) {
+        this.actualizarRuta(evento.urlAfterRedirects);
       }
-    });
+    }));
+  }
+
+  @HostBinding('attr.data-tramo') get tramo(): string {
+    return this.escritorio ? 'escritorio' : 'cajon';
+  }
+
+  @HostBinding('attr.data-sidebar') get estadoSidebar(): string {
+    if (this.escritorio) {
+      return this.rail ? 'rail' : 'expandido';
+    }
+    return this.cajonAbierto ? 'abierto' : 'cerrado';
+  }
+
+  /** dx-drawer: en escritorio abierto = expandido (cerrado = rail de 68 px); en cajón, el cajón. */
+  get drawerAbierto(): boolean {
+    return this.escritorio ? !this.rail : this.cajonAbierto;
+  }
+
+  get anchoMaximo(): number {
+    if (this.escritorio) {
+      return ANCHO_EXPANDIDO;
+    }
+    return Math.min(ANCHO_CAJON, Math.round(window.innerWidth * 0.85));
+  }
+
+  ngOnInit(): void {
+    this.subs.add(this.sesion.usuario$.subscribe((usuario) => {
+      this.items = navegacionPara(usuario);
+    }));
+    this.subs.add(this.sesion.refrescar().subscribe());
+    this.subs.add(this.breakpoints.observe(MEDIA_ESCRITORIO).subscribe(({ matches }) => {
+      if (matches !== this.escritorio) {
+        this.escritorio = matches;
+        this.cajonAbierto = false;
+      }
+    }));
+  }
+
+  ngAfterViewInit(): void {
+    const contenido = this.contenido?.nativeElement;
+    if (!contenido) {
+      return;
+    }
+    // Las pantallas se desplazan dentro de sí mismas y scroll no burbujea: se escucha en captura y fuera de
+    // Angular, y solo se vuelve a entrar cuando cambia el estado.
+    const alDesplazar = (evento: globalThis.Event) => this.onScrollContenido(evento);
+    this.zone.runOutsideAngular(() => contenido.addEventListener('scroll', alDesplazar, { capture: true, passive: true }));
+    this.subs.add(() => contenido.removeEventListener('scroll', alDesplazar, { capture: true }));
+  }
+
+  ngOnDestroy(): void {
+    this.subs.unsubscribe();
+  }
+
+  /**
+   * closeOnOutsideClick del dx-drawer: escucha el clic en todo el contenido, botón de menú incluido. Sin
+   * excluirlo, el mismo clic que abre el cajón lo vuelve a cerrar.
+   */
+  cerrarAlTocarFuera(evento: { target?: unknown }): boolean {
+    return !this.escritorio && !(evento?.target instanceof Element && evento.target.closest('.cc-toolbar-menu'));
   }
 
   openCookiePreferences(): void {
     this.consent.openPreferences();
   }
 
-  ngOnInit() {
-    this.menuOpened = this.screen.sizes['screen-large'];
-
-    this.screenSubscription = this.screen.changed.subscribe(() => this.updateDrawer());
-
-    this.updateDrawer();
+  /** dx-drawer cerró el cajón al tocar fuera (closeOnOutsideClick). */
+  onDrawerOpenedChange(abierto: boolean): void {
+    if (this.escritorio) {
+      return;
+    }
+    if (this.cajonAbierto && !abierto) {
+      this.cerrarCajon();
+    }
   }
 
-  ngOnDestroy(): void {
-    this.routerSubscription.unsubscribe();
-    this.screenSubscription.unsubscribe();
-  }
-
-  updateDrawer() {
-    const isXSmall = this.screen.sizes['screen-x-small'];
-    const isLarge = this.screen.sizes['screen-large'];
-
-    this.menuMode = isLarge ? 'shrink' : 'overlap';
-    this.menuRevealMode = isXSmall ? 'slide' : 'expand';
-    this.minMenuSize = isXSmall ? 0 : 48;
-    this.shaderEnabled = !isLarge;
-  }
-
-  get hideMenuAfterNavigation() {
-    return this.menuMode === 'overlap' || this.temporaryMenuOpened;
-  }
-
-  get showMenuAfterClick() {
-    return !this.menuOpened;
-  }
-
-  navigationChanged(event: DxTreeViewTypes.ItemClickEvent) {
-    const path = (event.itemData as any).path;
-    const pointerEvent = event.event;
-
-    if (path && this.menuOpened) {
-      if (event.node?.selected) {
-        pointerEvent?.preventDefault();
-      } else {
-        this.router.navigate([path]);
-      }
-
-      if (this.hideMenuAfterNavigation) {
-        this.temporaryMenuOpened = false;
-        this.menuOpened = false;
-        pointerEvent?.stopPropagation();
-      }
+  alternarCajon(): void {
+    if (this.cajonAbierto) {
+      this.cerrarCajon();
     } else {
-      pointerEvent?.preventDefault();
+      this.cajonAbierto = true;
+      // El cajón tapa el botón de menú y va antes en el DOM: el foco pasa al menú (la pantalla actual). Cerrado,
+      // el sidebar lleva inert para que Tab no entre a un panel que está fuera de la pantalla.
+      setTimeout(() => {
+        const menu = this.elemento.nativeElement.querySelector<HTMLElement>('.cc-sidebar .menu-container [tabindex="0"]');
+        menu?.focus();
+      });
     }
   }
 
-  navigationClick() {
-    if (this.showMenuAfterClick) {
-      this.temporaryMenuOpened = true;
-      this.menuOpened = true;
+  alternarRail(): void {
+    this.rail = !this.rail;
+    try {
+      localStorage.setItem(CLAVE_SIDEBAR, this.rail ? 'rail' : 'expandido');
+    } catch {
+      // Sin almacenamiento el cambio vale para esta carga.
     }
+  }
+
+  navegar(path: string): void {
+    if (path !== this.rutaActual) {
+      this.router.navigateByUrl(path);
+    }
+    if (!this.escritorio && this.cajonAbierto) {
+      this.cerrarCajon();
+    }
+  }
+
+  /** Borde del toolbar (T3): el contenido está desplazado si el elemento que se movió no está arriba de todo. */
+  private onScrollContenido(evento: globalThis.Event): void {
+    const objetivo = evento.target as Element | null;
+    const desplazado = !!objetivo && typeof objetivo.scrollTop === 'number' && objetivo.scrollTop > 0;
+    if (desplazado !== this.desplazado) {
+      this.zone.run(() => {
+        this.desplazado = desplazado;
+      });
+    }
+  }
+
+  private cerrarCajon(): void {
+    this.cajonAbierto = false;
+    this.header?.enfocarBotonMenu();
+  }
+
+  private actualizarRuta(url: string): void {
+    this.rutaActual = url.split(/[?#;]/)[0];
+    this.ubicacionActual = ubicacion(this.rutaActual);
+    this.desplazado = false;
   }
 }
 
@@ -131,7 +244,7 @@ export class SideNavOuterToolbarComponent implements OnInit, OnDestroy {
     DxDrawerModule,
     AppHeaderModule,
     CommonModule,
-    AppFooterModule
+    AppFooterModule,
   ],
   exports: [SideNavOuterToolbarComponent],
   declarations: [SideNavOuterToolbarComponent],

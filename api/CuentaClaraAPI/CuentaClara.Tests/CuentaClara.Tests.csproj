@@ -25,6 +25,7 @@
   <ItemGroup>
     <ProjectReference Include="..\CuentaClara.Application\CuentaClara.Application.csproj" />
     <ProjectReference Include="..\CuentaClara.Infrastructure\CuentaClara.Infrastructure.csproj" />
+    <ProjectReference Include="..\CuentaClaraAPI\CuentaClara.API.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,54 +1,50 @@
 @use "../../../../variables.scss" as *;
 
+// Botón del usuario en el toolbar (SPEC 06, T4): solo el avatar, con un anillo al pasar el mouse o con foco.
 .user-panel ::ng-deep {
   display: flex;
-  flex-direction: column;
+  align-items: center;
 
   .user-button.dx-dropdownbutton {
-    margin-left: 5px;
-
-    img.dx-icon {
-      border-radius: 50%;
-      margin: 0;
-      width: auto;
-      aspect-ratio: 1 / 1;
-      box-sizing: border-box;
-      border: 1px solid var(--border-color);
-      object-fit: cover;
-      object-position: top;
-      background: rgb(255, 255, 255);
-      background-clip: padding-box;
-
-      ::ng-deep .dx-theme-generic & {
-        height: var(--drop-down-gnrc-button-height);
-      }
-
-      ::ng-deep .dx-theme-material & {
-        height: 100%;
-      }
-
-      ::ng-deep .dx-theme-fluent & {
-        height: 100%;
-      }
-    }
-
     .dx-buttongroup {
       vertical-align: middle;
+    }
 
-      .dx-button.dx-button-has-icon:not(.dx-button-has-text) {
-        .dx-button-content {
-          padding: 0;
-        }
+    .dx-button.dx-button-mode-text {
+      border-radius: 50%;
 
-        &.dx-state-hover,
-        &.dx-state-focused {
-          background-color: transparent;
+      .dx-button-content {
+        padding: 2px;
+      }
 
-          img.dx-icon {
-            border-color: var(--accent-color);
-          }
-        }
+      &.dx-state-hover,
+      &.dx-state-focused,
+      &.dx-state-active {
+        background-color: transparent;
+      }
+
+      .cc-avatar {
+        transition: box-shadow var(--dur-fast) var(--ease-out);
+      }
+
+      &.dx-state-hover .cc-avatar,
+      &.dx-state-focused .cc-avatar {
+        box-shadow: 0 0 0 2px var(--base-bg), 0 0 0 4px var(--accent-color);
       }
     }
   }
+}
+
+.cc-usuario-boton {
+  position: relative;
+  display: flex;
+}
+
+.cc-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

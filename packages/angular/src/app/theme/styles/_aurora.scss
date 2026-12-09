@@ -1,0 +1,130 @@
+// Aurora con grano (SPEC 05, M1): la del panel de marca del login. Compartida con el sidebar (SPEC 06, M1).
+
+// Se usa con @use "aurora" desde _auth.scss y _navegacion.scss: las @property y los keyframes se emiten una vez.
+
+// ---------- Propiedades animables (@property) ----------
+
+// Centros de la aurora: animarlos con @property mueve los degradados sin canvas ni WebGL.
+@property --cc-aurora-x1 {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 18%;
+}
+
+@property --cc-aurora-y1 {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 24%;
+}
+
+@property --cc-aurora-x2 {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 82%;
+}
+
+@property --cc-aurora-y2 {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 74%;
+}
+
+@property --cc-aurora-x3 {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 70%;
+}
+
+@property --cc-aurora-y3 {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 10%;
+}
+
+// ---------- Keyframes ----------
+
+// Bucle lento del login (ida y vuelta).
+@keyframes cc-aurora {
+  0% {
+    --cc-aurora-x1: 18%;
+    --cc-aurora-y1: 24%;
+    --cc-aurora-x2: 82%;
+    --cc-aurora-y2: 74%;
+    --cc-aurora-x3: 70%;
+    --cc-aurora-y3: 10%;
+  }
+
+  50% {
+    --cc-aurora-x1: 34%;
+    --cc-aurora-y1: 40%;
+    --cc-aurora-x2: 66%;
+    --cc-aurora-y2: 58%;
+    --cc-aurora-x3: 86%;
+    --cc-aurora-y3: 26%;
+  }
+
+  100% {
+    --cc-aurora-x1: 24%;
+    --cc-aurora-y1: 62%;
+    --cc-aurora-x2: 78%;
+    --cc-aurora-y2: 36%;
+    --cc-aurora-x3: 58%;
+    --cc-aurora-y3: 18%;
+  }
+}
+
+// Deriva única del sidebar (SPEC 06, M1): del punto medio del bucle a la posición de reposo (los initial-value)
+
+// y queda quieta. El estado de partida lo fija @mixin partida mientras está la pantalla de carga.
+@keyframes cc-aurora-deriva {
+  from {
+    --cc-aurora-x1: 34%;
+    --cc-aurora-y1: 40%;
+    --cc-aurora-x2: 66%;
+    --cc-aurora-y2: 58%;
+    --cc-aurora-x3: 86%;
+    --cc-aurora-y3: 26%;
+  }
+
+  to {
+    --cc-aurora-x1: 18%;
+    --cc-aurora-y1: 24%;
+    --cc-aurora-x2: 82%;
+    --cc-aurora-y2: 74%;
+    --cc-aurora-x3: 70%;
+    --cc-aurora-y3: 10%;
+  }
+}
+
+// ---------- Mixins ----------
+
+// Degradados de la aurora. $fuerza escala la opacidad de los tres brillos (1 = la del login).
+@mixin degradados($fuerza: 1, $base: linear-gradient(155deg, #0f172a 0%, #0b1324 55%, #063f33 100%)) {
+  background:
+    radial-gradient(42% 52% at var(--cc-aurora-x1) var(--cc-aurora-y1), rgba(5, 150, 105, 0.5 * $fuerza), transparent 70%),
+    radial-gradient(38% 48% at var(--cc-aurora-x2) var(--cc-aurora-y2), rgba(52, 211, 153, 0.28 * $fuerza), transparent 70%),
+    radial-gradient(32% 42% at var(--cc-aurora-x3) var(--cc-aurora-y3), rgba(14, 165, 233, 0.2 * $fuerza), transparent 70%),
+    $base;
+}
+
+// Punto de partida de la deriva (el from de cc-aurora-deriva).
+@mixin partida {
+  --cc-aurora-x1: 34%;
+  --cc-aurora-y1: 40%;
+  --cc-aurora-x2: 66%;
+  --cc-aurora-y2: 58%;
+  --cc-aurora-x3: 86%;
+  --cc-aurora-y3: 26%;
+}
+
+// Grano: ruido SVG estático y muy tenue, para que el degradado no se vea plano ni con bandas.
+@mixin grano($opacidad: 0.06) {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 160px 160px;
+    opacity: $opacidad;
+  }
+}

@@ -1,0 +1,623 @@
+// Sidebar y toolbar de la app (SPEC 06). Globales por el budget de 10 kB por componente.
+
+// Toda transition/animation usa var(--ease-*) y var(--dur-*). La única excepción es el ancho del dx-drawer,
+
+// que DevExtreme anima por JS (animationDuration = 240 ms, --dur-base).
+@use "palette";
+@use "aurora";
+
+$navy: palette.$cc-navy;
+$texto: #cbd5e1; // 12,0:1 sobre #0f172a
+$texto-fuerte: #f1f5f9;
+$texto-tenue: #94a3b8; // 6,96:1 sobre #0f172a
+$activo: palette.$cc-primary-dark; // #34d399: 9,29:1 sobre #0f172a
+$linea: rgba(255, 255, 255, 0.07);
+$hover: rgba(255, 255, 255, 0.06);
+
+// ---------- Drawer ----------
+
+.layout-body .dx-drawer-panel-content {
+  background-color: $navy;
+  box-shadow: none;
+}
+
+// Cajón (menos de 1024 px): se superpone al contenido con sombra y fondo oscurecido.
+
+// La sombra va en el sidebar: en overlap el panel de DevExtreme mide 0 px y el contenido lo desborda.
+app-side-nav-outer-toolbar[data-tramo="cajon"] .cc-sidebar {
+  box-shadow: 0 0 48px rgba(2, 6, 23, 0.45);
+}
+
+side-navigation-menu {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+// ---------- Sidebar ----------
+
+.cc-sidebar {
+  --cc-sidebar-pad: 12px;
+
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  background-color: $navy;
+  border-right: 1px solid $linea;
+  color: $texto;
+  font-family: var(--font-sans);
+
+  // El cambio de página no lo anima (M7): el old se oculta y el new aparece sin fundido.
+  view-transition-name: cc-sidebar;
+}
+
+// Aurora con grano (M1): más tenue que la del login. Deriva una vez al cargar y queda quieta.
+.cc-sidebar-fondo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  @include aurora.degradados(0.55, linear-gradient(180deg, #0f172a 0%, #0d1529 62%, #0a2a28 100%));
+  @include aurora.grano(0.05);
+}
+
+.cc-sidebar[data-entrada="pendiente"] .cc-sidebar-fondo {
+  @include aurora.partida();
+}
+
+.cc-sidebar[data-entrada="animando"] .cc-sidebar-fondo {
+  animation: cc-aurora-deriva calc(var(--dur-spring) * 2) var(--ease-out) both;
+}
+
+// Spotlight (M2): SpotlightDirective escribe --cc-spot-x / --cc-spot-y y la clase .cc-spot-activo.
+.cc-sidebar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(300px circle at var(--cc-spot-x, 50%) var(--cc-spot-y, 30%), rgba(52, 211, 153, 0.12), transparent 50%);
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+
+.cc-sidebar.cc-spot-activo::after {
+  opacity: 1;
+}
+
+// Logo: el símbolo queda centrado en el rail (68 px) y alineado con los íconos en expandido.
+.cc-sidebar-logo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 64px;
+  margin: 0 8px;
+  padding: 0 14px;
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 2px solid $activo;
+    outline-offset: -6px;
+  }
+}
+
+// ---------- Menú (dx-tree-view plano) ----------
+
+.cc-sidebar .menu-container {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px var(--cc-sidebar-pad) 12px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.cc-sidebar .dx-treeview {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  color: inherit;
+
+  .dx-treeview-node-container {
+    margin: 0;
+    padding: 0;
+  }
+
+  .dx-treeview-node {
+    padding: 0;
+  }
+
+  // Lista plana: sin expansor ni el lugar que DevExtreme le reserva (el stub corría el ícono 28 px).
+  .dx-treeview-toggle-item-visibility,
+  .dx-treeview-node-loadindicator,
+  .dx-treeview-expander-icon-stub {
+    display: none;
+  }
+
+  .dx-treeview-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    margin: 2px 0;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: transparent;
+    color: $texto;
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  }
+
+  .dx-treeview-item-content {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .dx-treeview-node:not(.cc-nav-nodo-seccion):not(.dx-state-selected) > .dx-treeview-item.dx-state-hover {
+    background-color: $hover;
+    color: $texto-fuerte;
+  }
+
+  .dx-treeview-node.dx-state-selected > .dx-treeview-item {
+    background-color: transparent;
+    color: $activo;
+  }
+
+  // Títulos de sección: deshabilitados para el tree-view, pero se leen a opacidad completa.
+  .cc-nav-nodo-seccion > .dx-treeview-item,
+  .cc-nav-nodo-seccion > .dx-treeview-item.dx-state-disabled {
+    min-height: 32px;
+    margin-top: 10px;
+    padding-top: 6px;
+    opacity: 1;
+    cursor: default;
+  }
+
+  .dx-treeview-node:first-child.cc-nav-nodo-seccion > .dx-treeview-item {
+    margin-top: 0;
+  }
+
+  // Foco con teclado (S4): el dx-tree-view marca el nodo enfocado con .dx-state-focused (también con un clic:
+
+  // por eso el contorno solo va con :focus-visible).
+  &:focus-visible .dx-treeview-node.dx-state-focused:not(.cc-nav-nodo-seccion) > .dx-treeview-item,
+  &:has(:focus-visible) .dx-treeview-node.dx-state-focused:not(.cc-nav-nodo-seccion) > .dx-treeview-item {
+    outline: 2px solid $activo;
+    outline-offset: -2px;
+  }
+}
+
+// Si no hay indicador medido (o mientras tanto), el ítem activo conserva un fondo estático.
+.cc-sidebar:not(.cc-indicador-listo) .dx-treeview .dx-treeview-node.dx-state-selected > .dx-treeview-item {
+  background-color: rgba(52, 211, 153, 0.12);
+}
+
+.cc-sidebar .cc-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+
+  // Le gana a ".dx-treeview-item .dx-icon" del tema (16 px y margen propio).
+  .dx-icon.dx-icon {
+    margin: 0;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+    line-height: 20px;
+    color: inherit;
+  }
+}
+
+.cc-nav-texto {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.cc-nav-seccion-texto {
+  overflow: hidden;
+  color: $texto-tenue;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+// Indicador activo (M3): píldora detrás del ítem seleccionado. Se mueve con transform; al cargar no anima.
+.cc-nav-indicador {
+  position: absolute;
+  top: 0;
+  left: var(--cc-sidebar-pad);
+  right: var(--cc-sidebar-pad);
+  z-index: 0;
+  height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(52, 211, 153, 0.18), rgba(52, 211, 153, 0.07));
+  box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.2);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.cc-sidebar.cc-indicador-listo .cc-nav-indicador {
+  transition: transform var(--dur-spring) var(--ease-spring), height var(--dur-base) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+
+// ---------- Rail (68 px) ----------
+
+.cc-sidebar[data-rail="si"] {
+  .cc-nav-texto,
+  .cc-nav-seccion-texto,
+  .cc-sidebar-rail-texto {
+    opacity: 0;
+  }
+
+  // El título de sección pasa a ser una línea divisoria (mismo alto: el indicador no se mueve).
+  .cc-nav-nodo-seccion:not(:first-child) > .dx-treeview-item::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: 60%;
+    height: 1px;
+    background: $linea;
+  }
+}
+
+// ---------- Pie: botón de rail ----------
+
+.cc-sidebar-pie {
+  flex: none;
+  padding: 8px var(--cc-sidebar-pad) 14px;
+  border-top: 1px solid $linea;
+}
+
+.cc-sidebar-rail {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: $texto-tenue;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+
+  &:hover {
+    background-color: $hover;
+    color: $texto-fuerte;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $activo;
+    outline-offset: -2px;
+  }
+}
+
+.cc-sidebar-rail-icono {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cc-sidebar-rail-flecha {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.cc-sidebar[data-rail="si"] .cc-sidebar-rail-flecha {
+  transform: rotate(180deg);
+}
+
+.cc-sidebar-rail-texto {
+  white-space: nowrap;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+// Tooltip del rail (S2).
+.cc-nav-tooltip .dx-overlay-content {
+  border-radius: 8px;
+  background-color: #1e293b;
+  color: $texto-fuerte;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 8px 24px -8px rgba(2, 6, 23, 0.6);
+}
+
+.cc-nav-tooltip .dx-popover-arrow::after {
+  background-color: #1e293b;
+  border-color: #1e293b;
+}
+
+// ---------- Entrada en cascada (M4) ----------
+
+// Mientras está la pantalla de carga los ítems esperan ocultos; cuando se va, entran de a uno.
+.cc-sidebar[data-entrada="pendiente"] {
+  .dx-treeview-node,
+  .cc-nav-indicador {
+    visibility: hidden;
+  }
+}
+
+.cc-sidebar[data-entrada="animando"] {
+  .dx-treeview-node {
+    animation: cc-fade-up var(--dur-slow) var(--ease-out) both;
+  }
+
+  .cc-nav-indicador {
+    animation: cc-aparecer var(--dur-slow) var(--ease-out) calc(var(--stagger-step) * 4) both;
+  }
+}
+
+@for $i from 1 through 10 {
+  .cc-sidebar[data-entrada="animando"] .dx-treeview-node:nth-child(#{$i}) {
+    animation-delay: calc(var(--stagger-step) * #{$i});
+  }
+}
+
+@keyframes cc-aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+// ---------- Toolbar ----------
+
+// Sigue el tema (T3): los colores salen de las variables del tema activo.
+app-header.layout-header {
+  view-transition-name: cc-toolbar;
+}
+
+.cc-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 60px;
+  padding: 0 calc(var(--page-padding) - 8px) 0 var(--page-padding);
+  border-bottom: 1px solid transparent;
+  background-color: var(--background-color);
+  color: var(--base-text-color);
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .cc-toolbar {
+    background-color: color-mix(in srgb, var(--background-color) 84%, transparent);
+    backdrop-filter: saturate(1.4) blur(14px);
+  }
+}
+
+app-header.layout-header[data-scroll="si"] .cc-toolbar {
+  border-bottom-color: var(--border-color);
+  box-shadow: 0 8px 18px -14px rgba(15, 23, 42, 0.45);
+}
+
+.cc-toolbar-inicio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cc-toolbar-menu {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-left: -8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--base-text-color);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--base-text-color) 7%, transparent);
+  }
+
+  svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+  }
+}
+
+.cc-toolbar-logo {
+  flex: none;
+}
+
+.cc-toolbar-ubicacion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.cc-toolbar-seccion {
+  color: var(--subtitle-text-color);
+  font-weight: 500;
+}
+
+.cc-toolbar-separador {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--subtitle-text-color);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cc-toolbar-pantalla {
+  overflow: hidden;
+  color: var(--base-text-color);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+}
+
+.cc-toolbar-acciones {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+
+  .dx-button.dx-button-mode-text {
+    border-radius: 10px;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .cc-toolbar {
+    gap: 8px;
+    padding: 0 8px 0 16px;
+  }
+
+  .cc-toolbar-seccion,
+  .cc-toolbar-separador {
+    display: none;
+  }
+}
+
+// ---------- Footer al pie del contenido (L4) ----------
+
+.layout-contenido app-footer {
+  display: block;
+  flex: none;
+  border-top: 1px solid var(--border-color);
+  color: var(--subtitle-text-color);
+
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 16px;
+    padding: 9px var(--page-padding);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .footer-copy {
+    font-weight: 600;
+  }
+
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+  }
+
+  .footer-links a,
+  .footer-links button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--subtitle-text-color);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+    transition: color var(--dur-fast) var(--ease-out);
+
+    &:hover {
+      color: var(--accent-color);
+    }
+  }
+}
+
+@media (max-width: 599.98px) {
+  .layout-contenido app-footer footer {
+    padding: 8px 16px;
+  }
+}
+
+// ---------- View Transitions (M7) ----------
+
+// El sidebar y el toolbar quedan fijos al cambiar de página: sin fundido ni fantasma del indicador.
+::view-transition-old(cc-sidebar),
+::view-transition-old(cc-toolbar) {
+  display: none;
+}
+
+::view-transition-new(cc-sidebar),
+::view-transition-new(cc-toolbar) {
+  animation-name: none;
+}
+
+// ---------- Accesibilidad ----------
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-sidebar,
+  .cc-sidebar *,
+  .cc-sidebar::after {
+    /* stylelint-disable-next-line declaration-no-important */
+    animation-name: none !important;
+    /* stylelint-disable-next-line declaration-no-important */
+    transition-property: none !important;
+  }
+
+  .cc-sidebar::after {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .cc-sidebar-fondo,
+  .cc-sidebar::after {
+    display: none;
+  }
+
+  .cc-sidebar {
+    border-right: 1px solid CanvasText;
+  }
+
+  .cc-nav-indicador {
+    border: 2px solid Highlight;
+    background: none;
+    forced-color-adjust: none;
+  }
+}

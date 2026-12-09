@@ -2,21 +2,21 @@
   <dx-drop-down-button
     *ngIf="menuMode === 'context'"
     stylingMode="text"
+    template="botonUsuario"
     dropDownContentTemplate="dropDownTemplate"
-    [icon]="user?.imageUrl"
     [showArrowIcon]="false"
-    [elementAttr]="{
-      class: 'user-button'
-    }"
-    [dropDownOptions]="{
-      width: 'auto'
-    }"
+    [elementAttr]="{ class: 'user-button' }"
+    [dropDownOptions]="{ width: 'auto', wrapperAttr: { class: 'cc-usuario-popup' } }"
     (onContentReady)="handleDropDownButtonContentReady($event)"
   >
+    <div *dxTemplate="let data of 'botonUsuario'" class="cc-usuario-boton">
+      <user-avatar [usuario]="user" [tamano]="32"></user-avatar>
+      <span class="cc-sr-only">{{ etiquetaMenu }}</span>
+    </div>
     <div *dxTemplate="let data of 'dropDownTemplate'">
       <user-menu-section
         [menuItems]="menuItems"
-        [showAvatar]="false"
+        [showAvatar]="true"
         [user]="user"
       ></user-menu-section>
     </div>

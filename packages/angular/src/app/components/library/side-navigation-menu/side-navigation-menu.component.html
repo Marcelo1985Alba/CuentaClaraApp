@@ -1,15 +1,78 @@
-<ng-content></ng-content>
+<nav
+  id="cc-sidebar"
+  class="cc-sidebar"
+  ccSpotlight
+  [attr.aria-label]="etiquetaNav"
+  [attr.data-rail]="rail ? 'si' : 'no'"
+  [attr.data-entrada]="entrada"
+  [class.cc-indicador-listo]="indicadorListo"
+>
+  <!-- Aurora con grano (M1): decorativa, deriva una vez al cargar y queda quieta. -->
+  <div class="cc-sidebar-fondo" aria-hidden="true"></div>
 
-<div class="menu-container theme-dependent">
-  <dx-tree-view
-    [items]="items"
-    keyExpr="path"
-    selectionMode="single"
-    [focusStateEnabled]="false"
-    expandEvent="click"
-    (onItemClick)="onItemClick($event)"
-    width="100%"
+  <a class="cc-sidebar-logo" routerLink="/liquidaciones/importar">
+    <cc-logo [variante]="rail ? 'simbolo' : 'horizontal'" tono="fondo-oscuro" movimiento="hover" [alto]="24"></cc-logo>
+  </a>
+
+  <div
+    #contenedor
+    class="menu-container"
+    (pointerover)="onPointerOver($event)"
+    (pointerleave)="onPointerLeave()"
+    (focusout)="onFocusOut()"
+    (keyup)="onKeyUp()"
   >
-  </dx-tree-view>
-</div>
-<ng-content select="app-footer"></ng-content>
+    <span #indicador class="cc-nav-indicador" aria-hidden="true"></span>
+    <dx-tree-view
+      [items]="itemsArbol"
+      keyExpr="id"
+      itemTemplate="itemMenu"
+      selectionMode="single"
+      [selectByClick]="false"
+      [focusStateEnabled]="true"
+      [activeStateEnabled]="false"
+      width="100%"
+      (onItemClick)="onItemClick($event)"
+      (onItemRendered)="onItemRendered($event)"
+      (onContentReady)="onContentReady()"
+    >
+      <div *dxTemplate="let item of 'itemMenu'" class="cc-nav-item" [class.cc-nav-seccion]="item.seccion">
+        <ng-container *ngIf="item.seccion; else pantalla">
+          <span class="cc-nav-seccion-texto">{{ item.text }}</span>
+        </ng-container>
+        <ng-template #pantalla>
+          <i class="dx-icon dx-icon-{{ item.icon }}" aria-hidden="true"></i>
+          <span class="cc-nav-texto">{{ item.text }}</span>
+        </ng-template>
+      </div>
+    </dx-tree-view>
+  </div>
+
+  <div class="cc-sidebar-pie" *ngIf="conRail">
+    <button
+      type="button"
+      class="cc-sidebar-rail"
+      [attr.aria-expanded]="!rail"
+      [attr.aria-label]="rail ? textoExpandir : textoContraer"
+      (click)="alternarRail.emit()"
+    >
+      <svg class="cc-sidebar-rail-icono" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+        <rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2.75" />
+        <path d="M7.75 3.75v12.5" />
+        <path class="cc-sidebar-rail-flecha" d="M13 8l-2 2 2 2" />
+      </svg>
+      <span class="cc-sidebar-rail-texto">{{ rail ? textoExpandir : textoContraer }}</span>
+    </button>
+  </div>
+
+  <dx-tooltip
+    [target]="tooltipTarget"
+    [visible]="tooltipVisible"
+    [position]="{ my: 'left', at: 'right', offset: '10 0', collision: 'fit' }"
+    [hideOnOutsideClick]="false"
+    [wrapperAttr]="{ class: 'cc-nav-tooltip' }"
+    [animation]="{ show: { type: 'fade', duration: 150 }, hide: { type: 'fade', duration: 100 } }"
+  >
+    <div *dxTemplate="let data of 'content'">{{ tooltipTexto }}</div>
+  </dx-tooltip>
+</nav>

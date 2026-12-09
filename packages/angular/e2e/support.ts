@@ -173,3 +173,86 @@ export function consentRecord(analytics: 'granted' | 'denied', daysAgo = 0, vers
 export async function signedIn(page: Page): Promise<void> {
   await seedStorage(page, { currentUser: JSON.stringify(DEMO_USER) });
 }
+
+/** Estado de la pantalla de carga (#cc-splash) en un momento: los dos arcos de la C, el tilde y el desvío. */
+export interface EstadoSplash {
+  /** "login" si la puso mostrarSplash() después del login; vacío si es la de index.html. */
+  origen: string;
+  /** Largo de lo que cubren juntos los dos arcos, en grados (pathLength 360). */
+  largo: number;
+  /** Dónde empieza lo que cubren juntos, en grados de 0 a 359 (0 a la derecha, sentido horario). */
+  giro: number;
+  tildeOpacidad: number;
+  tildeCorrimiento: number;
+  /** `translate` del símbolo: el desvío que centra el anillo mientras gira (0 con el logo terminado). */
+  desvio: string;
+  /** Animaciones CSS de los arcos (los dos giros). */
+  animaciones: string[];
+  /** Propiedades que animan esas animaciones: solo `transform`, para que las componga la GPU y no se traben. */
+  propiedades: string[];
+}
+
+/**
+ * Registra la pantalla de carga ("la cuenta que cierra"): cada vez que aparece una (window.__splashes) y su
+ * estado justo cuando empieza el fundido (window.__cierres; o sea, después del frenado y el tilde).
+ * Llamar antes de page.goto.
+ */
+export async function registrarPantallaDeCarga(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const ventana = window as unknown as { __splashes: string[]; __cierres: unknown[]; __estadoSplash: (s: Element) => unknown };
+    ventana.__splashes = [];
+    ventana.__cierres = [];
+    ventana.__estadoSplash = (splash: Element) => {
+      const simbolo = splash.querySelector('.cc-splash-simbolo') as HTMLElement;
+      const arcos = [...splash.querySelectorAll('.cc-splash-arco')] as HTMLElement[];
+      const tilde = splash.querySelector('.cc-splash-tilde') as SVGPathElement;
+      const angulo = (el: Element) => {
+        const m = /matrix\(([^)]+)\)/.exec(getComputedStyle(el).transform)?.[1].split(',').map(Number) ?? [1, 0];
+        return (((Math.atan2(m[1], m[0]) * 180) / Math.PI) % 360 + 360) % 360;
+      };
+      const arco = parseFloat(getComputedStyle(simbolo).getPropertyValue('--cc-splash-arco'));
+      const [a, b] = arcos.map(angulo);
+      // Lo que cubren juntos: empieza en el arco de atrás (los dos se separan menos que un arco).
+      const adelante = (b - a + 360) % 360;
+      const inicio = adelante <= arco ? a : b;
+      const largo = (adelante <= arco ? adelante : 360 - adelante) + arco;
+      const animaciones = arcos.flatMap((el) => el.getAnimations());
+      return {
+        origen: (splash as HTMLElement).dataset['origen'] ?? '',
+        largo: Math.round(largo),
+        giro: Math.round(inicio) % 360,
+        tildeOpacidad: Number(getComputedStyle(tilde).opacity),
+        tildeCorrimiento: parseFloat(getComputedStyle(tilde).strokeDashoffset) || 0,
+        desvio: getComputedStyle(simbolo).translate,
+        animaciones: animaciones.map((x) => (x as CSSAnimation).animationName ?? '').filter(Boolean),
+        propiedades: [...new Set(animaciones.flatMap((x) => (x.effect as KeyframeEffect).getKeyframes()
+          .flatMap((k) => Object.keys(k).filter((p) => !['offset', 'computedOffset', 'easing', 'composite'].includes(p)))))],
+      };
+    };
+    new MutationObserver((cambios) => {
+      for (const cambio of cambios) {
+        cambio.addedNodes.forEach((nodo) => {
+          if ((nodo as Element).id === 'cc-splash') {
+            ventana.__splashes.push((nodo as HTMLElement).dataset['origen'] ?? '');
+          }
+        });
+        const objetivo = cambio.target as Element;
+        if (cambio.type === 'attributes' && objetivo.id === 'cc-splash' && objetivo.classList.contains('cc-splash-saliendo')) {
+          ventana.__cierres.push(ventana.__estadoSplash(objetivo));
+        }
+      }
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  });
+}
+
+export async function leerSplashes(page: Page): Promise<{ splashes: string[]; cierres: EstadoSplash[] }> {
+  return page.evaluate(() => {
+    const ventana = window as unknown as { __splashes: string[]; __cierres: EstadoSplash[] };
+    return { splashes: ventana.__splashes, cierres: ventana.__cierres };
+  });
+}
+
+/** Estado actual de la pantalla de carga visible (requiere registrarPantallaDeCarga). */
+export async function estadoSplash(page: Page): Promise<EstadoSplash> {
+  return page.locator('#cc-splash').evaluate((splash) => (window as unknown as { __estadoSplash: (s: Element) => EstadoSplash }).__estadoSplash(splash));
+}

@@ -1,6 +1,6 @@
 <form class="create-account-form auth-form" (submit)="onSubmit($event)">
   <dx-form
-    labelLocation="top"
+    labelMode="floating"
     [formData]="formData"
     [showColonAfterLabel]="true"
     [disabled]="loading"
@@ -10,7 +10,7 @@
       editorType="dxTextBox"
       [editorOptions]="{
         placeholder: emailPlaceholder,
-        stylingMode: 'filled',
+        stylingMode: 'outlined',
         mode: 'email',
         value: defaultAuthData?.data?.email
       }"
@@ -32,7 +32,7 @@
       dataField="password"
       editorType="dxTextBox"
       [editorOptions]="{
-        stylingMode: 'filled',
+        stylingMode: 'outlined',
         value: 'password',
         mode: 'password'
       }"
@@ -49,7 +49,7 @@
       dataField="confirmedPassword"
       editorType="dxTextBox"
       [editorOptions]="{
-        stylingMode: 'filled',
+        stylingMode: 'outlined',
         value: 'password',
         mode: 'password'
       }"
@@ -104,5 +104,4 @@
   <div class="login-link" i18n>
     ¿Ya tenés una cuenta? <a [routerLink]="redirectLink">Iniciar sesión</a>
   </div>
-  <app-login-oauth></app-login-oauth>
 </form>

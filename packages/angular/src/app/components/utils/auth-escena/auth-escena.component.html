@@ -1,0 +1,32 @@
+<div class="escena">
+  <div class="escena-cabecera">
+    <span class="escena-procesadora">{{ procesadora }}</span>
+  </div>
+  <ul class="escena-renglones">
+    <li
+      *ngFor="let renglon of renglones; let i = index"
+      class="escena-renglon"
+      [style.--i]="i"
+    >
+      <span class="escena-concepto">{{ renglon.concepto }}</span>
+      <span class="escena-importe" [class.escena-importe-negativo]="renglon.importe < 0">{{ renglon.texto }}</span>
+      <span class="escena-chip" [attr.data-tipo]="renglon.tipo">{{ renglon.etiqueta }}</span>
+    </li>
+  </ul>
+  <div class="escena-totales">
+    <div class="escena-total">
+      <span class="escena-total-etiqueta" i18n>Neto acreditado</span>
+      <span class="escena-neto" #neto></span>
+    </div>
+    <div class="escena-diferencia">
+      <span class="escena-total-etiqueta" i18n>Diferencia</span>
+      <span class="escena-diferencia-valor">
+        {{ diferencia }}
+        <svg class="escena-check" viewBox="0 0 20 20" width="18" height="18" focusable="false">
+          <circle cx="10" cy="10" r="9"></circle>
+          <path d="M6 10.4l2.6 2.6L14 7.6"></path>
+        </svg>
+      </span>
+    </div>
+  </div>
+</div>

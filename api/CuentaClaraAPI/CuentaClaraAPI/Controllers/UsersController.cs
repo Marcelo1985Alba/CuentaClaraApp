@@ -74,8 +74,13 @@ namespace CuentaClara.API.Controllers
             if (!result.result.Success) return this.UnauthorizedResult("Credenciales inválidas");
 
             var cookieOptions = AuthCookieOptions();
-            // Misma duración que el JWT (JwtSettings:DurationInMinutes)
-            cookieOptions.Expires = DateTime.UtcNow.AddMinutes(JwtGenerator.GetDurationInMinutes(_configuration));
+            // "Recordarme" (SPEC 05): con RememberMe la cookie dura lo mismo que el JWT
+            // (JwtSettings:DurationInMinutes); sin él es una cookie de sesión (sin Expires),
+            // que el navegador borra al cerrarse. El token vence igual a los DurationInMinutes.
+            if (loginDto.RememberMe)
+            {
+                cookieOptions.Expires = DateTime.UtcNow.AddMinutes(JwtGenerator.GetDurationInMinutes(_configuration));
+            }
 
             Response.Cookies.Append(AuthCookieName, result.Token, cookieOptions);
 

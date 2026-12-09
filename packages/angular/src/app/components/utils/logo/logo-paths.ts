@@ -60,3 +60,18 @@ export const LOCKUPS: Record<'horizontal' | 'vertical', LogoLockup> = {
     wordmark: 'translate(0 262.84)',
   },
 };
+
+/**
+ * La C como anillo (preloader): circunferencia de centro (cx, cy) y radio `radio`, con trazo `trazo`; la C es el
+ * tramo de `largo` grados que empieza en `desde` (0° a la derecha, sentido horario, como el <circle> de SVG).
+ * El preloader la arma con dos arcos de `arco` grados: uno empieza en `desde` y el otro termina en `desde + largo`.
+ */
+export const ANILLO: { cx: number; cy: number; radio: number; trazo: number; desde: number; largo: number; arco: number } = {
+  cx: 50,
+  cy: 50,
+  radio: 35,
+  trazo: 14,
+  desde: 46,
+  largo: 268,
+  arco: 156,
+};

@@ -1,36 +1,45 @@
-<form class="login-form" (submit)="onSubmit($event)">
-  <dx-form #formComponent
-    labelLocation="top"
+<form
+  class="login-form"
+  novalidate
+  [class.cc-sacudir]="sacudir"
+  [attr.data-estado]="estado"
+  [attr.aria-busy]="estado === 'cargando'"
+  (submit)="onSubmit($event)"
+  (animationend)="onAnimationEnd($event)"
+>
+  <div class="auth-error" role="alert" *ngIf="error">
+    <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+      <circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
+      <path d="M10 5.8v5.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path>
+      <circle cx="10" cy="13.9" r="1" fill="currentColor"></circle>
+    </svg>
+    <span>{{ mensajeError }}</span>
+  </div>
+
+  <dx-form
+    #formComponent
+    labelMode="floating"
     [formData]="formData"
-    [disabled]="loading"
-    [showColonAfterLabel]="true"
+    [readOnly]="estado !== 'inicial'"
+    [showColonAfterLabel]="false"
+    [showRequiredMark]="false"
+    (onContentReady)="onFormularioListo($event)"
+    (onFieldDataChanged)="onCampoCambiado($event)"
   >
-    <dxi-item
-      dataField="userName"
-      editorType="dxTextBox"
-      [editorOptions]="{
-        stylingMode: 'filled',
-        mode: 'text',
-        value: defaultAuthData?.data?.userName
-      }"
-    >
+    <dxi-item dataField="userName" editorType="dxTextBox" [editorOptions]="usuarioEditorOptions">
       <dxi-validation-rule
         type="required"
         message="El usuario es obligatorio"
         i18n-message
       ></dxi-validation-rule>
-      <!-- <dxi-validation-rule
-        type="email"
-        message="Email is invalid"
-      ></dxi-validation-rule> -->
       <dxo-label text="Usuario" i18n-text></dxo-label>
     </dxi-item>
 
-    <dxi-item #passwordInput
+    <dxi-item
       dataField="password"
       editorType="dxTextBox"
+      cssClass="login-contrasena-item"
       [editorOptions]="passwordEditorOptions"
-
     >
       <dxi-validation-rule
         type="required"
@@ -40,15 +49,16 @@
       <dxo-label text="Contraseña" i18n-text></dxo-label>
     </dxi-item>
 
-    <dxi-item
-      dataField="rememberMe"
-      editorType="dxCheckBox"
-      [editorOptions]="{
-        text: rememberMeText,
-        elementAttr: { class: 'form-text' }
-      }"
-    >
-      <dxo-label [visible]="false"></dxo-label>
+    <dxi-item cssClass="login-fila-item">
+      <div *dxTemplate class="login-fila">
+        <dx-check-box
+          class="login-recordarme"
+          [(value)]="formData.rememberMe"
+          [text]="rememberMeText"
+          [readOnly]="estado !== 'inicial'"
+        ></dx-check-box>
+        <a class="login-olvide" [routerLink]="resetLink" i18n>¿Olvidaste tu contraseña?</a>
+      </div>
     </dxi-item>
 
     <dxi-item itemType="button">
@@ -65,31 +75,33 @@
 
     <ng-container *dxTemplate="let item of 'signInTemplate'">
       <span class="dx-button-text">
-        <ng-container *ngIf="loading; else notLoading">
-          <dx-load-indicator
-            width="24px"
-            height="24px"
-            [visible]="true"
-          ></dx-load-indicator>
+        <!-- El anillo de la C: gira mientras se valida y, al entrar, la pantalla de carga sale de él. Es el mismo
+             nodo en "cargando" y en "exito", para que el giro no se reinicie. -->
+        <ng-container *ngIf="estado !== 'inicial'; else textoBoton">
+          <span
+            class="login-anillo"
+            aria-hidden="true"
+            [style.--cc-anillo-a]="anillo.desde + 'deg'"
+            [style.--cc-anillo-b]="anillo.desde + anillo.largo - anillo.arco + 'deg'"
+            [style.--cc-anillo-arco]="anillo.arco"
+          >
+            <span *ngFor="let letra of arcos" class="login-anillo-arco login-anillo-arco-{{ letra }}">
+              <svg [attr.viewBox]="anilloViewBox" focusable="false">
+                <circle
+                  [attr.cx]="anillo.cx"
+                  [attr.cy]="anillo.cy"
+                  [attr.r]="anillo.radio"
+                  [attr.stroke-width]="anillo.trazo"
+                  pathLength="360"
+                ></circle>
+              </svg>
+            </span>
+          </span>
+          <span class="cc-sr-only" *ngIf="estado === 'cargando'" i18n>Iniciando sesión…</span>
+          <span class="cc-sr-only" *ngIf="estado === 'exito'" i18n>Sesión iniciada</span>
         </ng-container>
-        <ng-template #notLoading><ng-container i18n>Iniciar sesión</ng-container></ng-template>
+        <ng-template #textoBoton><ng-container i18n>Iniciar sesión</ng-container></ng-template>
       </span>
     </ng-container>
   </dx-form>
-
-  <div class="reset-link">
-    <a [routerLink]="resetLink" i18n>¿Olvidaste tu contraseña?</a>
-  </div>
-
-  <dx-button
-    class="btn-create-account"
-    text="Crear una cuenta"
-    i18n-text
-    [stylingMode]="btnStylingMode"
-    width="100%"
-    (onClick)="onCreateAccountClick()"
-  >
-  </dx-button>
-
-  <app-login-oauth></app-login-oauth>
 </form>

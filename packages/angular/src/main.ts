@@ -25,7 +25,8 @@ themes.initialized(() => {
   platformBrowserDynamic().bootstrapModule(AppModule)
     .then(() => ocultarSplash())
     .catch((err) => {
-      ocultarSplash();
+      // Sin check: la app no arrancó (la pantalla se funde igual para no tapar el error).
+      ocultarSplash({ listo: false });
       console.error(err);
     });
 

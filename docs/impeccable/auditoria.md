@@ -368,3 +368,111 @@ Fecha: 2026-12-09. Alcance: el logo integrado en el header, las pantallas de aut
 | D5 | `straggler` en el texto del cartel de cookies a 390 px | — | Descartado | No es el logo. |
 
 El `--ease-spring` de `cc-logo-revelado` no se usa con el concepto A: sus dos formas son de trazo.
+
+## SPEC 05 — Login moderno, responsive y sin scroll
+
+### Critique del login y las rutas `/auth/*` (paso 12)
+
+Fecha: 2026-12-09. Alcance: `#/auth/login` a 1440×900, 768×1024 y 390×844, en tema claro y oscuro, más 1920×1080, 1280×540, 1024×768, 360×640 y 740×360. También se revisaron las rutas hermanas (crear cuenta, restablecer y cambiar contraseña) y estos estados: carga, éxito, 401, 500, validación vacía, foco por teclado, ojo, hover del botón, reduced motion, primer ingreso sin consentimiento y la transición login → app.
+
+Método: dos evaluaciones aisladas en sub-agentes y una síntesis.
+- A, revisión de diseño con capturas de Playwright y la API mockeada.
+- B, el detector sobre los archivos y sobre las URLs (solo en tema claro: el detector no puede sembrar `app-theme`). El overlay no se inyectó porque no hay una pestaña de navegador visible para el usuario.
+
+**Puntaje de A, antes de las correcciones: 26/40 (Aceptable).** Visibilidad del estado 2, mundo real 3, control 3, consistencia 2, prevención de errores 3, reconocimiento 3, flexibilidad 3, estética 3, recuperación de errores 3, ayuda 1.
+
+**Especificidad:**
+- El contenido es propio. La escena es una liquidación de Mercado Pago con las categorías del SPEC 03 que cuadra en "Diferencia $ 0,00 ✓"; a eso se suman el titular y el voseo.
+- El marco (pantalla dividida, aurora con grano, spotlight y borde vivo) es el repertorio habitual de los logins SaaS. Lo eligió el usuario y no se reabre.
+- Lo que sostiene la identidad es la escena: si alguna vez hay que recortar, es lo último que se va.
+
+**Revisión de diseño (A):**
+
+| N° | Dónde | Hallazgo | Sev. | Estado | Acción o motivo |
+| --- | --- | --- | :---: | --- | --- |
+| F1 | Restablecer contraseña | El destino de "¿Olvidaste tu contraseña?" confirma un correo que nunca se envía (`resetPassword` es un stub) | P1 | Descartado | Fuera de alcance: L6 congela la lógica y los textos de restablecer. Queda para un spec propio, donde hay que decidir si la contraseña la restablece un administrador o un correo real. |
+| F2 | Login, carga | Todo el `dx-form` quedaba deshabilitado: el botón se volvía gris casi blanco y los campos se lavaban | P2 | Corregido | `[readOnly]` en lugar de `[disabled]`. El botón sigue esmeralda y el spinner toma el color del texto del botón. |
+| F3 | Login, éxito | El check se trazaba en gris sobre el botón deshabilitado (~1,3:1) | P2 | Corregido | Mismo arreglo que F2: el check va en blanco en claro y en `#020617` en oscuro, sobre el esmeralda. |
+| F4 | Login, carga y error | El foco caía a `body` y el botón quedaba sin nombre accesible | P2 | Corregido | Los editores de solo lectura conservan el foco, el formulario lleva `aria-busy` y el botón dice "Iniciando sesión…" / "Sesión iniciada" para los lectores de pantalla (`.cc-sr-only`). |
+| F5 | Botón "Iniciar sesión" | El borde vivo no se veía nunca: el `overflow: hidden` del tema recortaba el `::before` | P2 | Corregido | `overflow: visible` en el botón y recorte en `.dx-button-content`. En claro el degradado es `#059669` → `#34d399`. |
+| F6 | Crear cuenta, restablecer, cambiar contraseña | Botones de 24 px con texto de 15 px | P2 | Corregido | `min-height: 44px` para todo `.auth-panel .dx-button-default`. |
+| F7 | Restablecer | La etiqueta flotante decía "Email", el nombre del campo | P2 | Corregido | `<dxo-label text="Correo electrónico">`. El texto ya existía y estaba traducido. Con etiqueta flotante no se puede ocultar la etiqueta. |
+| F8 | Cambiar contraseña | `<h1>` vacío: el título salía del último segmento de la URL, que es el código | P2 | Corregido | `unauthenticated-content.ts` lee el segmento que sigue a `/auth`, y el `h1` lleva `*ngIf`. |
+| F9 | Crear cuenta | Las contraseñas vienen cargadas (`value: 'password'`) | P2 | Descartado | L6: los formularios hermanos no cambian sus campos ni su lógica. Queda para el spec de crear cuenta. |
+| F10 | Login | "Recordarme" puede leerse como "recordar el usuario" | P2 | Descartado | El rótulo lo eligió el usuario (bloque 2) y la política de cookies explica qué hace. Queda como pregunta abierta. |
+| F11 | Login, envío vacío | Los mensajes de validación solo aparecían al enfocar cada campo | P2 | Corregido | Si la validación falla, el foco va al primer campo inválido, que muestra su mensaje. |
+| F12 | Primer ingreso | El cartel de cookies tapa el botón a 390×844 y cruza la costura en escritorio | P2 | Descartado | El cartel es del SPEC 02 y pide una decisión una sola vez. Anclarlo al panel queda para un spec del cartel. |
+| F13 | Login → app | Después de entrar se llega al CRM demo (`crm-contact-list`) | P2 | Descartado | Fuera de alcance (ruta por defecto de la app). Recomendado para el próximo spec: redirigir a Liquidaciones. |
+| F14 | Pie | "Política de cookies" salía esmeralda y "Preferencias de cookies" gris | P3 | Corregido | Los dos en `--auth-texto-sec` (una regla global de `a` pisaba el `inherit`). |
+| F15 | Login | Ritmo vertical invertido: los campos más separados que el título y la fila del botón | P3 | Corregido | A 1440×900: título → campo 32 px, entre campos 18, contraseña → fila 10 y fila → botón 26. Se achica con `clamp` en pantallas bajas. La regla del tema que suma 8 px arriba de cada ítem tenía la misma especificidad y ganaba por orden. |
+| F16 | Login | Asteriscos sin leyenda en un formulario donde todo es obligatorio | P3 | Corregido | `[showRequiredMark]="false"`. |
+| F17 | Login | Sin foco inicial | P3 | Corregido | El foco va a "Usuario" al cargar, solo con `(pointer: fine)` y si nada tiene el foco (en táctil no abre el teclado). |
+| F18 | Login, 401 | El mensaje no dice qué hacer | P3 | Descartado | Los mensajes los fija la tabla del spec, y el e2e los verifica. Es una enmienda posible junto con F1. |
+| F19 | Login, error | El bloque centrado se mueve unos 29 px al aparecer el mensaje | P3 | Descartado | El centrado vertical es la composición del spec, y el salto ocurre al llegar la respuesta, no bajo el puntero. El clic perdido se resolvió aparte (ver "Ajustes encontrados por los e2e"). |
+| F20 | 1920×1080 | 750 px vacíos entre el contenido de marca y el formulario | P3 | Corregido | Desde 1600 px, `.auth-marca-contenido` mide como máximo 720 px y queda centrado en su panel. |
+| F21 | 768×1024 | Franja chica y mucho aire arriba y abajo del formulario | P3 | Descartado | El formulario centrado es el mismo en los tres tramos. El aire es el costo de entrar sin scroll desde 600×540. |
+| F22 | Escena | "•••" de mockup en la cabecera | P3 | Corregido | Se quitaron los puntos. |
+| F23 | Escena | El concepto y el chip dicen casi lo mismo | P3 | Descartado | Los conceptos son el modelo de datos del spec (E1). |
+| F24 | Panel de marca | La aurora sigue en bucle mientras se escribe | P3 | Corregido | Es la mitigación prevista en Riesgos: un ciclo de ida y vuelta (~32 s), y después queda quieta. |
+| F25 | Titular | Palabras apretadas (`<p>`, sin el `word-spacing` de los h1–h4) | P3 | Corregido | Tracking −0,03 em y `word-spacing: 0.1em`. |
+| F26 | Título del formulario | Declaraba 700 y se veía en 600 | P3 | Corregido | `.auth-shell .auth-title`. |
+| F27 | "¿Olvidaste tu contraseña?" | Peso 600 para la acción menos frecuente | P3 | Corregido | 500. |
+| F28 | Celular | Objetivos táctiles de 17–19 px de alto | P3 | Corregido | Con `(pointer: coarse)`, los links y "Recordarme" ganan 10 px arriba y abajo (≈37 px) sin mover el layout. WCAG 2.5.8 (24 px) ya se cumplía. |
+| F29 | Pie | `<nav>` sin nombre | P3 | Corregido | `aria-label="Cookies"`, traducido. |
+| F30 | Crear cuenta | Los links de términos y privacidad apuntan al login | P3 | Descartado | L6 (stub). |
+| F31 | Login → app | Dos "Español" superpuestos en el fundido | P3 | Corregido | `view-transition-name: cc-idioma` en los dos selectores, y el panel de marca se va con `--dur-fast`. |
+| F32 | 740×360 (respaldo) | La franja de marca se comía el 20 % del alto | P3 | Corregido | En el respaldo con ancho de 600 px o más, sin panel de marca y con el logo arriba del formulario, como en celular. |
+| F33 | Login | Borde del checkbox azulado (Fluent) | P3 | Corregido | `var(--auth-borde-campo)`. |
+| F34 | Crear cuenta y restablecer | Textos de 12 px | P3 | Corregido | 13 px y `--auth-texto-sec` en los SCSS de los dos componentes (solo estilo, como permite L6). |
+
+**Detector (B):** no hubo hallazgos principales; solo dos reglas dieron advisories, `bounce-easing` y `straggler`.
+
+| N° | Hallazgo | Sev. | Estado | Acción o motivo |
+| --- | --- | :---: | --- | --- |
+| D1 | `bounce-easing` en `_auth.scss` (aurora y borde vivo) y en `body` | — | Descartado | Falso positivo: lo dispara el nombre del token de duración `--dur-spring`. Los easings son `--ease-in-out` y `--ease-linear`. |
+| D2 | `bounce-easing` en `.escena` y `.escena-chip` (`--ease-spring`) | — | Descartado | Es el token del sistema (SPEC 02). Con `linear()` sobrepasa ~1,7 %, que no se percibe. En navegadores sin `linear()` el fallback `cubic-bezier` sobrepasa ~10 %, pero también es del sistema. |
+| D3 | `bounce-easing` en el trazo del check (`cc-check-trazo`) | — | Corregido | `--ease-out`: un rebote en `stroke-dashoffset` no aporta nada. |
+| D4 | `straggler` en la descripción de restablecer, a 1440×900 ("contraseña." sola en la última línea) | — | Corregido | `text-wrap: pretty` en `.auth-description`: la última línea queda con "tu contraseña." (verificado en la captura). |
+| D5 | `bounce-easing` y `straggler` en el cartel de cookies | — | Descartado | Es el cartel del SPEC 02, fuera de alcance. |
+| D6 | No se dispararon `overused-font` ni `radial-halo` | — | Descartado | Las fuentes son las del sistema (SPEC 02), y la aurora es el efecto que eligió el usuario. |
+
+**Preguntas abiertas (para el usuario):**
+- Quien entra todos los días, ¿necesita ver la escena cada mañana, o desde la segunda visita debería aparecer directo en el estado final?
+- En una app interna donde las cuentas las da un administrador, ¿no sería más honesto que la ayuda del login diga "Pedile a un administrador" en lugar de simular un circuito de correo (F1, F18)?
+- ¿"Mantener la sesión iniciada" en lugar de "Recordarme" (F10)?
+
+### Audit técnico (paso 12)
+
+**Metodología:**
+- Los e2e de `e2e/login.spec.ts`: 10 tamaños × 4 rutas × 2 temas sin scroll, contraste medido sobre los colores computados, orden de foco, reduced motion y `aria-hidden`.
+- Medición de los objetivos táctiles a 390×844 con `hasTouch`, y del texto al 200 % de la fuente raíz (sin scroll horizontal).
+- El detector con `--changed`.
+- La revisión del código de `_auth.scss`, `login-form`, `auth-escena` y `spotlight.directive.ts`.
+
+Puntaje después de las correcciones del critique:
+
+| Dimensión | Puntaje | Clave |
+| --- | :---: | --- |
+| Accesibilidad | 4 | Contraste ≥ 4,5:1 en los dos temas (e2e), orden de foco del spec, `role="alert"`, `aria-pressed`, `aria-busy`, nombre del botón en cada estado, decorados con `aria-hidden`, reduced motion con alternativa (la escena aparece en su estado final) y `forced-colors`. |
+| Rendimiento | 3 | La escena y los botones animan `transform`, `opacity` y `stroke-dashoffset`; el spotlight escribe 2 variables por cuadro con rAF fuera de Angular. La aurora repinta el panel durante su ciclo (AU1). |
+| Theming | 3 | El panel del formulario usa las variables `--auth-*` por tema (`data-tema`) y `--dx-color-primary`. El panel de marca va con colores fijos a propósito, porque es azul marino en los dos temas. |
+| Responsive | 4 | Sin scroll en la matriz del spec, respaldo con scroll por debajo del piso, tres tramos y zonas táctiles ampliadas con puntero grueso. |
+| Integridad | 3 | Es coherente con los tokens del SPEC 02 y del SPEC 04. Patrón: varios estilos perdían contra reglas del tema DevExtreme o globales con igual o mayor especificidad (F5, F14, F15, F26). Todos se corrigieron, pero cualquier regla nueva en `_auth.scss` tiene que verificarse en el render. |
+| **Total** | **17/20, Bueno** | |
+
+**Hallazgos:**
+
+| N° | Hallazgo | Categoría | Sev. | Estado | Acción o motivo |
+| --- | --- | --- | :---: | --- | --- |
+| AU1 | La aurora anima la posición de 3 `radial-gradient` con `@property`: es un repintado del panel de marca por cuadro, no una composición en GPU | Rendimiento | P3 | Descartado | Queda limitado a un ciclo de ~32 s (F24) y se detiene con reduced motion. Si se mide un costo real en equipos lentos, pasar a capas con `transform`. |
+| AU2 | `backdrop-filter: blur(12px)` en la tarjeta de la escena, sobre la aurora animada | Rendimiento | P3 | Descartado | La tarjeta mide unos 440×340 px y la aurora se detiene a los 32 s. |
+| AU3 | El comentario de `--ease-spring` en `_motion.scss` decía "sobrepasa ~6 %" (con `linear()` es 1,7 %) | Integridad | P3 | Corregido | Comentario actualizado, con el dato del fallback. |
+| AU4 | Selector de idioma de 80×24 px | Responsive | P3 | Descartado | Es un componente del SPEC 02 y cumple el mínimo de WCAG 2.5.8 (24 px). |
+| AU5 | Los formularios hermanos siguen con asteriscos sin leyenda | Accesibilidad | P3 | Descartado | L6: no cambian sus campos. |
+
+### Ajustes encontrados por los e2e
+
+| N° | Hallazgo | Sev. | Estado | Acción |
+| --- | --- | :---: | --- | --- |
+| E1 | Después de un 401, el reintento no enviaba la petición. `dx-text-box` actualizaba `formData` en `change`, o sea en el blur que provoca el `mousedown` sobre "Iniciar sesión". Entonces el mensaje de error desaparecía, el botón subía y el `mouseup` caía fuera de él. | P1 | Corregido | `valueChangeEvent: 'input'` en Usuario y Contraseña: el mensaje se va mientras se escribe. El e2e del 401 ahora verifica el segundo intento. |
+| E2 | Con el viewport emulado de Playwright más grande que la ventana headless, achicarlo con la página abierta dejaba el alto viejo en `.auth-shell` (`100dvh`) | — | Descartado | No es un bug del producto: con una ventana real (CDP `Browser.setWindowBounds`) se recalcula bien. El e2e carga cada tamaño desde cero. |

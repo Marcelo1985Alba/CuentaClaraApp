@@ -12,8 +12,12 @@
     <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
     <link rel="manifest" href="manifest.webmanifest" />
     <style>
-      /* Pantalla de carga (SPEC 04, P1/M3). El símbolo y el script los genera `npm run brand`;
-         la retira ocultarSplash() (src/app/core/brand/splash.ts) cuando arranca Angular. */
+      /* Pantalla de carga: preloader "la cuenta que cierra" (SPEC 04, P1/M3). El marcado y el script los genera
+         `npm run brand`. La C se arma con dos arcos del mismo color que giran por separado: uno parejo y el otro
+         acelerando y frenando, así que juntos crecen casi hasta cerrar el anillo y se vuelven a abrir. Cuando la app
+         está lista, ocultarSplash() (src/app/core/brand/splash.ts) los frena superpuestos justo en la C, traza el
+         tilde y funde la pantalla. Quieta (movimiento reducido) es el logo terminado. Después del login,
+         mostrarSplash() vuelve a ponerla, abriéndose desde el botón. */
       #cc-splash {
         --cc-splash-fondo: #f1f5f9;
         --cc-splash-acento: #059669;
@@ -26,8 +30,8 @@
         background: var(--cc-splash-fondo);
         pointer-events: none;
         transition: opacity var(--dur-base, 240ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
-        /* Grupo propio en la view transition de la primera navegación: si no, la captura "vieja" de la
-           pantalla raíz incluye la pantalla de carga y se funde sobre la app con un segundo símbolo. */
+        /* Grupo propio en las view transitions (la primera navegación y la del login): si no, la captura "vieja"
+           de la pantalla raíz la incluye y se funde sobre la app con un segundo símbolo. */
         view-transition-name: cc-splash;
       }
       #cc-splash[data-tema="oscuro"] {
@@ -35,21 +39,64 @@
         --cc-splash-acento: #34d399;
         --cc-splash-neutro: #ffffff;
       }
-      #cc-splash svg {
+      /* La caja del símbolo (la da el SVG del tilde, 64 px de alto); los arcos ocupan el anillo completo. */
+      #cc-splash .cc-splash-simbolo {
+        position: relative;
+        transform-origin: var(--cc-splash-origen);
+      }
+      #cc-splash .cc-splash-tilde-svg {
+        position: relative;
+        display: block;
         height: 64px;
         width: auto;
-        animation: cc-splash-pulso 1.2s var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)) infinite;
+        overflow: visible;
       }
-      #cc-splash .cc-splash-acento { color: var(--cc-splash-acento); }
-      #cc-splash .cc-splash-neutro { color: var(--cc-splash-neutro); }
+      #cc-splash .cc-splash-tilde {
+        color: var(--cc-splash-neutro);
+        stroke-dasharray: 1;
+      }
+      /* Cada arco gira con `transform` en un <span>: lo compone la GPU y sigue fluido aunque el hilo principal esté
+         ocupado arrancando Angular (stroke-dasharray, o `rotate` sobre un SVG, se trabarían). Quietos, en
+         --cc-splash-a / --cc-splash-b, los dos arcos superpuestos son la C. */
+      #cc-splash .cc-splash-arco {
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 100%;
+        aspect-ratio: 1;
+        color: var(--cc-splash-acento);
+        transform: rotate(var(--cc-splash-a));
+      }
+      #cc-splash .cc-splash-arco-b { transform: rotate(var(--cc-splash-b)); }
+      #cc-splash .cc-splash-arco svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #cc-splash .cc-splash-arco circle { stroke-dasharray: var(--cc-splash-arco) 360; }
       #cc-splash.cc-splash-saliendo { opacity: 0; }
-      @keyframes cc-splash-pulso {
-        50% { opacity: 0.55; transform: scale(0.94); }
+      @media (prefers-reduced-motion: no-preference) {
+        /* Mientras gira, el anillo completo queda centrado; al cerrar, vuelve a centrarse el logo. */
+        #cc-splash .cc-splash-simbolo { translate: var(--cc-splash-desvio) 0; }
+        #cc-splash .cc-splash-arco-a { animation: cc-splash-giro calc(var(--dur-spring, 600ms) * 4) var(--ease-linear, linear) infinite; }
+        #cc-splash .cc-splash-arco-b { animation: cc-splash-giro calc(var(--dur-spring, 600ms) * 4) var(--ease-in-out, cubic-bezier(0.65, 0, 0.35, 1)) infinite; }
+        #cc-splash .cc-splash-tilde { opacity: 0; }
       }
       @media (prefers-reduced-motion: reduce) {
-        #cc-splash,
-        #cc-splash svg { animation: none; transition: none; }
+        #cc-splash { transition: none; }
       }
+      /* Dos vueltas por ciclo; los dos arcos arrancan juntos y el de --ease-in-out se separa hasta 135° (por eso cada
+         arco mide 156°: nunca queda un hueco). Igual que cc-anillo-giro (theme/styles/_brand.scss, botón del login):
+         así el anillo del botón y el de la pantalla giran en fase. */
+      @keyframes cc-splash-giro {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(720deg); }
+      }
+      /* En una view transition se ve siempre la pantalla viva (sin una copia congelada fundiéndose encima) y por
+         encima de todo: si no, el contenido nuevo de la página (cc-page) se pinta arriba antes del check. */
+      ::view-transition-group(cc-splash) { z-index: 1; }
+      ::view-transition-old(cc-splash) { animation: none; opacity: 0; }
+      ::view-transition-new(cc-splash) { animation: none; }
       @media (forced-colors: active) {
         #cc-splash {
           --cc-splash-acento: CanvasText;
@@ -79,7 +126,7 @@
   <body class="dx-viewport">
     <!-- cc-splash:inicio (lo genera `npm run brand`; no editar a mano) -->
     <div id="cc-splash" data-tema="claro" aria-hidden="true">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 71.18 84" focusable="false"><path class="cc-splash-acento" d="M74.31 24.82A35 35 0 1 0 74.31 75.18" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="butt" stroke-linejoin="round"/><path class="cc-splash-neutro" d="M38 54.5L45.5 62L63.5 43" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="cc-splash-simbolo" style="--cc-splash-a: 46deg; --cc-splash-b: 158deg; --cc-splash-arco: 156; --cc-splash-desvio: -9.01%; --cc-splash-origen: 59.01% 50%"><span class="cc-splash-arco cc-splash-arco-a"><svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 84 84" focusable="false"><circle cx="50" cy="50" r="35" fill="none" stroke="currentColor" stroke-width="14" pathLength="360"/></svg></span><span class="cc-splash-arco cc-splash-arco-b"><svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 84 84" focusable="false"><circle cx="50" cy="50" r="35" fill="none" stroke="currentColor" stroke-width="14" pathLength="360"/></svg></span><svg class="cc-splash-tilde-svg" xmlns="http://www.w3.org/2000/svg" viewBox="8 8 71.18 84" focusable="false"><path class="cc-splash-tilde" d="M38 54.5L45.5 62L63.5 43" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg></div>
     </div>
     <script>
       (function () {

@@ -168,41 +168,14 @@ app-footer {
   }
 }
 
-// Pantallas de autenticación: tarjeta de vidrio sobre el degradado
-.auth-layout .auth-card .dx-card {
-  border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-
-  // Opacidad por tema (--cc-glass-mix): en claro, el 80 % dejaba un gris (#cfd1d4) donde los enlaces
-
-  // quedaban en 2,5:1; con 94 % pasan 4,5:1.
-  background-color: color-mix(in srgb, var(--dx-component-color-bg) var(--cc-glass-mix, 80%), transparent);
-  box-shadow: 0 30px 60px -24px rgba(2, 6, 23, 0.65);
-
-  // Safari anterior a la 18 solo entiende la propiedad con prefijo.
-
-  // stylelint-disable-next-line property-no-vendor-prefix
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
-  animation: cc-spring-in var(--dur-spring) var(--ease-spring) both;
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .auth-layout .auth-card .dx-card {
-    background-color: var(--dx-component-color-bg);
-  }
-}
-
-// Stagger de campos de formulario (SPEC 02, M2): pantallas de autenticación y formularios marcados con .cc-form-stagger.
+// Stagger de campos de formulario (SPEC 02, M2): formularios marcados con .cc-form-stagger (incluidas las pantallas de autenticación, SPEC 05).
 
 // dx-form arma su propio DOM, así que la cascada se aplica a sus .dx-box-item.
-.auth-layout .dx-form .dx-box-item,
 .cc-form-stagger .dx-box-item {
   animation: cc-fade-up var(--dur-slow) var(--ease-out) both;
 }
 
 @for $i from 1 through 12 {
-  .auth-layout .dx-form .dx-box-item:nth-child(#{$i}),
   .cc-form-stagger .dx-box-item:nth-child(#{$i}) {
     animation-delay: calc(var(--stagger-step) * #{$i - 1});
   }
@@ -240,10 +213,4 @@ app-footer {
 // .dx-calendar porque el CSS del tema se carga después de los estilos globales.
 .dx-calendar .dx-calendar-body thead th {
   font-size: 11px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .auth-bg {
-    animation-name: none !important;
-  }
 }

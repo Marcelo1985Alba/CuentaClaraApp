@@ -8,6 +8,9 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
+  // Lineal: solo para giros continuos (borde vivo del login, SPEC 05), donde una curva haría latir la velocidad.
+  --ease-linear: linear;
+
   // Spring: el rebotecito. Fallback con cubic-bezier donde no hay linear().
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --dur-fast: 150ms;
@@ -21,7 +24,7 @@
 @supports (transition-timing-function: linear(0, 1)) {
   :root {
 
-    // Resorte real: sobrepasa ~6 % y se asienta.
+    // Resorte real: sobrepasa ~1,7 % y se asienta (el cubic-bezier de arriba, para navegadores sin linear(), ~10 %).
     --ease-spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.6%, 1);
   }
 }

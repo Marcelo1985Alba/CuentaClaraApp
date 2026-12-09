@@ -5,6 +5,7 @@ import { CanActivate, Router, ActivatedRouteSnapshot } from '@angular/router';
 import { IApiResponseData } from '../core/models/response/response';
 import { IUserDto } from '../core/models/user/user-dto';
 import { environment } from 'src/environments/environment';
+import { borrarUsuarioGuardado, guardarUsuario, leerUsuarioGuardado } from '../core/auth/usuario-guardado';
 
 export interface IUser {
   email: string;
@@ -30,8 +31,7 @@ export class AuthService {
   private _user: IUserDto | null = null;
 
   get loggedIn(): boolean {
-    const userJson = localStorage.getItem('currentUser');
-    this._user = JSON.parse(userJson) as IUserDto;
+    this._user = leerUsuarioGuardado();
     return !!this._user;
   }
 
@@ -63,8 +63,10 @@ export class AuthService {
   //   }
   // }
 
-  logIn(username: string, password: string) : Observable<IApiResponseData<IUserDto>> {
-      const user = {username: username, password: password}
+  // rememberMe (SPEC 05, F6): la API decide si la cookie AuthToken es persistente o de sesión, y el
+  // usuario se guarda en localStorage o en sessionStorage según lo mismo.
+  logIn(username: string, password: string, rememberMe = false) : Observable<IApiResponseData<IUserDto>> {
+      const user = { username, password, rememberMe };
       return this.http.post<IApiResponseData<IUserDto>>(`${environment.apiUrl}/api/Users/login`, user)
       .pipe(
         tap(response=> {
@@ -73,8 +75,7 @@ export class AuthService {
             if(!this._user.imageUrl){
               this._user.imageUrl = 'https://js.devexpress.com/Demos/WidgetsGallery/JSDemos/images/employees/01.png'
             }
-            // También puedes almacenar en localStorage si necesitas persistencia
-            localStorage.setItem('currentUser', JSON.stringify(response.data));
+            guardarUsuario(response.data, rememberMe);
           }
         })
       );
@@ -151,7 +152,7 @@ export class AuthService {
 private clearSessionData() {
   // Solo los datos de sesión: el consentimiento de cookies (cc-consent), el idioma (cc-lang)
   // y el tema (app-theme) sobreviven al logout (SPEC 02, P7).
-  localStorage.removeItem('currentUser');
+  borrarUsuarioGuardado();
   localStorage.removeItem('token');
 
   // Limpiar sessionStorage

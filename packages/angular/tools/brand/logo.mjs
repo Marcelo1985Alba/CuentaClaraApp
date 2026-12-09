@@ -66,6 +66,12 @@ export const SIMBOLO = (() => {
   const [esquinaX] = punto(50, 50, radio + trazo / 2, -angulo);
   return {
     caja: [8, 8, Math.round(esquinaX * 100) / 100, 92],
+    // La C vista como un anillo (pantalla de carga y botón del login): circunferencia completa con un tramo de
+    // `largo` grados que empieza en `desde` (0° a la derecha, positivo en sentido horario, como el <circle> de SVG).
+    // El preloader la dibuja con dos arcos de `arco` grados que giran por separado (los compone la GPU). Mientras
+    // giran se separan hasta 135° (2 vueltas por ciclo con --ease-in-out), así que `arco` > 135 para que nunca quede
+    // un hueco; y 2 × `arco` ≥ `largo` para que, superpuestos, formen la C.
+    anillo: { cx: 50, cy: 50, radio, trazo, desde: angulo, largo: 360 - 2 * angulo, arco: 156 },
     proporciones: { horizontal: { simbolo: 1.52, separacion: 0.4 } },
     formas: [
       { d: `M${n(ax)} ${n(ay)}A${radio} ${radio} 0 1 0 ${n(bx)} ${n(by)}`, rol: 'acento', animacion: 'trazo', anchoTrazo: trazo, remate: 'recto' },

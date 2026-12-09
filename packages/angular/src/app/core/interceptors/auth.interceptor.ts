@@ -6,6 +6,7 @@ import { Router } from '@angular/router';
 import { environment } from 'src/environments/environment';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { normalizeApiEndpoint } from '../analytics/normalize';
+import { borrarUsuarioGuardado } from '../auth/usuario-guardado';
 
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
@@ -51,7 +52,7 @@ export class AuthInterceptor implements HttpInterceptor {
         if (error.status === 401) {
           // Sesión inválida o expirada: limpiar el estado local para que AuthGuardService no la considere activa
           localStorage.removeItem('token');
-          localStorage.removeItem('currentUser');
+          borrarUsuarioGuardado();
           this.router.navigate(['/auth/login']);
         }
         return throwError(() => error);

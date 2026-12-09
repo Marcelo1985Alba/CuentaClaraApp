@@ -1,18 +1,4 @@
-@use "../../../../variables.scss" as *;
-
-.login-form {
-  ::ng-deep .form-text {
-    color: var(--base-text-color-alpha);
-  }
-}
-
-.reset-link {
-  text-align: center;
-  font-size: 12px;
-  font-style: normal;
-  margin: 6px 0 50px 0;
-
-  a {
-    cursor: pointer;
-  }
+// Los estilos del formulario de login están en theme/styles/_auth.scss (SPEC 05): globales, por el budget de 10 kB por componente.
+:host {
+  display: block;
 }

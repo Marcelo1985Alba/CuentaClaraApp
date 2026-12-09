@@ -1,22 +1,42 @@
-<div class="auth-shell">
-  <div class="auth-bg" aria-hidden="true"></div>
-  <dx-scroll-view height="100%" width="100%" class="view-wrapper-scroll single-card">
-    <div class="auth-layout">
-      <div class="auth-topbar">
-        <language-switcher [onDark]="true"></language-switcher>
+<!-- Marco de autenticación (SPEC 05): panel de marca + panel del formulario, responsive y sin scroll. -->
+<div class="auth-shell" [attr.data-tema]="oscuro ? 'oscuro' : 'claro'">
+  <aside class="auth-marca" ccSpotlight>
+    <div class="auth-aurora" aria-hidden="true"></div>
+    <div class="auth-marca-contenido">
+      <cc-logo class="auth-marca-logo" variante="horizontal" tono="fondo-oscuro" movimiento="entrada" [alto]="32"></cc-logo>
+      <div class="auth-marca-cuerpo">
+        <div class="auth-marca-texto cc-stagger">
+          <p class="auth-titular" i18n>Cada acreditación, explicada.</p>
+          <p class="auth-tagline" i18n>Conciliación bancaria para empresas</p>
+        </div>
+        <cc-auth-escena class="auth-escena"></cc-auth-escena>
       </div>
-      <div class="auth-brand">
-        <cc-logo variante="vertical" tono="fondo-oscuro" movimiento="entrada" [alto]="104"></cc-logo>
-        <span class="auth-tagline" i18n>Conciliación bancaria para empresas</span>
-      </div>
-      <app-card-auth [title]="title" [description]="description">
-        <ng-content></ng-content>
-      </app-card-auth>
-      <nav class="auth-links">
-        <a routerLink="/cookies" i18n>Política de cookies</a>
-        <span aria-hidden="true">·</span>
-        <button type="button" (click)="openCookiePreferences()" i18n>Preferencias de cookies</button>
-      </nav>
     </div>
-  </dx-scroll-view>
+  </aside>
+
+  <main class="auth-panel">
+    <div class="auth-panel-aurora" aria-hidden="true"></div>
+    <div class="auth-topbar">
+      <language-switcher [onDark]="oscuro"></language-switcher>
+    </div>
+    <div class="auth-form-area">
+      <cc-logo
+        class="auth-panel-logo"
+        variante="horizontal"
+        [tono]="oscuro ? 'fondo-oscuro' : 'fondo-claro'"
+        movimiento="entrada"
+        [alto]="28"
+      ></cc-logo>
+      <div class="auth-form-content cc-form-stagger">
+        <h1 class="auth-title" *ngIf="title">{{ title }}</h1>
+        <p class="auth-description" *ngIf="description">{{ description }}</p>
+        <ng-content></ng-content>
+      </div>
+    </div>
+    <nav class="auth-links" aria-label="Cookies" i18n-aria-label>
+      <a routerLink="/cookies" i18n>Política de cookies</a>
+      <span aria-hidden="true">·</span>
+      <button type="button" (click)="openCookiePreferences()" i18n>Preferencias de cookies</button>
+    </nav>
+  </main>
 </div>

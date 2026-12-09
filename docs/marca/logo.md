@@ -65,7 +65,7 @@ El kit está en `packages/angular/src/assets/brand/`:
 | `src/assets/icons/icon-maskable-512.png` | Ícono maskable a sangre. El generador falla si algo queda fuera del círculo seguro |
 | `src/assets/og/og-image-{es,en,pt}.png` | Imágenes para compartir (1200 × 630) con el logo horizontal |
 | `src/app/components/utils/logo/logo-paths.ts` | Geometría para el componente `cc-logo` |
-| Bloque `cc-splash` de `src/index.html` | Símbolo de la pantalla de carga |
+| Bloque `cc-splash` de `src/index.html` | Símbolo de la pantalla de carga (la C como anillo y el tilde) |
 
 ## Colores por tono
 
@@ -110,7 +110,8 @@ Dónde se usa:
 - **Header:** horizontal, 24 px, con `hover`. En pantallas XSmall de `ScreenService` (menos de 576 px) queda solo el símbolo; al cambiar de variante, el header vuelve a medir el toolbar para que el buscador no tape el nombre. No es un link.
 - **Autenticación** (login, registro, recuperar y cambiar contraseña): vertical, 104 px, con `entrada`; el tagline va debajo.
 - **Política de cookies:** horizontal, 24 px (el mismo alto que en el header), con `hover`, dentro del link a `/`.
-- **Pantalla de carga** (`#cc-splash` en `src/index.html`): el símbolo de 64 px, con el fondo según el tema guardado (`app-theme`). La retira `ocultarSplash()` cuando arranca Angular.
+- **Pantalla de carga** (`#cc-splash` en `src/index.html`): el símbolo de 64 px, con el fondo según el tema guardado (`app-theme`). Aparece al abrir la app y otra vez al entrar después del login; la retira `ocultarSplash()` cuando la app está lista.
+- **Botón "Iniciar sesión"**: mientras se valida muestra la C como anillo (22 px, del color del texto del botón).
 
 ## Movimiento
 
@@ -118,7 +119,12 @@ Todo usa los tokens de `_motion.scss`. Con `prefers-reduced-motion: reduce` no s
 
 - **Entrada (autenticación):** la C y el tilde se dibujan con `stroke-dashoffset` (`--dur-slow`, `--ease-out`, el tilde 80 ms después). Después aparece el nombre, con un fundido y un ascenso de 4 px (`--dur-base`, desde los 360 ms). Termina antes de los 700 ms y corre una sola vez. El tagline aparece al final (termina a los 640 ms).
 - **Hover (header y política de cookies):** el tilde "se puntea": al pasar el mouse se vuelve a trazar con `stroke-dashoffset` en `--dur-base` (240 ms) con `--ease-out`, el mismo gesto que la entrada. La C no se mueve.
-- **Pantalla de carga:** el símbolo pulsa en un ciclo de 1,2 s (opacidad 55 % y escala 0,94 en la mitad). Al arrancar la app se retira con un fundido de `--dur-base`, que empieza dos cuadros después del bootstrap para que llegue a pintarse; con movimiento reducido, de inmediato. Tiene su propio `view-transition-name` (`cc-splash`): así la view transition de la primera navegación no la funde sobre la app.
+- **Pantalla de carga: "la cuenta que cierra".** La C es un anillo abierto, armado con dos arcos de 156° del mismo color. Mientras la app carga, giran a distinto ritmo (dos vueltas cada 2,4 s; uno parejo y el otro acelerando y frenando), así que juntos crecen casi hasta cerrar el anillo (291°) y se vuelven a abrir. El tilde no está: todavía no hay nada que puntear.
+  - Solo se anima `transform`, que el navegador compone en la GPU: el giro sigue fluido aunque la app esté ocupada arrancando. No animar el largo del trazo (`stroke-dasharray`) ni girar el `<svg>`: eso se traba.
+  - Cuando la app está lista, los dos arcos frenan superpuestos justo en la C, siempre hacia adelante (360 ms, `--ease-out`). Después se traza el tilde (200 ms) y la pantalla se funde (`--dur-base`). El check aparece solo cuando la carga terminó de verdad: si el arranque falla, hay fundido sin check.
+  - Al entrar después del login, la pantalla se abre en círculo desde el botón. El anillo del botón vuela al centro y crece hasta 64 px, en la misma fase de giro, y la cuenta cierra cuando la app terminó de navegar.
+  - Con movimiento reducido, la pantalla inicial es el logo quieto y se quita sin fundido, al entrar no aparece y el anillo del botón queda quieto como la C.
+  - Tiene su propio `view-transition-name` (`cc-splash`), por encima del resto de los grupos: así ninguna view transition la funde ni la tapa.
 - **Alto contraste** (`forced-colors: active`): el logo y la pantalla de carga pasan a un solo color (`CanvasText`), como el tono `mono`.
 
 ## Usos incorrectos

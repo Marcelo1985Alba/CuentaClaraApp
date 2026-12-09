@@ -13,6 +13,7 @@ import { AuthService, IUser, ScreenService } from 'src/app/services';
 import { ThemeSwitcherModule } from 'src/app/components/library/theme-switcher/theme-switcher.component';
 import { LanguageSwitcherModule } from 'src/app/components/utils/language-switcher/language-switcher.component';
 import { LogoModule, LogoVariante } from 'src/app/components/utils/logo/logo.component';
+import { leerUsuarioGuardado } from 'src/app/core/auth/usuario-guardado';
 
 @Component({
   selector: 'app-header',
@@ -66,9 +67,11 @@ export class AppHeaderComponent implements OnInit, OnDestroy {
       this.toolbar?.instance.repaint();
     });
     // this.authService.getUser().subscribe((e) => this.user = e.data);
-    const userJson = localStorage.getItem('currentUser');
-    this.user = JSON.parse(userJson) as IUserDto;
-    this.user.imageUrl = 'https://js.devexpress.com/Demos/WidgetsGallery/JSDemos/images/employees/01.png'
+    // currentUser puede estar en localStorage o en sessionStorage según "Recordarme" (SPEC 05, S1).
+    this.user = leerUsuarioGuardado();
+    if (this.user) {
+      this.user.imageUrl = 'https://js.devexpress.com/Demos/WidgetsGallery/JSDemos/images/employees/01.png';
+    }
   }
 
   ngOnDestroy() {

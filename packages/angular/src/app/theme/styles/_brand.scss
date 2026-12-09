@@ -119,6 +119,21 @@
   animation: cc-logo-trazo var(--dur-base) var(--ease-out);
 }
 
+/* M3: el anillo (preloader "la cuenta que cierra"; botón del login). La C se arma con dos arcos del mismo color que
+   dan dos vueltas por ciclo: uno parejo (--ease-linear) y el otro acelerando y frenando (--ease-in-out), así que
+   juntos crecen casi hasta cerrar el anillo y se vuelven a abrir. Gira con `transform` sobre HTML para que lo
+   componga la GPU. Igual que cc-splash-giro de src/index.html (la pantalla de carga no puede esperar a estos
+   estilos): así los dos anillos giran en fase. */
+@keyframes cc-anillo-giro {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(720deg);
+  }
+}
+
 // Colores forzados (alto contraste): Chrome no fuerza el color de los paths del SVG; todo pasa al color del texto.
 @media (forced-colors: active) {
   .cc-logo {

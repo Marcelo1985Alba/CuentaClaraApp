@@ -2,8 +2,8 @@
 
 .create-account-form {
   .policy-info {
-    color: var(--base-text-color-alpha);
-    font-size: 12px;
+    color: var(--auth-texto-sec);
+    font-size: 13px;
     font-style: normal;
 
     a {
@@ -12,10 +12,9 @@
   }
 
   .login-link {
-    color: var(--accent-color);
-    font-size: 12px;
+    color: var(--auth-texto-sec);
+    font-size: 13px;
     text-align: center;
-    padding: 6px 0 32px 0;
-    border-bottom: 1px solid var(--border-color);
+    padding: 4px 0 0;
   }
 }

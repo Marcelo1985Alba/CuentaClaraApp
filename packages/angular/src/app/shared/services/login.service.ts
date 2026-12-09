@@ -13,11 +13,11 @@ export class LoginService {
 
 
 
-  logIn(userName: string, password: string, callback?:any) : Promise<IApiResponseData<IUserDto>>{
+  logIn(userName: string, password: string, rememberMe = false, callback?:any) : Promise<IApiResponseData<IUserDto>>{
 
     const cb = callback || function(){};
     return new Promise((resolve, reject) =>{
-      this.authService.logIn(userName, password).subscribe({
+      this.authService.logIn(userName, password, rememberMe).subscribe({
         next: res=> {
 
           resolve(res);

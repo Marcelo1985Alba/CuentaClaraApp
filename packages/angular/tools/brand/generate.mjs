@@ -122,22 +122,46 @@ export const SIMBOLO: { viewBox: string; formas: LogoForma[] } = ${literalTs(sim
 export const WORDMARK: { viewBox: string; d: string } = ${literalTs({ viewBox: `0 0 ${Math.round(w.ancho * 100) / 100} ${Math.round(w.alto * 100) / 100}`, d: w.d })};
 
 export const LOCKUPS: Record<'horizontal' | 'vertical', LogoLockup> = ${literalTs({ horizontal: lockup('horizontal'), vertical: lockup('vertical') })};
+
+/**
+ * La C como anillo (preloader): circunferencia de centro (cx, cy) y radio \`radio\`, con trazo \`trazo\`; la C es el
+ * tramo de \`largo\` grados que empieza en \`desde\` (0° a la derecha, sentido horario, como el <circle> de SVG).
+ * El preloader la arma con dos arcos de \`arco\` grados: uno empieza en \`desde\` y el otro termina en \`desde + largo\`.
+ */
+export const ANILLO: { cx: number; cy: number; radio: number; trazo: number; desde: number; largo: number; arco: number } = ${literalTs(SIMBOLO.anillo)};
 `;
 }
 
 /**
- * Bloque de la pantalla de carga (SPEC 04, P1/M3). Los estilos están en el <head> de src/index.html.
+ * Bloque de la pantalla de carga (SPEC 04, P1/M3; preloader "la cuenta que cierra"). Los estilos están en el
+ * <head> de src/index.html y el cierre (arcos → C, tilde, fundido) en src/app/core/brand/splash.ts.
+ * - La C se arma con dos arcos de `arco` grados, cada uno en un <span> que gira con `transform`: así los compone
+ *   la GPU y siguen fluidos aunque el hilo principal esté ocupado arrancando Angular (`stroke-dasharray` y la
+ *   propiedad `rotate` sobre un SVG no se componen). Quietos en `--cc-splash-a` / `--cc-splash-b` son la C.
+ * - `.cc-splash-simbolo` mide lo que la caja del símbolo (el SVG del tilde) y centra el logo terminado; mientras
+ *   gira, `--cc-splash-desvio` lo corre para que el anillo completo quede centrado. `--cc-splash-origen` es el
+ *   centro del anillo dentro de esa caja (para escalar desde ahí al salir del botón del login).
  * El script solo lee el tema guardado por ThemeService; si no hay o falla, queda el claro.
  */
 function bloqueSplash() {
   const [x1, y1, x2, y2] = SIMBOLO.caja;
-  const formas = SIMBOLO.formas
-    .map((forma) => `<path class="cc-splash-${forma.rol}" d="${forma.d}" fill="none" stroke="currentColor" stroke-width="${forma.anchoTrazo}" stroke-linecap="${REMATES[forma.remate ?? 'redondo']}" stroke-linejoin="round"/>`)
-    .join('');
+  const ancho = x2 - x1;
+  const { cx, cy, radio, trazo, desde, largo, arco } = SIMBOLO.anillo;
+  const tilde = SIMBOLO.formas.find((forma) => forma.rol === 'neutro');
+  const desvio = (x1 + ancho / 2 - cx) / ancho;
+  const origen = `${Math.round(((cx - x1) / ancho) * 10000) / 100}% ${Math.round(((cy - y1) / (y2 - y1)) * 10000) / 100}%`;
+  const variables = `--cc-splash-a: ${desde}deg; --cc-splash-b: ${desde + largo - arco}deg; --cc-splash-arco: ${arco}; `
+    + `--cc-splash-desvio: ${Math.round(desvio * 10000) / 100}%; --cc-splash-origen: ${origen}`;
+  const exterior = radio + trazo / 2;
+  const cajaAnillo = `${cx - exterior} ${cy - exterior} ${exterior * 2} ${exterior * 2}`;
+  const arcoSvg = (letra) => `<span class="cc-splash-arco cc-splash-arco-${letra}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="${cajaAnillo}" focusable="false">`
+    + `<circle cx="${cx}" cy="${cy}" r="${radio}" fill="none" stroke="currentColor" stroke-width="${trazo}" pathLength="360"/></svg></span>`;
+  const tildeSvg = `<svg class="cc-splash-tilde-svg" xmlns="http://www.w3.org/2000/svg" viewBox="${x1} ${y1} ${Math.round(ancho * 100) / 100} ${y2 - y1}" focusable="false">`
+    + `<path class="cc-splash-tilde" d="${tilde.d}" fill="none" stroke="currentColor" stroke-width="${tilde.anchoTrazo}" stroke-linecap="${REMATES[tilde.remate ?? 'redondo']}" stroke-linejoin="round" pathLength="1"/></svg>`;
   return [
     '<!-- cc-splash:inicio (lo genera `npm run brand`; no editar a mano) -->',
     '    <div id="cc-splash" data-tema="claro" aria-hidden="true">',
-    `      <svg xmlns="http://www.w3.org/2000/svg" viewBox="${x1} ${y1} ${Math.round((x2 - x1) * 100) / 100} ${y2 - y1}" focusable="false">${formas}</svg>`,
+    `      <div class="cc-splash-simbolo" style="${variables}">${arcoSvg('a')}${arcoSvg('b')}${tildeSvg}</div>`,
     '    </div>',
     '    <script>',
     '      (function () {',

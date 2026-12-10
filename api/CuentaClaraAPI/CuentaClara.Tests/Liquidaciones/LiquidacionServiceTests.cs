@@ -3,6 +3,7 @@ using System.Text;
 using CuentaClara.Application.DTOs.Liquidaciones;
 using CuentaClara.Application.Liquidaciones;
 using CuentaClara.Application.Services;
+using CuentaClara.Domain.Consultas;
 using CuentaClara.Domain.Entities.Liquidaciones;
 using CuentaClara.Domain.Interfaces;
 using CuentaClara.Infrastructure.Data;
@@ -325,9 +326,10 @@ namespace CuentaClara.Tests.Liquidaciones
         {
             var id = await GuardarEjemploAsync(Procesadora.Payway, FormatoArchivo.Pdf);
 
-            var resultado = await Servicio().ListarAsync();
+            var resultado = await Servicio().ListarAsync(new ConsultaLiquidaciones());
 
-            var item = Assert.Single(resultado.Liquidaciones);
+            Assert.Equal(1, resultado.Pagina.Total);
+            var item = Assert.Single(resultado.Pagina.Items);
             Assert.Equal(id, item.Id);
             Assert.Equal(1, item.SinClasificar);
             Assert.Equal(-28726m, item.TotalDeducciones);
@@ -375,7 +377,98 @@ namespace CuentaClara.Tests.Liquidaciones
             Assert.Equal(TipoCategoria.Gasto, resultado.Concepto.Tipo);
             Assert.True(resultado.Concepto.ClasificadoManual);
             Assert.Equal("Otros cargos", resultado.Concepto.CuentaNombre);
-            Assert.Equal(0, (await Servicio().ListarAsync()).Liquidaciones.Single().SinClasificar);
+            Assert.Equal(0, (await Servicio().ListarAsync(new ConsultaLiquidaciones())).Pagina.Items.Single().SinClasificar);
+        }
+
+        // ---------- Columnas guardadas (SPEC 07, B4) ----------
+
+        /// <summary>Las columnas guardadas de la liquidación y lo que dan sus conceptos en la base.</summary>
+        private (decimal Deducciones, int SinClasificar, decimal DeduccionesConceptos, int SinClasificarConceptos) Columnas(Guid id)
+        {
+            using var contexto = NuevoContexto();
+            var liquidacion = contexto.Liquidaciones.AsNoTracking().Single(l => l.Id == id);
+            var conceptos = contexto.LiquidacionConceptos.AsNoTracking().Where(c => c.LiquidacionId == id).ToList();
+            return (liquidacion.TotalDeducciones, liquidacion.ConceptosSinClasificar,
+                conceptos.Where(c => c.Categoria != CategoriaConcepto.VentasBrutas).Sum(c => c.Importe),
+                conceptos.Count(c => c.Categoria == CategoriaConcepto.SinClasificar));
+        }
+
+        [Theory]
+        [MemberData(nameof(EjemplosEsperados.ProcesadorasYFormatos), MemberType = typeof(EjemplosEsperados))]
+        public async Task Guardar_CompletaLasColumnasGuardadasDesdeLosConceptos(Procesadora procesadora, FormatoArchivo formato)
+        {
+            var id = await GuardarEjemploAsync(procesadora, formato);
+
+            var columnas = Columnas(id);
+            var esperada = EjemplosEsperados.CabeceraDe(procesadora);
+            Assert.Equal(1, columnas.SinClasificar);
+            Assert.Equal(columnas.SinClasificarConceptos, columnas.SinClasificar);
+            Assert.Equal(columnas.DeduccionesConceptos, columnas.Deducciones);
+            Assert.Equal(esperada.Neto - esperada.Bruto, columnas.Deducciones);
+        }
+
+        [Fact]
+        public async Task Guardar_LasColumnasGuardadasIncluyenLasCorrecciones()
+        {
+            var (nombre, contenido) = Ejemplo(Procesadora.Payway, FormatoArchivo.Pdf);
+            var preview = (await Servicio().LeerAsync(Procesadora.Payway, nombre, contenido)).Preview!;
+            var sinClasificar = preview.Conceptos.Single(c => c.Categoria == CategoriaConcepto.SinClasificar);
+
+            var id = await GuardarEjemploAsync(Procesadora.Payway, FormatoArchivo.Pdf,
+                new List<CorreccionDto> { new() { Orden = sinClasificar.Orden, Categoria = CategoriaConcepto.OtrosCargos } });
+
+            var columnas = Columnas(id);
+            Assert.Equal(0, columnas.SinClasificar);
+            Assert.Equal(columnas.DeduccionesConceptos, columnas.Deducciones);
+        }
+
+        [Fact]
+        public async Task ActualizarCategoria_DeSinClasificarBajaEnUnoYDevuelveLasColumnasEnLaMismaRespuesta()
+        {
+            var id = await GuardarEjemploAsync(Procesadora.Payway, FormatoArchivo.Pdf);
+            var antes = Columnas(id);
+            var concepto = (await Servicio().ObtenerAsync(id)).Liquidacion!.Conceptos.Single(c => c.Categoria == CategoriaConcepto.SinClasificar);
+
+            var resultado = await Servicio().ActualizarCategoriaAsync(id, concepto.Id!.Value, CategoriaConcepto.OtrosCargos);
+
+            Assert.True(resultado.Success);
+            Assert.Equal(antes.SinClasificar - 1, resultado.Concepto!.SinClasificar);
+            // Sin clasificar y Otros cargos son deducciones: el total no cambia, pero se recalcula igual.
+            Assert.Equal(antes.Deducciones, resultado.Concepto.TotalDeducciones);
+            var despues = Columnas(id);
+            Assert.Equal(antes.SinClasificar - 1, despues.SinClasificar);
+            Assert.Equal(despues.DeduccionesConceptos, despues.Deducciones);
+            Assert.Equal(despues.Deducciones, resultado.Concepto.TotalDeducciones);
+        }
+
+        [Fact]
+        public async Task ActualizarCategoria_DeUnaVentaRecalculaTotalDeducciones()
+        {
+            var id = await GuardarEjemploAsync(Procesadora.Payway, FormatoArchivo.Pdf);
+            var antes = Columnas(id);
+            var venta = (await Servicio().ObtenerAsync(id)).Liquidacion!.Conceptos.First(c => c.Categoria == CategoriaConcepto.VentasBrutas);
+
+            var resultado = await Servicio().ActualizarCategoriaAsync(id, venta.Id!.Value, CategoriaConcepto.DevolucionesContracargos);
+
+            Assert.True(resultado.Success);
+            Assert.Equal(antes.Deducciones + venta.Importe, resultado.Concepto!.TotalDeducciones);
+            Assert.Equal(antes.SinClasificar, resultado.Concepto.SinClasificar);
+            var despues = Columnas(id);
+            Assert.Equal(antes.Deducciones + venta.Importe, despues.Deducciones);
+            Assert.Equal(despues.DeduccionesConceptos, despues.Deducciones);
+        }
+
+        [Fact]
+        public async Task ActualizarCategoria_ConceptoDeOtraLiquidacionEsNoEncontrado()
+        {
+            var id = await GuardarEjemploAsync(Procesadora.Payway, FormatoArchivo.Pdf);
+            var otra = await GuardarEjemploAsync(Procesadora.Getnet, FormatoArchivo.Pdf);
+            var conceptoDeOtra = (await Servicio().ObtenerAsync(otra)).Liquidacion!.Conceptos.First();
+
+            var resultado = await Servicio().ActualizarCategoriaAsync(id, conceptoDeOtra.Id!.Value, CategoriaConcepto.Arancel);
+
+            Assert.False(resultado.Success);
+            Assert.True(resultado.NoEncontrado);
         }
 
         [Fact]
@@ -530,11 +623,16 @@ namespace CuentaClara.Tests.Liquidaciones
                 return Task.FromResult(false);
             }
 
-            public Task<IReadOnlyList<LiquidacionResumen>> ListarAsync() => _interno.ListarAsync();
+            public Task<(IReadOnlyList<LiquidacionResumen> Items, int Total)> ListarAsync(
+                FiltroLiquidaciones filtro, CriterioPagina<CampoOrdenLiquidaciones> pagina) => _interno.ListarAsync(filtro, pagina);
+            public Task<IReadOnlyList<TotalesProcesadora>> TotalesPorProcesadoraAsync(FiltroLiquidaciones filtro) =>
+                _interno.TotalesPorProcesadoraAsync(filtro);
+            public Task<DateOnly?> UltimaFechaLiquidacionAsync(FiltroLiquidaciones filtro) => _interno.UltimaFechaLiquidacionAsync(filtro);
+            public Task<IReadOnlyList<NetoMensual>> NetoPorMesAsync(FiltroLiquidaciones filtro) => _interno.NetoPorMesAsync(filtro);
             public Task<Liquidacion?> ObtenerConConceptosAsync(Guid id) => _interno.ObtenerConConceptosAsync(id);
             public Task<Liquidacion?> ObtenerConArchivoAsync(Guid id) => _interno.ObtenerConArchivoAsync(id);
-            public Task<ConceptoLiquidacion?> ActualizarCategoriaConceptoAsync(Guid liquidacionId, Guid conceptoId, CategoriaConcepto categoria) =>
-                _interno.ActualizarCategoriaConceptoAsync(liquidacionId, conceptoId, categoria);
+            public Task<Liquidacion?> ObtenerParaEditarAsync(Guid id) => _interno.ObtenerParaEditarAsync(id);
+            public Task GuardarCambiosAsync() => _interno.GuardarCambiosAsync();
             public Task<bool> BorrarAsync(Guid id) => _interno.BorrarAsync(id);
         }
     }

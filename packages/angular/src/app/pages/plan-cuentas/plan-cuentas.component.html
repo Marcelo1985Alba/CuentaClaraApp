@@ -1,54 +1,80 @@
-<div class="view-wrapper list-page grid-host cc-plan-cuentas" [class.is-editable]="puedeEditar">
-  <grid-skeleton *ngIf="loading" [columns]="4" [rows]="13"></grid-skeleton>
-  <dx-data-grid
-    class="grid theme-dependent"
-    height="100%"
-    keyExpr="categoria"
-    [dataSource]="cuentas"
-    noDataText="Sin datos"
-    i18n-noDataText
-    [columnAutoWidth]="true"
-    [showBorders]="true"
-    [hoverStateEnabled]="true"
-    (onRowUpdating)="onRowUpdating($event)"
-    (onRowUpdated)="onRowUpdated($event)"
+<div class="view-wrapper list-page grid-host cc-plan-cuentas cc-pantalla-grilla" [class.is-editable]="puedeEditar">
+  <cc-encabezado-pagina
+    titulo="Plan de cuentas"
+    i18n-titulo
+    descripcion="La cuenta contable de cada categoría, que se usa al exportar cada liquidación."
+    i18n-descripcion
   >
-    <dxo-load-panel [enabled]="false"></dxo-load-panel>
-    <dxo-paging [enabled]="false"></dxo-paging>
-    <dxo-sorting mode="none"></dxo-sorting>
-    <dxo-editing mode="cell" [allowUpdating]="puedeEditar"></dxo-editing>
+    <dx-button
+      acciones
+      icon="refresh"
+      stylingMode="text"
+      [text]="refreshText"
+      [elementAttr]="{ class: loading ? 'cc-actualizar cc-girando' : 'cc-actualizar' }"
+      (onClick)="cargar()"
+    ></dx-button>
+    <!-- Banda de solo lectura (SPEC 07, P1): visible, con ícono, para quien no es Admin. -->
+    <div *ngIf="!loading && !puedeEditar" filtros class="cc-banda-lectura" role="note">
+      <span class="cc-banda-lectura-icono" aria-hidden="true"><i class="dx-icon-lock"></i></span>
+      <span i18n>Solo un administrador puede editar el plan de cuentas.</span>
+    </div>
+  </cc-encabezado-pagina>
 
-    <dxo-toolbar>
-      <dxi-item location="before">
-        <div class="grid-header" i18n>Plan de cuentas</div>
-      </dxi-item>
-      <dxi-item location="before" [visible]="!loading && !puedeEditar">
-        <span class="cc-solo-lectura" role="note">
-          <i class="dx-icon-info" aria-hidden="true"></i>
-          <span i18n>Solo un administrador puede editar el plan de cuentas.</span>
-        </span>
-      </dxi-item>
-      <dxi-item
-        location="after"
-        locateInMenu="auto"
-        showText="inMenu"
-        widget="dxButton"
-        [options]="{ text: refreshText, icon: 'refresh', onClick: cargar, stylingMode: 'text' }"
-      ></dxi-item>
-    </dxo-toolbar>
+  <div class="cc-grilla-zona">
+    <grid-skeleton *ccSalida="loading" [columns]="3" [rows]="13"></grid-skeleton>
+    <dx-data-grid
+      class="grid theme-dependent cc-grilla-encabezado cc-plan-grilla"
+      height="100%"
+      keyExpr="categoria"
+      [dataSource]="cuentas"
+      noDataText="Sin datos"
+      i18n-noDataText
+      [columnAutoWidth]="true"
+      [showBorders]="true"
+      [hoverStateEnabled]="true"
+      (onRowPrepared)="onRowPrepared($event)"
+      (onRowUpdating)="onRowUpdating($event)"
+      (onRowUpdated)="onRowUpdated($event)"
+    >
+      <dxo-load-panel [enabled]="false"></dxo-load-panel>
+      <dxo-paging [enabled]="false"></dxo-paging>
+      <dxo-sorting mode="none"></dxo-sorting>
+      <dxo-editing mode="cell" [allowUpdating]="puedeEditar"></dxo-editing>
+      <!-- Grupos por tipo, siempre expandidos y sin colapsar; sin panel de agrupación. -->
+      <dxo-grouping [autoExpandAll]="true" [allowCollapsing]="false" [contextMenuEnabled]="false"></dxo-grouping>
+      <dxo-group-panel [visible]="false"></dxo-group-panel>
 
-    <dxi-column
-      caption="Categoría"
-      i18n-caption
-      [calculateCellValue]="categoriaTexto"
-      [calculateSortValue]="ordenFila"
-      [allowEditing]="false"
-      [minWidth]="220"
-    ></dxi-column>
-    <dxi-column caption="Tipo" i18n-caption [calculateCellValue]="tipoTexto" [allowEditing]="false" [hidingPriority]="0"></dxi-column>
-    <dxi-column dataField="codigo" caption="Código de cuenta" i18n-caption cssClass="cc-col-editable" [width]="180"></dxi-column>
-    <dxi-column dataField="nombre" caption="Nombre de la cuenta" i18n-caption cssClass="cc-col-editable" [minWidth]="220">
-      <dxi-validation-rule type="required" message="El nombre de la cuenta es obligatorio" i18n-message></dxi-validation-rule>
-    </dxi-column>
-  </dx-data-grid>
+      <!-- Sin barra propia: el título, "Actualizar" y el aviso de solo lectura están en el encabezado (SPEC 07, C1). -->
+
+      <dxi-column
+        caption="Tipo"
+        i18n-caption
+        [groupIndex]="0"
+        [calculateCellValue]="grupoFila"
+        [calculateGroupValue]="grupoFila"
+        [allowEditing]="false"
+        groupCellTemplate="grupoTipo"
+      ></dxi-column>
+      <dxi-column
+        caption="Categoría"
+        i18n-caption
+        [calculateCellValue]="categoriaTexto"
+        [calculateSortValue]="ordenFila"
+        [allowEditing]="false"
+        [minWidth]="220"
+      ></dxi-column>
+      <dxi-column dataField="codigo" caption="Código de cuenta" i18n-caption cssClass="cc-col-editable" [width]="180"></dxi-column>
+      <dxi-column dataField="nombre" caption="Nombre de la cuenta" i18n-caption cssClass="cc-col-editable" [minWidth]="220">
+        <dxi-validation-rule type="required" message="El nombre de la cuenta es obligatorio" i18n-message></dxi-validation-rule>
+      </dxi-column>
+
+      <!-- Título del grupo: el chip de color del tipo y la cantidad de cuentas. -->
+      <div *dxTemplate="let celda of 'grupoTipo'" class="cc-plan-grupo">
+        <ng-container *ngIf="grupo(celda.value) as info">
+          <span class="cc-chip-tipo" [attr.data-tipo]="info.clave">{{ info.plural }}</span>
+          <span class="cc-plan-grupo-cantidad" i18n>{cantidadGrupo(celda.data), plural, =1 {1 cuenta} other {{{ cantidadGrupo(celda.data) }} cuentas}}</span>
+        </ng-container>
+      </div>
+    </dx-data-grid>
+  </div>
 </div>

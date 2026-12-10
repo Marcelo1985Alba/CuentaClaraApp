@@ -55,6 +55,8 @@ swa-cli.config.json
 /api/CuentaClaraAPI/CuentaClara.Infrastructure/obj/project.nuget.cache
 /api/CuentaClaraAPI/CuentaClara.Tests/bin
 /api/CuentaClaraAPI/CuentaClara.Tests/obj
+/api/CuentaClaraAPI/CuentaClara.Volumen/bin
+/api/CuentaClaraAPI/CuentaClara.Volumen/obj
 
 # Salida de Playwright (e2e)
 packages/angular/test-results

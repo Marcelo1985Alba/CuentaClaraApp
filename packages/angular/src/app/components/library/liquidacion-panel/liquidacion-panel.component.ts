@@ -7,7 +7,6 @@ import { DxButtonModule } from 'devextreme-angular/ui/button';
 import { DxDataGridModule, DxDataGridTypes } from 'devextreme-angular/ui/data-grid';
 import { DxLoadIndicatorModule } from 'devextreme-angular/ui/load-indicator';
 import { confirm } from 'devextreme/ui/dialog';
-import notify from 'devextreme/ui/notify';
 import {
   CategoriaConcepto,
   ConceptoDto,
@@ -28,7 +27,9 @@ import {
   parseFecha,
 } from 'src/app/core/liquidaciones/liquidaciones.formato';
 import { LiquidacionesPipesModule } from 'src/app/core/liquidaciones/liquidaciones.pipes';
+import { ContadorModule } from 'src/app/core/liquidaciones/contador.directive';
 import { destacarFilaGuardada } from 'src/app/core/liquidaciones/filas';
+import { avisar } from 'src/app/core/avisos/avisos';
 import { LiquidacionesService, mensajeApi } from 'src/app/core/liquidaciones/liquidaciones.service';
 
 /** Lo que el historial necesita para actualizar su fila sin volver a pedir la lista. */
@@ -54,7 +55,10 @@ function escaparHtml(texto: string): string {
 
 /**
  * Panel de detalle de una liquidación del historial (SPEC 03, P3 y H4). Se abre con Morph desde la fila
- * (patrón M4 d del SPEC 02, como user-panel-edit y contact-panel). La categoría de cada concepto se guarda al cambiarla.
+ * (patrón M4 d del SPEC 02). La categoría de cada concepto se guarda al cambiarla.
+ *
+ * SPEC 07 (H1): con el panel abierto, el contenido de otra liquidación entra con un fundido; los totales cuentan con
+ * `ccContador`; al borrar, el historial hace salir la fila antes de recargar.
  */
 @Component({
   selector: 'liquidacion-panel',
@@ -97,6 +101,12 @@ export class LiquidacionPanelComponent implements OnChanges, OnDestroy {
 
   borrando = false;
 
+  /**
+   * El contenido entra con un fundido (`cc-liq-panel-fundido`, SPEC 07, H1) cuando se cambia de liquidación con el
+   * panel abierto. Al abrirlo no: la apertura ya es el Morph desde la fila.
+   */
+  fundir = false;
+
   private carga?: Subscription;
 
   /** Conceptos cuya categoría la API acaba de guardar (para el feedback de la fila en onRowUpdated). */
@@ -108,6 +118,7 @@ export class LiquidacionPanelComponent implements OnChanges, OnDestroy {
     // Se recarga en cada apertura (el historial vuelve el id a null al cerrar). Con null se conserva el detalle
     // para que el panel no se vacíe mientras se cierra.
     if (changes['liquidacionId'] && this.liquidacionId) {
+      this.fundir = !changes['isOpened'] && this.isOpened && !!this.detalle;
       this.cargar(this.liquidacionId);
     }
   }
@@ -167,12 +178,12 @@ export class LiquidacionPanelComponent implements OnChanges, OnDestroy {
             ? camposClasificacion(concepto)
             : { categoria, tipo: tipoCategoria(categoria), clasificadoManual: true });
           this.guardados.add(e.key);
-          notify($localize`Categoría actualizada`, 'success', 2000);
+          avisar($localize`Categoría actualizada`, 'exito');
           resolve(false);
         },
         error: (error) => {
           Object.assign(e.newData, camposClasificacion(e.oldData));
-          notify(mensajeApi(error) ?? $localize`No se pudo cambiar la categoría.`, 'error', 4000);
+          avisar(mensajeApi(error) ?? $localize`No se pudo cambiar la categoría.`, 'error');
           resolve(false);
         },
       });
@@ -211,7 +222,7 @@ export class LiquidacionPanelComponent implements OnChanges, OnDestroy {
     this.liquidaciones.descargarExcel(this.detalle)
       .pipe(finalize(() => this.descargando = null))
       .subscribe({
-        error: (error) => notify(mensajeApi(error) ?? $localize`No se pudo descargar el Excel.`, 'error', 4000),
+        error: (error) => avisar(mensajeApi(error) ?? $localize`No se pudo descargar el Excel.`, 'error'),
       });
   }
 
@@ -223,7 +234,7 @@ export class LiquidacionPanelComponent implements OnChanges, OnDestroy {
     this.liquidaciones.descargarOriginal(this.detalle)
       .pipe(finalize(() => this.descargando = null))
       .subscribe({
-        error: (error) => notify(mensajeApi(error) ?? $localize`No se pudo descargar el archivo original.`, 'error', 4000),
+        error: (error) => avisar(mensajeApi(error) ?? $localize`No se pudo descargar el archivo original.`, 'error'),
       });
   }
 
@@ -245,12 +256,12 @@ export class LiquidacionPanelComponent implements OnChanges, OnDestroy {
       .pipe(finalize(() => this.borrando = false))
       .subscribe({
         next: () => {
-          notify($localize`Liquidación borrada`, 'success', 2000);
+          avisar($localize`Liquidación borrada`, 'exito');
           this.detalle = null;
           this.borrada.emit(detalle.id);
           this.cerrar();
         },
-        error: (error) => notify(mensajeApi(error) ?? $localize`No se pudo borrar la liquidación.`, 'error', 4000),
+        error: (error) => avisar(mensajeApi(error) ?? $localize`No se pudo borrar la liquidación.`, 'error'),
       });
   }
 
@@ -295,6 +306,7 @@ export class LiquidacionPanelComponent implements OnChanges, OnDestroy {
     DxDataGridModule,
     DxLoadIndicatorModule,
     LiquidacionesPipesModule,
+    ContadorModule,
   ],
   declarations: [LiquidacionPanelComponent],
   exports: [LiquidacionPanelComponent],

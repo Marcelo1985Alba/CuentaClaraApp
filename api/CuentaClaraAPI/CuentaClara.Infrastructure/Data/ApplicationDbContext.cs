@@ -54,9 +54,15 @@ namespace CuentaClara.Infrastructure.Data
                 e.Property(l => l.HashSha256).HasMaxLength(64).IsUnicode(false).IsRequired();
                 e.Property(l => l.SubidoPorUserId).HasMaxLength(450);
                 e.Property(l => l.SubidoPorNombre).HasMaxLength(200).IsRequired();
+                // Columnas guardadas (SPEC 07, B4): las mantiene LiquidacionService.
+                e.Property(l => l.TotalDeducciones).HasColumnType("decimal(18,2)");
 
                 e.HasIndex(l => l.HashSha256).IsUnique();
                 e.HasIndex(l => new { l.Procesadora, l.NumeroLiquidacion }).IsUnique();
+                // Filtros y órdenes del historial y del resumen (SPEC 07, B2 y B3).
+                e.HasIndex(l => l.FechaLiquidacion);
+                e.HasIndex(l => l.FechaCargaUtc);
+                e.HasIndex(l => l.ConceptosSinClasificar);
 
                 // FK a Users sin navegación en Domain: si se borra el usuario, la liquidación queda con SubidoPorNombre.
                 e.HasOne<AppUser>()

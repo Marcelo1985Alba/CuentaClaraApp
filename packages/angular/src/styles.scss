@@ -8,6 +8,8 @@
 @use "app/theme/styles/auth";
 @use "app/theme/styles/navegacion";
 @use "app/theme/styles/liquidaciones";
+@use "app/theme/styles/pantallas";
+@use "app/theme/styles/admin";
 
 :root {
   --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", roboto, sans-serif;

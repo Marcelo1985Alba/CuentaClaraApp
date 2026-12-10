@@ -1,8 +1,8 @@
 ﻿namespace CuentaClara.Domain.Entities.Liquidaciones
 {
     /// <summary>
-    /// Fila del historial de liquidaciones: la cabecera más los valores calculados sobre los conceptos,
-    /// sin cargar los conceptos ni el archivo original.
+    /// Fila del historial de liquidaciones: la cabecera con sus columnas guardadas (TotalDeducciones y
+    /// ConceptosSinClasificar, SPEC 07), sin cargar los conceptos ni el archivo original.
     /// </summary>
     public class LiquidacionResumen
     {
@@ -15,10 +15,10 @@
         public decimal ImporteBruto { get; set; }
         public decimal ImporteNeto { get; set; }
 
-        /// <summary>Suma de los importes de los conceptos que no son VentasBrutas.</summary>
+        /// <summary>Liquidacion.TotalDeducciones: suma de los importes de los conceptos que no son VentasBrutas.</summary>
         public decimal TotalDeducciones { get; set; }
 
-        /// <summary>Cantidad de conceptos con categoría SinClasificar.</summary>
+        /// <summary>Liquidacion.ConceptosSinClasificar: cantidad de conceptos con categoría SinClasificar.</summary>
         public int SinClasificar { get; set; }
 
         public string SubidoPorNombre { get; set; } = null!;

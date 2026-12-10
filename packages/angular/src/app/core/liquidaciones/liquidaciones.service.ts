@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, catchError, from, map, switchMap, throwError } from 'rxjs';
 import { saveAs } from 'file-saver-es';
@@ -7,6 +7,8 @@ import { IApiResponse, IApiResponseData } from 'src/app/core/models/response/res
 import {
   CategoriaConcepto,
   ConceptoDto,
+  ConsultaLiquidaciones,
+  ConsultaResumenLiquidaciones,
   CorreccionConcepto,
   FormatoEjemplo,
   LiquidacionDto,
@@ -15,7 +17,32 @@ import {
   LiquidacionPreviewDto,
   LiquidacionesListaDto,
   Procesadora,
+  ResumenLiquidacionesDto,
 } from './liquidaciones.models';
+
+/** Lista blanca de `orden` de `GET /api/Liquidaciones` (SPEC 07, B2). */
+export const ORDENES_LIQUIDACIONES = [
+  'fechaLiquidacion',
+  'fechaCarga',
+  'procesadora',
+  'numeroLiquidacion',
+  'importeBruto',
+  'totalDeducciones',
+  'importeNeto',
+  'sinClasificar',
+] as const;
+
+export type CampoOrdenLiquidaciones = typeof ORDENES_LIQUIDACIONES[number];
+
+/** `take` máximo que acepta la API (SPEC 07, B1). */
+export const TAKE_MAXIMO = 200;
+
+/** Query sin los valores vacíos: `undefined`, `null`, `''` y `false` no se envían. */
+function parametros(valores: Record<string, string | number | boolean | null | undefined>): HttpParams {
+  return Object.entries(valores).reduce((params, [clave, valor]) => (
+    valor === undefined || valor === null || valor === '' || valor === false ? params : params.set(clave, String(valor))
+  ), new HttpParams());
+}
 
 /**
  * Cliente de `api/Liquidaciones` (SPEC 03): un método por endpoint. Todo pasa por HttpClient, así el
@@ -46,8 +73,28 @@ export class LiquidacionesService {
     return this.http.post<IApiResponseData<LiquidacionGuardadaDto>>(this.baseUrl, body);
   }
 
-  listar(): Observable<IApiResponseData<LiquidacionesListaDto>> {
-    return this.http.get<IApiResponseData<LiquidacionesListaDto>>(this.baseUrl);
+  /**
+   * `GET /` paginado (SPEC 07, B1 y B2): `{ puedeBorrar, items, total }`. `take` se acota a 1..200 y la búsqueda va
+   * sin espacios a los costados.
+   */
+  listar(consulta: ConsultaLiquidaciones): Observable<IApiResponseData<LiquidacionesListaDto>> {
+    const params = parametros({
+      skip: Math.max(0, Math.floor(consulta.skip)),
+      take: Math.min(TAKE_MAXIMO, Math.max(1, Math.floor(consulta.take))),
+      orden: consulta.orden,
+      busqueda: consulta.busqueda?.trim(),
+      desde: consulta.desde,
+      hasta: consulta.hasta,
+      procesadora: consulta.procesadora,
+      conPendientes: consulta.conPendientes,
+    });
+    return this.http.get<IApiResponseData<LiquidacionesListaDto>>(this.baseUrl, { params });
+  }
+
+  /** `GET /resumen` (SPEC 07, B3): cantidad, neto, pendientes, reparto por procesadora y serie mensual. */
+  resumen(consulta: ConsultaResumenLiquidaciones): Observable<IApiResponseData<ResumenLiquidacionesDto>> {
+    const params = parametros({ desde: consulta.desde, hasta: consulta.hasta, procesadora: consulta.procesadora });
+    return this.http.get<IApiResponseData<ResumenLiquidacionesDto>>(`${this.baseUrl}/resumen`, { params });
   }
 
   obtener(id: string): Observable<IApiResponseData<LiquidacionDto>> {

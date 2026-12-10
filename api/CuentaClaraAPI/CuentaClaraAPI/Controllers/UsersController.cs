@@ -18,6 +18,7 @@ namespace CuentaClara.API.Controllers
     /// </summary>
     [ApiController]
     [Route("api/[controller]")]
+    [ModeloInvalidoComoApiResult]
     public class UsersController : ControllerBase
     {
         private const string AuthCookieName = "AuthToken";
@@ -43,12 +44,17 @@ namespace CuentaClara.API.Controllers
             SameSite = SameSiteMode.None, // Permite enviar cookies entre dominios distintos (CORS)
         };
 
+        /// <summary>
+        /// Usuarios paginados en el servidor (SPEC 07, B1 y B5): skip, take (1 a 200), orden (nombre, usuario o
+        /// email, con "-" para descendente), busqueda y rol (Admin, Cliente, otro nombre de rol o sin-rol).
+        /// Responde { items, total }, cada usuario con sus roles.
+        /// </summary>
         [HttpGet]
         [Authorize(Roles = NombresRoles.Admin)]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll([FromQuery] ConsultaUsuarios consulta)
         {
-            var result = await _userService.GetAllAsync();
-            return this.OkResult(result.Users, "Usuarios obtenidos correctamente");
+            var result = await _userService.ListarAsync(consulta);
+            return this.OkResult(result.Pagina, "Usuarios obtenidos correctamente");
         }
 
         /// <summary>
@@ -61,10 +67,7 @@ namespace CuentaClara.API.Controllers
         [Authorize]
         public async Task<IActionResult> Me()
         {
-            // JwtBearer mapea el claim "nameid" del token a ClaimTypes.NameIdentifier;
-            // se acepta también "nameid" por si algún día se desactiva MapInboundClaims.
-            var id = User.FindFirstValue(ClaimTypes.NameIdentifier)
-                ?? User.FindFirstValue(JwtRegisteredClaimNames.NameId);
+            var id = IdUsuarioActual();
             if (string.IsNullOrEmpty(id)) return this.UnauthorizedResult("Sesión inválida");
 
             var result = await _userService.GetByIdAsync(id);
@@ -89,17 +92,19 @@ namespace CuentaClara.API.Controllers
             return this.OkResult(result.User);
         }
 
-        // Alta por administrador (SPEC 06): ya no es anónimo.
+        /// <summary>
+        /// Alta por administrador (SPEC 06: ya no es anónimo; SPEC 07, B6): 200 con el UserDto y sus roles.
+        /// 400 con errors (en español) ante un rol inexistente o los errores de Identity; 409 si el nombre de
+        /// usuario o el email ya existen.
+        /// </summary>
         [HttpPost("register")]
         [Authorize(Roles = NombresRoles.Admin)]
         public async Task<IActionResult> Register(CreateUserDto createUserDto)
         {
             var result = await _userService.CreateAsync(createUserDto);
+            if (!result.Success) return this.ErrorResult(result.Error, result.ErrorMessage, result.Errores);
 
-            if (!result.Success) return this.BadRequestResult("Error al registrar el usuario");
-
-            return this.CreatedResult("GetById", result.UserId, createUserDto);
-            //return CreatedAtAction(nameof(GetById), new { id = result.UserId }, null);
+            return this.OkResult(result.User, "Usuario creado correctamente");
         }
 
         [HttpPost("login")]
@@ -210,26 +215,36 @@ namespace CuentaClara.API.Controllers
 
 
 
+        /// <summary>
+        /// Edición (SPEC 07, B7): 200 con el UserDto. Sin "roles" en el body los roles no cambian; con una lista,
+        /// quedan esos. 409 si el usuario de la sesión se quita Admin o si no queda ningún Admin; 404 si no existe.
+        /// </summary>
         [HttpPut("{id}")]
         [Authorize(Roles = NombresRoles.Admin)]
         public async Task<IActionResult> Update(string id, UpdateUserDto updateUserDto)
         {
-            var result = await _userService.UpdateAsync(id, updateUserDto);
+            var result = await _userService.UpdateAsync(id, updateUserDto, IdUsuarioActual());
+            if (!result.Success) return this.ErrorResult(result.Error, result.ErrorMessage, result.Errores);
 
-            if (!result.Success) return  this.NotFoundResult($"Usuario con ID {id} no encontrado");
-
-            return this.OkResult();
+            return this.OkResult(result.User, "Usuario actualizado correctamente");
         }
 
+        /// <summary>Borrado (SPEC 07, B7): 204. 409 sobre el usuario de la sesión o si no queda ningún Admin; 404 si no existe.</summary>
         [HttpDelete("{id}")]
         [Authorize(Roles = NombresRoles.Admin)]
         public async Task<IActionResult> Delete(string id)
         {
-            var result = await _userService.DeleteAsync(id);
-
-            if (!result.Success) return this.NotFoundResult($"Usuario con ID {id} no encontrado");
+            var result = await _userService.DeleteAsync(id, IdUsuarioActual());
+            if (!result.Success) return this.ErrorResult(result.Error, result.ErrorMessage);
 
             return this.NoContent();
         }
+
+        /// <summary>
+        /// Id del usuario de la sesión (claim NameId del JWT). JwtBearer mapea "nameid" a ClaimTypes.NameIdentifier;
+        /// se acepta también "nameid" por si algún día se desactiva MapInboundClaims.
+        /// </summary>
+        private string? IdUsuarioActual() =>
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue(JwtRegisteredClaimNames.NameId);
     }
 }

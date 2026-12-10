@@ -8,12 +8,7 @@
 
 // Las de la aurora están en _aurora.scss (compartida con el sidebar, SPEC 06).
 
-// Ángulo del borde vivo del botón principal.
-@property --cc-angulo {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
+// El ángulo del borde vivo (--cc-angulo) está en _motion.scss, con la clase compartida .cc-borde-vivo (SPEC 07, C8).
 
 // ---------- Marco ----------
 
@@ -654,12 +649,14 @@ cc-auth-escena {
   }
 }
 
-// Botón "Iniciar sesión": estados y borde vivo (gira solo con hover o foco de teclado).
+/* Botón "Iniciar sesión". El borde vivo (gira solo con hover o foco de teclado) es la clase compartida .cc-borde-vivo
+   de _motion.scss (SPEC 07, C8): acá solo se le pasan los colores del panel y el radio del botón (10 px → anillo de 12). */
 .login-form .btn-sign-in {
-  position: relative;
-  isolation: isolate;
+  --cc-borde-vivo-1: var(--auth-borde-vivo-1);
+  --cc-borde-vivo-2: var(--auth-borde-vivo-2);
+  --cc-borde-vivo-radio: 10px;
+
   min-height: 44px;
-  overflow: visible;
   font-weight: 600;
 
   .dx-button-content {
@@ -667,36 +664,6 @@ cc-auth-escena {
     align-items: center;
     justify-content: center;
     min-height: 42px;
-    overflow: hidden;
-    border-radius: inherit;
-  }
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: -2px;
-    z-index: -1;
-    padding: 2px;
-    border-radius: 12px;
-    background: conic-gradient(from var(--cc-angulo), transparent 0deg, var(--auth-borde-vivo-1) 80deg, var(--auth-borde-vivo-2) 130deg, transparent 210deg);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--dur-base) var(--ease-out);
-
-    // Solo el anillo de 2 px: la máscara recorta el centro (content-box) del degradado.
-
-    // stylelint-disable-next-line property-no-vendor-prefix
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    /* stylelint-disable-next-line property-no-vendor-prefix */
-    -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    mask-composite: exclude;
-  }
-
-  &:hover::before,
-  &:focus-visible::before {
-    opacity: 1;
-    animation: cc-borde-vivo calc(var(--dur-spring) * 4) var(--ease-linear) infinite;
   }
 }
 
@@ -994,18 +961,11 @@ app-header language-switcher {
   }
 }
 
-@keyframes cc-borde-vivo {
-  to {
-    --cc-angulo: 360deg;
-  }
-}
-
 // ---------- Accesibilidad ----------
 
 @media (prefers-reduced-motion: reduce) {
   .auth-aurora,
   .login-form.cc-sacudir,
-  .login-form .btn-sign-in::before,
   .escena,
   .escena-renglon,
   .escena-chip,
@@ -1034,8 +994,7 @@ app-header language-switcher {
 @media (forced-colors: active) {
   .auth-aurora,
   .auth-marca::after,
-  .auth-panel-aurora,
-  .login-form .btn-sign-in::before {
+  .auth-panel-aurora {
     display: none;
   }
 

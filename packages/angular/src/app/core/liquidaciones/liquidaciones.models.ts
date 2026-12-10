@@ -1,5 +1,6 @@
 // Modelos de liquidaciones de procesadoras de pago (SPEC 03). Espejan los DTOs de la API:
 // los enums viajan como string (JsonStringEnumConverter) y las fechas como ISO.
+import { IConsultaPagina, IPagina } from 'src/app/core/models/pagina';
 
 export type Procesadora = 'MercadoPago' | 'Payway' | 'Getnet';
 
@@ -77,10 +78,50 @@ export interface LiquidacionResumenDto {
   fechaCarga: string;
 }
 
-/** `GET /api/Liquidaciones`. */
-export interface LiquidacionesListaDto {
+/** `GET /api/Liquidaciones` (SPEC 07, B2): una página (`items`) y el total con los filtros aplicados. */
+export interface LiquidacionesListaDto extends IPagina<LiquidacionResumenDto> {
   puedeBorrar: boolean;
-  items: LiquidacionResumenDto[];
+}
+
+/** Período del historial (SPEC 07, H1). Se convierte a `desde` / `hasta` en core/liquidaciones/periodos.ts. */
+export type PeriodoHistorial = 'este-mes' | 'mes-anterior' | 'ultimos-3-meses' | 'este-anio' | 'todo';
+
+/** Filtros del encabezado del historial. `procesadora: null` es "Todas". */
+export interface FiltrosLiquidaciones {
+  periodo: PeriodoHistorial;
+  procesadora: Procesadora | null;
+  conPendientes: boolean;
+  busqueda: string;
+}
+
+/**
+ * Query de `GET /api/Liquidaciones` (SPEC 07, B1 y B2). `orden`: `campo` o `-campo` de la lista blanca
+ * (`ORDENES_LIQUIDACIONES`); `desde` / `hasta` en `yyyy-MM-dd`, inclusivos.
+ */
+export interface ConsultaLiquidaciones extends IConsultaPagina {
+  desde?: string;
+  hasta?: string;
+  procesadora?: Procesadora | null;
+  conPendientes?: boolean;
+}
+
+/** Query de `GET /api/Liquidaciones/resumen` (SPEC 07, B3): los filtros de la grilla salvo búsqueda y pendientes. */
+export interface ConsultaResumenLiquidaciones {
+  desde?: string;
+  hasta?: string;
+  procesadora?: Procesadora | null;
+}
+
+/** `GET /api/Liquidaciones/resumen` (SPEC 07, B3). */
+export interface ResumenLiquidacionesDto {
+  cantidad: number;
+  importeNeto: number;
+  /** Liquidaciones con al menos un concepto sin clasificar. */
+  conPendientes: number;
+  /** Siempre las 3 procesadoras (con 0 si no hay). */
+  porProcesadora: { procesadora: Procesadora; cantidad: number; importeNeto: number }[];
+  /** A lo sumo 12 meses continuos, en orden; `mes` = `yyyy-MM`. */
+  porMes: { mes: string; importeNeto: number }[];
 }
 
 /** Corrección manual de la revisión: se envía en `correcciones` al guardar. */

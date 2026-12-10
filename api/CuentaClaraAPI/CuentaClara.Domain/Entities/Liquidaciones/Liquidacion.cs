@@ -34,6 +34,15 @@
 
         public DateTime FechaCargaUtc { get; set; }
 
+        /// <summary>
+        /// Suma de los importes de los conceptos con Categoria != VentasBrutas (SPEC 07, B4). Columna guardada:
+        /// la mantiene LiquidacionService al guardar y al recategorizar, en la misma transacción que los conceptos.
+        /// </summary>
+        public decimal TotalDeducciones { get; set; }
+
+        /// <summary>Cantidad de conceptos con Categoria == SinClasificar (SPEC 07, B4). Columna guardada, como TotalDeducciones.</summary>
+        public int ConceptosSinClasificar { get; set; }
+
         public List<ConceptoLiquidacion> Conceptos { get; set; } = new();
 
         public LiquidacionArchivo? Archivo { get; set; }

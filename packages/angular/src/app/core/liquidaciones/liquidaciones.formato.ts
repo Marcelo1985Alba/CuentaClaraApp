@@ -12,6 +12,26 @@ const importeIntl = new Intl.NumberFormat($localize.locale || 'es', {
   useGrouping: 'always' as unknown as boolean,
 });
 
+// Cantidades (KPIs del historial): enteros con el mismo separador de miles que los importes.
+const enteroIntl = new Intl.NumberFormat($localize.locale || 'es', {
+  maximumFractionDigits: 0,
+  useGrouping: 'always' as unknown as boolean,
+});
+
+// Tamaño de archivo (ficha del asistente): "245 kB", "1,2 MB" en el idioma del build.
+const kilobytesIntl = new Intl.NumberFormat($localize.locale || 'es', {
+  style: 'unit',
+  unit: 'kilobyte',
+  unitDisplay: 'short',
+  maximumFractionDigits: 0,
+});
+const megabytesIntl = new Intl.NumberFormat($localize.locale || 'es', {
+  style: 'unit',
+  unit: 'megabyte',
+  unitDisplay: 'short',
+  maximumFractionDigits: 1,
+});
+
 export const FORMATO_IMPORTE = {
   formatter: (value: number | Date): string => importeIntl.format(Number(value)),
 };
@@ -55,6 +75,19 @@ export function formatFechaHora(iso: string | null | undefined): string {
 
 export function formatImporte(value: number | null | undefined): string {
   return value === null || value === undefined ? '' : importeIntl.format(value);
+}
+
+export function formatEntero(value: number | null | undefined): string {
+  return value === null || value === undefined ? '' : enteroIntl.format(Math.round(value));
+}
+
+/** Bytes → kB (hasta 1000 kB) o MB, con base 1024 como el límite de 10 MB del asistente. */
+export function formatTamano(bytes: number | null | undefined): string {
+  if (bytes === null || bytes === undefined || bytes < 0) {
+    return '';
+  }
+  const kb = bytes / 1024;
+  return kb < 1000 ? kilobytesIntl.format(Math.max(1, Math.round(kb))) : megabytesIntl.format(kb / 1024);
 }
 
 /** "desde – hasta", o la única fecha informada. */

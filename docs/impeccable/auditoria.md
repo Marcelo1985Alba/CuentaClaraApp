@@ -541,3 +541,191 @@ A eso se suman las pruebas con `curl` de los permisos de la API real (403 para `
 | --- | --- | :---: | --- | --- |
 | S6-E1 | Al sacar los módulos demo de `AppModule` desapareció el `HttpClientModule` (llegaba con `PlanningTaskListModule`) y la app no arrancaba | P0 | Corregido | `HttpClientModule` explícito en `AppModule`, así rige el `AuthInterceptor`. |
 | S6-E2 | La tabla de roles real es `AspNetRoles`, no `Roles` (que es la del `IdentityRole` base, sin uso) | — | Documentado | `CLAUDE.md` lo aclara. No se cambia el esquema en este spec. |
+
+## SPEC 07 — Pantallas modernas
+
+### Critique de las 5 pantallas (paso 19, Q5)
+
+Fecha: 2026-12-10. Alcance: Importar (`#/liquidaciones/importar`), Historial (`#/liquidaciones/historial`), Plan de cuentas (`#/liquidaciones/plan-cuentas`), Usuarios (`#/admin-users-list`) y Roles (`#/admin-role-list`), en 1440×900, 768×1024 y 390×844, en los dos temas. Además, los estados:
+- Importar: procesadora elegida, archivo vacío, ficha del archivo, Revisión y Listo;
+- Historial: panel abierto, error, vacío, sin resultados y encabezado compacto;
+- Plan de cuentas como Cliente (solo lectura);
+- Usuarios: tarjetas, alta, ver y aviso de "Copiar";
+- Roles: popup de editar y de alta (segunda apertura).
+
+Método:
+- **Corrida delegada, sin acceso al usuario.** Las preguntas de Impeccable no se hicieron ("Questions skipped: delegated run"): las decisiones que necesitan al usuario quedan como Descartado con su motivo o en "Preguntas abiertas".
+- **Dos evaluadores aislados:** A hizo la revisión de diseño sobre el código y unas 45 capturas, sin ver el detector. B corrió el detector y juntó la evidencia del navegador.
+- **Evidencia:**
+  - capturas con la API mockeada (Playwright con el Chrome instalado y el `ng serve` de la configuración `e2e`);
+  - el detector de Impeccable por CDP sobre 78 estados (`detect --cdp`) y por CLI sobre los archivos del SPEC 07;
+  - axe-core en cada estado;
+  - sondas propias: columnas visibles, padres ARIA, foco, colores forzados y segunda apertura del popup.
+- Las capturas y los scripts quedaron fuera del repo. El spec temporal se borró.
+
+**Puntaje antes de las correcciones: 26/40 (Aceptable).** Visibilidad del estado 3, mundo real 3, control 3, consistencia 2, prevención de errores 3, reconocimiento 2, flexibilidad 2, estética 3, recuperación de errores 3, ayuda 2. Después de las correcciones no se volvió a puntuar con un evaluador aislado.
+
+**Especificidad:** "la mitad es propia y la otra mitad es intercambiable".
+- **Lo propio está en Liquidaciones:** la banda de cuadre, que cierra en "Diferencia 0,00" con un tilde (una forma, no solo un color); el ámbar como único hilo de "sin clasificar"; y el anillo de la marca como indicador de carga y como hito.
+- **Lo intercambiable estaba en Administración:** barras laterales de color, una etiqueta encima del título y avatares que recortaban las iniciales.
+- **Lo que tapaba la capa propia eran valores por defecto de DevExtreme:** columnas en "…", la fila enfocada en menta o en azul Fluent y el globo de validación encima de las reglas.
+
+Las correcciones van sobre esos dos últimos frentes.
+
+| N° | Dónde | Hallazgo | Sev. | Estado | Acción o motivo |
+| --- | --- | --- | :---: | --- | --- |
+| S7-F1 | Roles · popup | En la segunda apertura por Morph, el diálogo quedaba invisible (`opacity: 0` en línea, que deja el fundido del cierre porque `toPopup` pone `animation: null`). El foco iba a un campo invisible | P0 | Corregido | `MorphService.toPopup` quita el `opacity` en línea del contenido antes y después del Morph. `pantallas.spec.ts` comprueba la opacidad 1 en la segunda apertura. |
+| S7-F2 | Usuarios · alta · contraseña | El globo "La contraseña no cumple las reglas." tapaba la primera regla mientras se escribía | P1 | Corregido | Las reglas dejan 36 px con `.dx-invalid`. El campo usa `validationMessageMode="always"`: el mensaje y su lugar no dependen del foco (ver S7-E1). |
+| S7-F3 | Importar · Revisión · 390 | Los importes se partían entre dígitos ("1.284.500,5 / 0") por `overflow-wrap: anywhere` | P1 | Corregido | `.cc-total-valor` con `white-space: nowrap` y `clamp(16px, 4.2vw, 20px)`. `.cc-totales` usa `auto-fit` con `minmax(min(100%, 164px), 1fr)`. |
+| S7-F4 | Historial · grilla · 1440 | "Comercio" no entra y cada fila muestra el "…" de la columna adaptativa | P2 | Descartado | El orden en que se ocultan las columnas es la decisión R2 del SPEC 03 (primero "Comercio" y "Fecha de carga"). El "…" abre la fila de detalle de DevExtreme y "Comercio" sigue disponible en "Columnas". |
+| S7-F5 | Usuarios · grilla · 1440 | "Teléfono" (U1) se ocultaba: el ancho óptimo de "Usuario" la mandaba al "…" | P2 | Corregido | "Usuario" lleva `[width]` 340 desde 600 px (`matchMedia`, sin desbordar a 390) y `minWidth` 220. La sonda lo confirma: las 4 columnas a 1440. |
+| S7-F6 | Panel de liquidación · conceptos | "Cuenta" y "Clasificación" se ocultan y aparece "…" junto a la celda editable | P2 | Descartado | Es la grilla de conceptos del SPEC 03 (columnas y prioridades), que este spec no rediseña. |
+| S7-F7 | Revisión y panel · Categoría | La única celda editable no tenía ninguna señal de que es un selector | P2 | Corregido | Un chevron con máscara SVG en `currentcolor` (avance neto 0, así no baja solo de línea) y, en la fila sin clasificar, el texto subrayado con guiones. |
+| S7-F8 | Plan de cuentas · Admin | Las celdas de código y nombre se editan, pero solo cambiaba el cursor | P2 | Corregido | Con `hover: hover`, tinte esmeralda al 6 % y borde interno al 45 % sobre `cc-col-editable`. |
+| S7-F9 | Plan · "Otros cargos" | La categoría sin código no se marca y exporta sin cuenta | P2 | Descartado | Necesita contenido nuevo (texto "Sin código", regla en `onRowPrepared`): lo decide el usuario. Ver "Preguntas abiertas". |
+| S7-F10 | Plan · banda de solo lectura | `border-left` de 4 px (franja lateral, prohibida por el piso de oficio) | P2 | Corregido | Se quitó la franja: quedan el borde de 1 px, el fondo y el candado. |
+| S7-F11 | Avisos `.cc-aviso` | `border-left` de 4 px | P2 | Corregido | Borde completo de 1 px al 45 % del color del aviso, fondo al 6 % y `padding` parejo. |
+| S7-F12 | `.cc-admin-alerta` | `border-left` de 4 px | P2 | Corregido | Se quitó la franja: el borde completo pasa al 45 % y el ícono se queda. |
+| S7-F13 | Panel de usuario | `.cc-usuario-panel-modo`, una etiqueta encima del `h2` (en el alta decía "Nuevo usuario" dos veces) | P2 | Corregido | El `<p>` queda solo para lectores de pantalla (`cc-sr-only`) y se borró su estilo visual. |
+| S7-F14 | Roles · avatares apilados | Con −8 px de solapamiento, "AP" se leía "AI" | P2 | Corregido | El solapamiento baja a −4 px. |
+| S7-F15 | Usuarios · tarjetas | Los emails se cortaban en cualquier carácter | P2 | Corregido | Una línea con puntos suspensivos y el email completo en `title` (en la tarjeta y en la celda de la grilla). |
+| S7-F16 | Importar · Listo | El hito aparecía con el encabezado compactado, porque se arrastraba el scroll de Revisión | P2 | Corregido | `irAPaso` vuelve arriba en los contenedores con scroll (`volverArriba()`). |
+| S7-F17 | Morph (fila a panel, tarjeta o botón a popup) | `::view-transition-group(cc-morph)` duraba 600 ms con resorte en la acción diaria (C10: 240 ms o menos) | P2 | Corregido | `--dur-base` con `--ease-out` en `_motion.scss`. |
+| S7-F18 | Panel de liquidación | Resorte de 600 ms contra los 240 ms del panel de usuario | P2 | Corregido | Los dos paneles usan `transform var(--dur-base) var(--ease-out)`, y la sombra queda fija (sin transición). |
+| S7-F19 | Encabezado común | La entrada duraba unos 500 ms y movía el título dos veces (cascada más `cc-page-in`) | P2 | Corregido | `cc-encabezado-entra`: solo opacidad, en `--dur-base`, con 0 s en movimiento reducido. |
+| S7-F20 | Encabezado · compactación | Anima `padding` y `grid-template-rows` atados al scroll | P3 | Descartado | C1 pide que el encabezado baje de altura, así que es inherente. Los e2e del C1 no muestran saltos en la grilla. |
+| S7-F21 | Estados de error | Muestran el mensaje de la API tal cual (en español aunque la interfaz esté en otro idioma, o vacío sin conexión) | P2 | Descartado | Los mensajes de la API van siempre en español (CLAUDE.md). Traducirlos por status cambia la lógica de error de 3 pantallas: queda en "Preguntas abiertas". |
+| S7-F22 | Roles · descripción | Los roles propios ("Auditor") prometen permisos que la app no aplica | P2 | Descartado | Es un texto nuevo sobre el modelo de permisos: lo decide el usuario. |
+| S7-F23 | Panel de usuario · roles | No avisa que los roles se aplican en el próximo inicio de sesión | P2 | Descartado | Texto nuevo; depende de la decisión de S7-F22. |
+| S7-F24 | Revisión · 1440 | 10 columnas con `wordWrapEnabled`: filas de 3 o 4 líneas | P2 | Descartado | Grilla de conceptos del SPEC 03. |
+| S7-F25 | Revisión · prioridades | "Cuenta" se ocultaba después que "Código de cuenta" | P3 | Descartado | Grilla de conceptos del SPEC 03. |
+| S7-F26 | Historial · fila enfocada | Menta saturado en claro y azul Fluent en oscuro, fuera de la paleta | P3 | Corregido | Tinte esmeralda al 14 % con el borde del mismo tinte. Si la celda tiene pendientes, conserva el ámbar al 22 %. |
+| S7-F27 | Historial · "Sin clasificar" | Los 0 pesaban lo mismo que los pendientes | P3 | Corregido | Los 0 van en `--cc-liq-muted`. |
+| S7-F28 | Historial · KPI | "Ver solo esas" con 0 pendientes se veía como acción | P3 | Corregido | Atenuado (`--cc-liq-muted`, 500) cuando no hay alerta ni filtro activo. El contraste sigue cumpliendo AA (e2e). |
+| S7-F29 | KPI "Neto acreditado" | Con 3 puntos y la escala desde 0, la curva es casi plana | P3 | Descartado | Es decorativa; cambiar la escala es lógica nueva del KPI. |
+| S7-F30 | Filtros | Etiqueta flotante en Historial y sin etiqueta en Usuarios | P3 | Descartado | Las etiquetas vienen del tema Fluent compacto y de lo que pide el spec para cada pantalla. |
+| S7-F31 | Encabezado y Listo | Palabras solas en la última línea | P3 | Corregido | `text-wrap: pretty` en la descripción y en el texto de los estados; `balance` en el título de los estados. `.cc-exito-texto` ya lo tenía (L7). |
+| S7-F32 | Historial · fechas | Sin cero inicial, la columna no alinea | P3 | Descartado | Es el formato `shortDate` de DevExtreme para cada idioma, y los e2e lo verifican. |
+| S7-F33 | Importar · "Siguiente" | El chevron quedaba a la izquierda (`iconPosition` no existe en devextreme-angular 24.2.5) | P3 | Corregido | `.dx-button[iconposition="right"] .dx-button-content { flex-direction: row-reverse }` con el margen del ícono invertido. |
+| S7-F34 | Importar · pasos 2 y 3 | "Anterior" y "Volver" nombran lo mismo | P3 | Descartado | Textos del spec (I1); los e2e buscan "Anterior". |
+| S7-F35 | Importar · Revisión | "Confirmar y guardar" al final de la grilla | P3 | Descartado | La Revisión se recorre entera antes de confirmar; fijar la barra tapa filas en pantallas bajas. |
+| S7-F36 | Importar · guardado y Listo | El hito ocurre dos veces (botón y Listo) | P3 | Descartado | C9 e I1 piden los dos hitos. Ver "Preguntas abiertas". |
+| S7-F37 | Importar · ficha | "Archivo leído" más chico que el resumen | P3 | Descartado | Textos y jerarquía de la ficha que define I1. |
+| S7-F38 | Importar · stepper en Listo | El paso 4 queda como actual | P3 | Descartado | Es correcto: Listo es el paso actual (`aria-current`) y la ficha de éxito lo cierra. |
+| S7-F39 | Importar · 390 · procesadoras | Tarjetas altas | P3 | Descartado | Las tarjetas de procesadora son del SPEC 03. |
+| S7-F40 | Usuarios · tarjetas | "Sin rol" quedaba 8 px más arriba | P3 | Corregido | `margin-top: 8px` en `.cc-usuario-tarjeta > .cc-chip-rol-vacio`. |
+| S7-F41 | Avatares | Todos del mismo verde | P3 | Descartado | Es el color único del avatar del SPEC 06 (T4). |
+| S7-F42 | Alta · foto | "Cambiar foto" sin foto | P3 | Descartado | `form-photo` es compartido y su texto es anterior a este spec. |
+| S7-F43 | Panel de usuario y popup de rol | El orden del botón primario cambia | P3 | Descartado | Es la convención de cada patrón (panel contra diálogo), y reordenar con `order` rompe el orden del foco. |
+| S7-F44 | Usuarios · 390 · panel | El panel queda debajo del encabezado | P3 | Descartado | Pasarlo a `position: fixed` rompe el Morph y tapa el toolbar (SPEC 06). |
+| S7-F45 | Selector de vista · menos de 480 px | Solo íconos, sin tooltip | P3 | Descartado | El `title` no se ve en táctil, que es justo ese tramo, y el nombre accesible ya es el texto. |
+| S7-F46 | Roles · tarjetas | Los pies quedan a distinta altura | P3 | Descartado | La diferencia es la nota de "no se puede borrar" debajo de los botones en los roles del sistema; el arreglo propuesto no la alinea. |
+| S7-F47 | Roles y Usuarios · foco de la tarjeta | Anillo del navegador en `article[tabindex]` | P3 | Corregido | `.cc-tarjeta[tabindex]:focus-visible` con el contorno esmeralda de 2 px y `cc-focus-in`. |
+| S7-F48 | Popup de rol · nombre de solo lectura | Se veía igual que un campo editable | P3 | Corregido | Borde punteado y fondo gris (`dx-state-readonly`). |
+| S7-F49 | Roles · "Ver usuarios" | Domina sobre la acción de la tarjeta | P3 | Descartado | Subjetivo: es el vínculo con Usuarios que pide el spec. |
+| S7-F50 | Borde vivo con foco | Giraba sin fin mientras el botón tuviera el foco | P3 | Corregido | Con foco y sin hover da una sola vuelta (solo dentro de `main.content`: el login no cambia). |
+| S7-F51 | Skeletons | El brillo anima `background-position` | P3 | Descartado | Es un indicador de carga: dura lo que tarda la respuesta. |
+| S7-F52 | `ccContador` | Cuenta 420 ms en cada cambio de filtro | P3 | Descartado | El contador lo pide el spec. |
+| S7-F53 | `.dx-button` global | Presión de 600 ms con resorte | P3 | Descartado | Es global (SPEC 02) y alcanza al login, que está fuera de alcance. |
+| S7-F54 | Transición de página | Dos `h1` superpuestos en el fundido cruzado | P3 | Descartado | Transición del SPEC 02; en uso real dura 240 ms. En la captura es un artefacto de sacarla a mitad de la transición. |
+| S7-F55 | Superficies | Sin `::selection` ni `scrollbar-color` | P3 | Descartado | Es del tema global, no de estas pantallas. |
+| S7-F56 | Plan · chip "Gastos" | Rojo rosado, como los errores | P3 | Descartado | Paleta de tipos del SPEC 03. |
+| S7-F57 | Plan · columnas | "Categoría" y "Nombre de la cuenta" repiten el texto | P3 | Descartado | Atenuar las coincidencias necesita lógica nueva en la grilla. |
+| S7-F58 | Historial · 390 | "Neto" se oculta antes que la fecha | P3 | Descartado | Orden de R2 (SPEC 03). |
+| S7-F59 | Historial · 390 | "Columnas" ocupa una fila sola | P3 | Descartado | Menor: con el encabezado compacto, los datos se ven al desplazar. |
+| S7-F60 | Historial · 390 · KPIs | El carrusel no indica que hay más | P3 | Descartado | Ya muestra el 78 % de cada tarjeta y asoma la siguiente. |
+| S7-F61 | Historial | Varios nombres para "pendiente" | P3 | Descartado | Textos del spec. |
+| S7-F62 | Cuadre y KPIs | Nada explica "Neto informado" contra "Neto calculado" | P3 | Descartado | Contenido nuevo: lo decide el usuario. |
+| S7-F63 | Historial · búsqueda | El placeholder no dice qué busca | P3 | Descartado | Texto del spec. |
+| S7-F64 | Panel de liquidación | Falta "Solo sin clasificar" | P3 | Descartado | Comportamiento nuevo. |
+| S7-F65 | Panel de liquidación | Paginador con una sola página | P3 | Descartado | Grilla de conceptos del SPEC 03. |
+| S7-F66 | Panel de usuario · ver | Nombre y usuario repetidos | P3 | Descartado | Es el bloque de identidad del panel (U2). |
+| S7-F67 | Panel de liquidación · 390 | "Categoría" fuera de vista | P3 | Descartado | Grilla de conceptos del SPEC 03. |
+| S7-F68 | Popup de rol | "Editar rol" no dice cuál | P3 | Descartado | El nombre se ve en el primer campo. |
+
+**Detector (evaluador B):**
+
+| N° | Hallazgo | Sev. | Estado | Acción o motivo |
+| --- | --- | :---: | --- | --- |
+| S7-D1 | `side-tab` en `.cc-banda-lectura` | P2 | Corregido | = S7-F10. |
+| S7-D2 | `side-tab` en `.cc-aviso .dx-toast-content` | P2 | Corregido | = S7-F11. |
+| S7-D3 | `side-tab` en `.cc-admin-alerta` | P2 | Corregido | = S7-F12. |
+| S7-D4 | `low-contrast`: etiqueta inválida en oscuro, #dc2626 sobre #0f172a, 3,7:1 | P1 | Corregido | `.dx-invalid .dx-texteditor-label .dx-label span` con `danger-text` del tema oscuro, en `_accesibilidad.scss` (unos 6,4:1). |
+| S7-D5 | `low-contrast`: mensaje de validación en oscuro, 4,35:1 con 12 px | P2 | Corregido | `.dx-invalid-message > .dx-overlay-content` con fondo `danger-text` (unos 7,6:1). |
+| S7-D6 | `straggler` en la descripción del encabezado | — | Corregido | = S7-F31. |
+| S7-D7 | `straggler` en `.cc-estado-texto` | — | Corregido | `text-wrap: pretty`. |
+| S7-D8 | `unbalanced-heading` en `.cc-estado-titulo` | — | Corregido | `text-wrap: balance`. |
+| S7-D9 | `straggler` en `.cc-rol-tarjeta-descripcion` | — | Corregido | `text-wrap: pretty`. |
+| S7-D10 | `bounce-easing` (`--ease-spring`) | — | Descartado | Decisión M3 (N° 19, L11, D2). El SPEC 07 además pide resorte en la ficha y en los avisos. |
+| S7-D11 | `nested-cards` en `.cc-total` | — | Descartado | Ya conocido (L9). |
+| S7-D12 | `text-occlusion` del panel del Historial | — | Descartado | Falso positivo ya conocido (L10): el panel es un cajón superpuesto. |
+| S7-D13 | `bounce-easing` por el nombre `--dur-spring` con otro easing | — | Descartado | Falso positivo (L11, D1, S6-D2). |
+| S7-D14 | `text-occlusion`: el estado vacío tapa los encabezados | — | Descartado | Es a propósito: el estado cubre la zona de la grilla, que además queda `inert` (S7-AU1). |
+| S7-D15 | `text-occlusion`: el panel de usuario tapa las tarjetas | — | Descartado | Panel superpuesto, como L10. |
+| S7-D16 | `text-overflow` en `div.dx-switch-on` | — | Descartado | Pieza interna de `dx-switch`; en Fluent ese texto es transparente. |
+| S7-D17 | `nested-cards` en `.cc-ficha-archivo` | — | Descartado | Es la ficha que pide I1: una superficie teñida, sin sombra (criterio de L8 y L9). |
+| S7-D18 | `repeating-stripes-gradient` | — | Descartado | Son los renglones del ícono de hoja de 40×50 px. |
+| S7-D19 | `cramped-padding` en `.dx-tag-content` | — | Descartado | El `padding` vertical en 0 es de Fluent compact; un tag sin plantilla se ve igual. |
+| S7-D20 | `radial-spotlight-glow` en `.cc-sidebar-fondo` | — | Descartado | Fuera de alcance: es la aurora del sidebar (SPEC 06). |
+
+**Pasada de verificación (mismos 78 estados después de corregir):**
+- **Detector:** `side-tab` pasa de 4 a 0; `low-contrast`, de 4 a 0; `straggler`, de 22 a 0; y `unbalanced-heading`, de 2 a 0.
+- **`text-occlusion` sube de 122 a 134.** Son los mismos falsos positivos (S7-D12 y S7-D15) con otros ids de DevExtreme, más las tarjetas compactas del celular que quedan debajo del panel y el aviso de "Copiar" (paso nuevo) todavía visible en la captura siguiente. Ese aviso también suma 2 `bounce-easing` (M3).
+- **Las demás reglas no cambian:** `radial-spotlight-glow` 78, `text-overflow` 22, `nested-cards` 12, `repeating-stripes-gradient` 4 y `cramped-padding` 4.
+- **El CLI sobre los archivos tocados** solo marca los 20 `bounce-easing` conocidos.
+- **axe** pasa de 10 violaciones a 4: los 2 `color-contrast` y los 4 `aria-required-parent` del Historial vacío desaparecen. Quedan los 4 de "sin resultados" (S7-AU1).
+
+### Audit técnico (paso 19)
+
+**Metodología:**
+- axe-core en cada estado;
+- sondas en el navegador:
+  - columnas visibles y ancho óptimo de la grilla de Usuarios;
+  - padres ARIA de la grilla vacía;
+  - foco con teclado en las tarjetas;
+  - `forced-colors` en los dos temas;
+  - segunda apertura del popup;
+  - grilla de Usuarios a 390, 768 y 1024 px;
+  - contraseña inválida sin foco;
+- desbordes horizontales y cantidad de `h1` en cada estado;
+- revisión de los bucles de animación.
+
+| N° | Hallazgo | Sev. | Estado | Acción o motivo |
+| --- | --- | :---: | --- | --- |
+| S7-AU1a | `aria-required-parent` con error o vacío: DevExtreme pone `role=grid` solo si hay datos, así que la fila de encabezados queda con `role=row` sin padre | P2 | Corregido | El estado tapa la grilla y la grilla lleva `inert` (Historial y Usuarios). |
+| S7-AU1b | `aria-required-parent` en "sin resultados" (misma causa) | P2 | Descartado | Los encabezados tienen que seguir operables (ordenar), así que la grilla no se puede volver inerte. Es un bug de DevExtreme. |
+| S7-AU2 | Contraste en oscuro de la contraseña inválida | P1 | Corregido | = S7-D4 y S7-D5. |
+| S7-AU3 | `forced-colors`: el switch "Solo con pendientes" no se veía (Fluent pinta `.dx-switch-on/off` con `color: transparent`) | P2 | Corregido | La manija en `CanvasText` (`Highlight` cuando está activado) y los textos internos ocultos. |
+| S7-AU4 | Foco de la tarjeta de rol | P3 | Corregido | = S7-F47. |
+| S7-AU5 | "Teléfono" oculta a 1440 | P2 | Corregido | = S7-F5. |
+| S7-AU6 | La sombra del panel de usuario se animaba junto con el `transform` | P3 | Corregido | Sombra fija; solo se anima el `transform` (C10). |
+| S7-AU7 | Tarjetas de usuario a 390: avatar de 64 px centrado y tarjetas muy altas en una sola columna | P3 | Corregido | Con menos de 600 px, la tarjeta es compacta: avatar de 48 px a la izquierda y texto a la derecha (también el skeleton). |
+| S7-AU8 | Objetivos de menos de 24 px: la flecha del select (16×22) y la cruz del tag (16×13) | P3 | Descartado | Están dentro de editores de 32 px. Además, WCAG 2.5.8 es de 2.2, y el objetivo del proyecto es 2.1 AA. |
+| S7-AU9 | Textos de menos de 12,5 px | P3 | Descartado | Son los 12 px de Fluent compacto y las etiquetas flotantes de 10 px; WCAG no fija un tamaño mínimo. |
+| S7-AU10 | Bucles | — | Descartado | Sin problema: solo `cc-borde-vivo` con hover (el mouse quedó sobre "Agregar usuario"). Con foco ya da una sola vuelta (S7-F50). |
+| S7-AU11 | Desbordes y títulos | — | Descartado | Sin problema: no hay scroll horizontal en ningún estado ni tamaño, y hay un solo `h1` por pantalla. |
+
+| Dimensión | Antes | Después | Clave |
+| --- | :---: | :---: | --- |
+| Accesibilidad | 2 | 3 | Popup visible en la segunda apertura, contraste en oscuro, foco visible en las tarjetas, switch en `forced-colors` e `inert` en las grillas tapadas. Queda S7-AU1 en "sin resultados". |
+| Rendimiento | 3 | 3 | Morph y paneles en 240 ms, solo con `transform`, y sin bucles en el uso diario. Quedan el brillo de los skeletons (S7-F51) y la compactación del encabezado (S7-F20). |
+| Theming | 3 | 4 | La fila enfocada con la paleta propia, el contraste del tema oscuro y `forced-colors`. |
+| Responsive | 2 | 3 | Importes enteros a 390, tarjetas compactas, "Teléfono" visible a 1440 y sin desbordes. Quedan los "…" de las columnas adaptativas (S7-F4 y S7-F6) y el panel de usuario a 390 (S7-F44). |
+| Integridad | 2 | 3 | Sin franjas laterales ni etiquetas encima del título; todo con `--ease-*` / `--dur-*`. Los ajustes contra DevExtreme (chevron, switch, globo de validación y opacidad del popup) están comentados en el código. |
+| **Total** | **12/20** | **16/20, Bueno** | El "antes" se puntuó al cerrar el paso con la misma evidencia. |
+
+### Ajustes encontrados por las verificaciones
+
+| N° | Hallazgo | Sev. | Estado | Acción |
+| --- | --- | :---: | --- | --- |
+| S7-E1 | La primera versión de S7-F2 dejaba el lugar del globo con `.dx-state-focused`. Al hacer clic en "Copiar" o "Generar", el blur subía los botones entre el mousedown y el mouseup y se perdía el clic | P1 | Corregido | El lugar depende solo de `.dx-invalid`, y el campo usa `validationMessageMode="always"`, así que el mensaje se ve mientras haya lugar. Una sonda lo verificó: sin foco, el mensaje no tapa las reglas, los botones no se mueven y "Copiar" y "Generar" responden al primer clic. |
+| S7-E2 | El chevron de S7-F7 bajaba solo a la línea siguiente con una categoría larga ("Retención de Ingresos Brutos") | P3 | Corregido | El chevron avanza 0 px (`margin-right: -16px`) y la celda le reserva el lugar con `padding-right: 24px`. |
+| S7-E3 | El ancho fijo de 340 px en "Usuario" (S7-F5) desbordaba 22 px la grilla a 390 | P2 | Corregido | Ancho fijo solo desde 600 px (`matchMedia`); por debajo es automático, con `minWidth` 220. |
+
+### Preguntas abiertas (para el usuario)
+
+1. **Historial:** ¿muestra qué liquidaciones no cuadran sin abrirlas, con una columna o un KPI de diferencia?
+2. **Hito:** ¿"la cuenta que cierra" tiene que pasar dos veces (en el botón y en Listo) o alcanza con un solo cierre? (S7-F36)
+3. **Roles:** ¿muestra qué permite cada rol y avisa que un rol propio entra como Cliente y que los cambios se aplican en el próximo inicio de sesión? (S7-F22 y S7-F23)
+4. **Plan de cuentas:** ¿marca las categorías que exportan sin código? (S7-F9)
+5. **Estados de error:** ¿traducen el mensaje por status (sin conexión, error del servidor) como el login y el popup de rol, en lugar de mostrar el texto de la API? (S7-F21)

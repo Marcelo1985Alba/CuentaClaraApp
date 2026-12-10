@@ -38,7 +38,8 @@
       </div>
     </div>
 
-    <ng-container *ngIf="detalle && totales && !isLoading">
+    <!-- Con el panel abierto, otra liquidación entra con un fundido (SPEC 07, H1). -->
+    <div *ngIf="detalle && totales && !isLoading" class="cc-liq-panel-contenido" [class.cc-liq-panel-fundido]="fundir">
       <div class="cc-liq-panel-acciones">
         <dx-button
           text="Descargar Excel"
@@ -93,26 +94,27 @@
         </div>
       </dl>
 
+      <!-- Los totales cuentan hasta su valor (ccContador; el valor final queda como texto accesible). -->
       <div class="cc-totales cc-totales-compactos">
         <div class="cc-total">
           <span class="cc-total-label" i18n>Importe bruto</span>
-          <span class="cc-total-valor">{{ totales.importeBruto | ccImporte }}</span>
+          <span class="cc-total-valor" [ccContador]="totales.importeBruto"></span>
         </div>
         <div class="cc-total">
           <span class="cc-total-label" i18n>Deducciones</span>
-          <span class="cc-total-valor">{{ totales.totalDeducciones | ccImporte }}</span>
+          <span class="cc-total-valor" [ccContador]="totales.totalDeducciones"></span>
         </div>
         <div class="cc-total">
           <span class="cc-total-label" i18n>Neto informado</span>
-          <span class="cc-total-valor">{{ totales.importeNeto | ccImporte }}</span>
+          <span class="cc-total-valor" [ccContador]="totales.importeNeto"></span>
         </div>
         <div class="cc-total">
           <span class="cc-total-label" i18n>Neto calculado</span>
-          <span class="cc-total-valor">{{ totales.netoCalculado | ccImporte }}</span>
+          <span class="cc-total-valor" [ccContador]="totales.netoCalculado"></span>
         </div>
         <div class="cc-total cc-total-diferencia" [class.is-descuadre]="totales.descuadrada">
           <span class="cc-total-label" i18n>Diferencia</span>
-          <span class="cc-total-valor">{{ totales.diferencia | ccImporte }}</span>
+          <span class="cc-total-valor" [ccContador]="totales.diferencia"></span>
         </div>
       </div>
 
@@ -189,6 +191,6 @@
           [hidingPriority]="0"
         ></dxi-column>
       </dx-data-grid>
-    </ng-container>
+    </div>
   </div>
 </aside>

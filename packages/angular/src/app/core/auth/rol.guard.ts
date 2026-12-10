@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { ActivatedRouteSnapshot, CanActivate, Router, UrlTree } from '@angular/router';
 import { Observable, of } from 'rxjs';
 import { map } from 'rxjs/operators';
-import notify from 'devextreme/ui/notify';
+import { avisar } from '../avisos/avisos';
 import { RUTA_INICIAL } from '../../app-navigation';
 import { IUserDto } from '../models/user/user-dto';
 import { leerUsuarioGuardado } from './usuario-guardado';
@@ -36,7 +36,7 @@ export class RolGuardService implements CanActivate {
     if (requeridos.length === 0 || requeridos.some((rol) => roles.includes(rol))) {
       return true;
     }
-    notify({ message: $localize`No tenés permiso para ver esa pantalla.`, type: 'warning', displayTime: 4000 });
+    avisar($localize`No tenés permiso para ver esa pantalla.`, 'aviso');
     return this.router.parseUrl(RUTA_INICIAL);
   }
 }

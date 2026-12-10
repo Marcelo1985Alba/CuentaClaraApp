@@ -86,17 +86,35 @@ namespace CuentaClara.API.Controllers
             return this.OkResult(new LiquidacionGuardadaDto { Id = resultado.Id!.Value }, "Liquidación guardada correctamente.");
         }
 
-        /// <summary>Historial. puedeBorrar indica si el usuario es Admin.</summary>
+        /// <summary>
+        /// Historial paginado en el servidor (SPEC 07, B1 y B2): skip, take (1 a 200), orden ("campo" o "-campo"),
+        /// busqueda, desde y hasta (yyyy-MM-dd, inclusivos), procesadora y conPendientes. puedeBorrar indica si
+        /// el usuario es Admin. Un paginado u orden no válido lanza ArgumentException: 400 en ErrorHandlerMiddleware.
+        /// </summary>
         [HttpGet]
-        public async Task<IActionResult> Listar()
+        public async Task<IActionResult> Listar([FromQuery] ConsultaLiquidaciones consulta)
         {
-            var resultado = await _liquidacionService.ListarAsync();
-            var listado = new LiquidacionesListadoDto
+            var resultado = await _liquidacionService.ListarAsync(consulta);
+            var pagina = new LiquidacionesPaginaDto
             {
                 PuedeBorrar = User.IsInRole(NombresRoles.Admin),
-                Items = resultado.Liquidaciones
+                Items = resultado.Pagina.Items,
+                Total = resultado.Pagina.Total
             };
-            return this.OkResult(listado, "Liquidaciones obtenidas correctamente.");
+            return this.OkResult(pagina, "Liquidaciones obtenidas correctamente.");
+        }
+
+        /// <summary>
+        /// KPIs de Historial (SPEC 07, B3), con cualquier rol: los mismos filtros de la grilla salvo búsqueda y
+        /// pendientes. Se calcula con agregados en SQL, sin traer filas.
+        /// </summary>
+        [HttpGet("resumen")]
+        [Authorize]
+        public async Task<IActionResult> Resumen(
+            [FromQuery] DateOnly? desde, [FromQuery] DateOnly? hasta, [FromQuery] Procesadora? procesadora)
+        {
+            var resultado = await _liquidacionService.ResumenAsync(desde, hasta, procesadora);
+            return this.OkResult(resultado.Resumen, "Resumen obtenido correctamente.");
         }
 
         [HttpGet("{id:guid}")]

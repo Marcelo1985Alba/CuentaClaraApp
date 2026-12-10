@@ -295,7 +295,11 @@ export class SideNavigationMenuComponent implements OnChanges, AfterViewInit, On
       }
       const caja = item.getBoundingClientRect();
       const base = contenedor.getBoundingClientRect();
-      const y = caja.top - base.top + contenedor.scrollTop;
+      // Durante la cascada de entrada el nodo está corrido (cc-fade-up, translateY): se descuenta para ubicar la
+      // píldora donde va a quedar el ítem, aunque la medición caiga en medio de la animación.
+      const transformacion = item.parentElement ? getComputedStyle(item.parentElement).transform : 'none';
+      const corrimiento = transformacion && transformacion !== 'none' ? new DOMMatrixReadOnly(transformacion).m42 : 0;
+      const y = caja.top - base.top + contenedor.scrollTop - corrimiento;
       pildora.style.transform = `translateY(${Math.round(y)}px)`;
       pildora.style.height = `${Math.round(caja.height)}px`;
       pildora.style.opacity = '1';
@@ -320,6 +324,8 @@ export class SideNavigationMenuComponent implements OnChanges, AfterViewInit, On
     this.temporizador = window.setTimeout(() => {
       this.entrada = 'lista';
       this.cdr.markForCheck();
+      // Red de seguridad: con los ítems ya quietos, la píldora queda exactamente sobre el activo.
+      this.ubicarIndicador();
     }, ENTRADA_MS);
   }
 }

@@ -21,12 +21,13 @@
   border-left: 1px solid var(--border-color);
   transform: translateX(calc(100% + 24px));
 
-  // Apertura con resorte, como user-panel-edit y contact-panel (SPEC 02, M3).
-  transition: transform var(--dur-spring) var(--ease-spring), box-shadow var(--dur-base) var(--ease-out);
+  /* Uso diario (SPEC 07, C10): --dur-base con ease-out y solo transform, como el panel de usuario. Antes iba con el
+     resorte de 600 ms del SPEC 02 (M3). La sombra es fija: cerrado, el panel queda 24 px afuera y no se ve. */
+  box-shadow: 0 0 6px 0 rgba(0, 0, 0, 0.04), -12px 0 28px -16px rgba(15, 23, 42, 0.35);
+  transition: transform var(--dur-base) var(--ease-out);
 
   &.open {
     transform: none;
-    box-shadow: 0 0 6px 0 rgba(0, 0, 0, 0.04), -12px 0 28px -16px rgba(15, 23, 42, 0.35);
   }
 }
 

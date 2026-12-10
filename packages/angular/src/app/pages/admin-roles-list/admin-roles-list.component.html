@@ -1,121 +1,130 @@
-<div class="view-wrapper list-page grid-host">
-  <grid-skeleton *ngIf="loading" [columns]="3"></grid-skeleton>
-  <dx-data-grid class="grid theme-dependent" noDataText="Sin datos" i18n-noDataText height="100%" [dataSource]="roles"
-    [allowColumnResizing]="true"
-    [allowColumnReordering]="true"
-    [focusedRowEnabled]="true"
-    [showBorders]="true"
-    [(focusedRowKey)]="userId"
-    (onRowClick)="rowClick($event)"
-    (onExporting)="onExporting($event)"
-    [stateStoring]="{ enabled: true, type: 'localStorage', storageKey: 'rolesList' }">
-    <!-- Mientras carga se muestra el skeleton (SPEC 02, M7) en lugar del load panel. -->
-    <dxo-load-panel [enabled]="false"></dxo-load-panel>
-    <dxo-scrolling mode="virtual"></dxo-scrolling>
-    <dxo-selection
-      selectAllMode="allPages"
-      showCheckBoxesMode="always"
-      mode="multiple"
-    ></dxo-selection>
-    <dxo-sorting mode="multiple"></dxo-sorting>
-    <dxo-header-filter [visible]="true"></dxo-header-filter>
-    <dxo-column-chooser [enabled]="true"></dxo-column-chooser>
-
-    <dxo-search-panel
-      [visible]="true"
-      placeholder="Buscar rol"
-      i18n-placeholder
-    ></dxo-search-panel>
-    <dxo-export
-      [enabled]="true"
-      [allowExportSelectedData]="true"
-      [formats]="['xlsx', 'pdf']"
+<div class="cc-admin-pagina cc-roles">
+  <div class="cc-admin-interior">
+    <cc-encabezado-pagina
+      titulo="Roles"
+      i18n-titulo
+      descripcion="Los roles definen qué puede ver y hacer cada usuario en CuentaClara."
+      i18n-descripcion
     >
-    </dxo-export>
+      <dx-button
+        acciones
+        text="Agregar rol"
+        i18n-text
+        icon="plus"
+        type="default"
+        stylingMode="contained"
+        [elementAttr]="{ class: 'cc-borde-vivo cc-roles-agregar' }"
+        (onClick)="agregar($event)"
+      ></dx-button>
+      <dx-button
+        acciones
+        icon="refresh"
+        stylingMode="text"
+        [text]="textos.actualizar"
+        [elementAttr]="{ class: cargando ? 'cc-actualizar cc-girando' : 'cc-actualizar' }"
+        (onClick)="cargar()"
+      ></dx-button>
+    </cc-encabezado-pagina>
 
-    <dxo-toolbar>
-      <dxi-item location="before">
-        <div class="grid-header" i18n>Roles</div>
-      </dxi-item>
-      <dxi-item location="before" locateInMenu="auto">
-        <!-- <dx-drop-down-button
-          stylingMode="text"
-          [useSelectMode]="true"
-          [items]="filterStatusList"
-          [dropDownOptions]="{ width: 'auto' }"
-          [selectedItemKey]="filterStatusList[0]"
-          (onSelectionChanged)="filterByStatus($event)"
-        ></dx-drop-down-button> -->
-      </dxi-item>
-      <dxi-item location="after" locateInMenu="auto">
-        <dx-button
-          text="Agregar rol"
-          i18n-text
-          icon="plus"
-          type="default"
-          stylingMode="contained"
-          (onClick)="addRole($event)"
-        ></dx-button>
-      </dxi-item>
-      <dxi-item
-        location="after"
-        locateInMenu="auto"
-        showText="inMenu"
-        widget="dxButton"
-        [options]="{
-          text: refreshText,
-          icon: 'refresh',
-          onClick: refreshData,
-          stylingMode: 'text'
-        }"
-      ></dxi-item>
-      <dxi-item location="after" locateInMenu="auto">
-        <div class="separator"></div>
-      </dxi-item>
-      <dxi-item name="exportButton"></dxi-item>
-      <dxi-item location="after" locateInMenu="auto">
-        <div class="separator"></div>
-      </dxi-item>
-      <dxi-item name="columnChooserButton" locateInMenu="auto"></dxi-item>
-      <dxi-item name="searchPanel" locateInMenu="auto"></dxi-item>
-    </dxo-toolbar>
+    <div class="cc-roles-zona" [attr.aria-busy]="cargando">
+      <div *ccSalida="cargando" class="cc-roles-tarjetas cc-roles-skeleton" role="status" [attr.aria-label]="textos.cargando">
+        <div *ngFor="let i of esqueleto" class="cc-rol-tarjeta cc-tarjeta cc-tarjeta-esqueleto" aria-hidden="true">
+          <span class="cc-esqueleto cc-esqueleto-linea is-titulo"></span>
+          <span class="cc-esqueleto cc-esqueleto-linea"></span>
+          <span class="cc-esqueleto cc-esqueleto-linea is-corta"></span>
+          <span class="cc-esqueleto cc-esqueleto-avatares"></span>
+        </div>
+      </div>
 
-    <dxi-column
-      dataField="id"
-      caption="Id"
-      i18n-caption
-      [allowEditing]="false"
-      [visible]="false"
-      [hidingPriority]="5"
-      [minWidth]="150"
-    ></dxi-column>
-    <dxi-column
-      dataField="name"
-      caption="Nombre"
-      i18n-caption
-      [allowEditing]="false"
-      [hidingPriority]="5"
-      [minWidth]="150"
-    ></dxi-column>
-    <dxi-column
-      dataField="description"
-      caption="Descripción"
-      i18n-caption
-      [allowEditing]="false"
-      [hidingPriority]="5"
-      [minWidth]="150"
-    ></dxi-column>
-  </dx-data-grid>
+      <cc-estado-vacio *ngIf="error !== null" tipo="error" titulo="No pudimos cargar la lista de roles." i18n-titulo [texto]="error">
+        <dx-button text="Reintentar" i18n-text icon="refresh" type="default" stylingMode="contained" (onClick)="cargar()"></dx-button>
+      </cc-estado-vacio>
+      <cc-estado-vacio
+        *ngIf="estado === 'vacio'"
+        tipo="vacio"
+        titulo="Todavía no hay roles."
+        i18n-titulo
+        texto="Agregá un rol para empezar a asignarlo a los usuarios."
+        i18n-texto
+      ></cc-estado-vacio>
 
-  <form-popup
-    [(visible)]="isAddRolePopupOpened"
-    (save)="onClickSaveNewRole()"
-    (validationFailed)="onNewRoleInvalid($event)"
-    titleText="Nuevo rol"
-    i18n-titleText
-    [wrapperAttr]="{ class: 'cc-role-popup' }"
-  >
-    <role-new-form></role-new-form>
-  </form-popup>
+      <ul *ngIf="!cargando && error === null && roles.length" class="cc-roles-tarjetas" [attr.aria-label]="textos.lista">
+        <li *ngFor="let rol of roles; trackBy: porId" class="cc-roles-tarjetas-item">
+          <article
+            #tarjeta
+            class="cc-rol-tarjeta cc-tarjeta cc-spot-brillo cc-hover-lift"
+            ccSpotlight
+            tabindex="0"
+            [attr.data-rol-id]="rol.id"
+            [attr.data-rol]="rol.name"
+            [attr.aria-labelledby]="'cc-rol-nombre-' + rol.id"
+            aria-describedby="cc-rol-ayuda"
+            (click)="alClicTarjeta(rol, $event)"
+            (keydown.enter)="alEnterTarjeta(rol, $event)"
+          >
+            <header class="cc-rol-tarjeta-encabezado">
+              <h2 class="cc-rol-tarjeta-nombre" [id]="'cc-rol-nombre-' + rol.id">{{ rol.name }}</h2>
+              <span *ngIf="rol.delSistema" class="cc-insignia-sistema">
+                <i class="dx-icon-lock" aria-hidden="true"></i>
+                <span i18n>Del sistema</span>
+              </span>
+            </header>
+
+            <p class="cc-rol-tarjeta-descripcion" [class.is-vacia]="!rol.description">
+              {{ rol.description || textos.sinDescripcion }}
+            </p>
+
+            <div class="cc-rol-tarjeta-usuarios">
+              <span *ngIf="rol.usuarios.length" class="cc-avatares" aria-hidden="true">
+                <span *ngFor="let u of rol.usuarios | slice: 0 : 5" class="cc-avatar-apilado" [title]="u.nombre">
+                  <user-avatar [usuario]="miniatura(u)" [tamano]="28"></user-avatar>
+                </span>
+                <span *ngIf="restantes(rol) > 0" class="cc-avatar-apilado cc-avatar-mas">+{{ restantes(rol) }}</span>
+              </span>
+              <span class="cc-rol-tarjeta-cantidad" i18n>{rol.cantidadUsuarios, plural, =0 {Sin usuarios} =1 {1 usuario} other {{{rol.cantidadUsuarios}} usuarios}}</span>
+            </div>
+
+            <footer class="cc-rol-tarjeta-acciones">
+              <a class="cc-rol-ver" [routerLink]="['/admin-users-list']" [queryParams]="{ rol: rol.name }">
+                <i class="dx-icon-group" aria-hidden="true"></i>
+                <span i18n>Ver usuarios</span>
+              </a>
+              <span class="cc-rol-tarjeta-botones">
+                <dx-button
+                  text="Editar"
+                  i18n-text
+                  icon="edit"
+                  stylingMode="text"
+                  [elementAttr]="{ class: 'cc-rol-editar' }"
+                  (onClick)="editar(rol, tarjeta, $event)"
+                ></dx-button>
+                <dx-button
+                  text="Borrar"
+                  i18n-text
+                  icon="trash"
+                  type="danger"
+                  stylingMode="text"
+                  [disabled]="!puedeBorrar(rol) || borrandoId === rol.id"
+                  [elementAttr]="puedeBorrar(rol) ? { class: 'cc-rol-borrar' } : { class: 'cc-rol-borrar', 'aria-describedby': 'cc-rol-nota-' + rol.id }"
+                  (onClick)="borrar(rol, tarjeta)"
+                ></dx-button>
+              </span>
+              <p *ngIf="!puedeBorrar(rol)" class="cc-admin-nota cc-rol-nota" [id]="'cc-rol-nota-' + rol.id">
+                {{ motivoNoBorrar(rol) }}
+              </p>
+            </footer>
+          </article>
+        </li>
+      </ul>
+      <p id="cc-rol-ayuda" class="cc-sr-only" i18n>Presioná Enter para editar el rol.</p>
+    </div>
+  </div>
+
+  <rol-popup
+    [visible]="popupVisible"
+    [rol]="rolEditado"
+    (visibleChange)="popupVisible = $event"
+    (guardado)="alGuardarRol($event)"
+    (cerrado)="alCerrarPopup()"
+  ></rol-popup>
 </div>
-

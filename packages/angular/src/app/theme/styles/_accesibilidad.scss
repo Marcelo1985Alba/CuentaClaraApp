@@ -71,5 +71,14 @@
     .dx-button-mode-outlined.dx-button-danger .dx-icon {
       color: palette.cc("dark", "danger-text");
     }
+
+    // Campo inválido (contraseña del alta de usuario; SPEC 07, Impeccable): la etiqueta en #dc2626 daba 3,7:1 sobre la superficie oscura y el globo del mensaje, texto negro sobre #dc2626, 4,35:1. Con danger-text (#f87171): unos 6,4:1 y 7,6:1. El login tiene su propia regla en _auth.scss.
+    .dx-invalid .dx-texteditor-label .dx-label span {
+      color: palette.cc("dark", "danger-text");
+    }
+
+    .dx-invalid-message > .dx-overlay-content {
+      background-color: palette.cc("dark", "danger-text");
+    }
   }
 }

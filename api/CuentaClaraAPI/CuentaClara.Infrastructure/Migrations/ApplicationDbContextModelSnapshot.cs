@@ -172,6 +172,9 @@ namespace CuentaClara.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("ConceptosSinClasificar")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("FechaCargaUtc")
                         .HasColumnType("datetime2");
 
@@ -229,7 +232,16 @@ namespace CuentaClara.Infrastructure.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<decimal>("TotalDeducciones")
+                        .HasColumnType("decimal(18,2)");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("ConceptosSinClasificar");
+
+                    b.HasIndex("FechaCargaUtc");
+
+                    b.HasIndex("FechaLiquidacion");
 
                     b.HasIndex("HashSha256")
                         .IsUnique();

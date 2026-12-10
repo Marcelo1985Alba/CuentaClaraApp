@@ -1,15 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace CuentaClara.Application.DTOs.Role
+﻿namespace CuentaClara.Application.DTOs.Role
 {
+    /// <summary>Rol para el alta (POST), la edición (PUT) y el detalle (GET {id}).</summary>
     public class RoleDto
     {
-        public string Id { get; set; } = null!;
-        public string Description { get; set; } = null!;
+        /// <summary>Opcional en el alta y en la edición (manda el de la ruta).</summary>
+        public string? Id { get; set; }
+        /// <summary>Opcional: vacía se guarda como "".</summary>
+        public string? Description { get; set; }
         public string Name { get; set; } = null!;
     }
 }

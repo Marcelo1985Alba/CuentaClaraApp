@@ -1,4 +1,5 @@
-﻿using CuentaClara.Domain.Entities;
+﻿using CuentaClara.Domain.Consultas;
+using CuentaClara.Domain.Entities;
 
 namespace CuentaClara.Domain.Interfaces
 {
@@ -7,10 +8,27 @@ namespace CuentaClara.Domain.Interfaces
         Task<ApplicationUser?> GetByIdAsync(string id);
         Task<ApplicationUser?> GetByEmailAsync(string email);
         Task<ApplicationUser?> GetByUsernameAsync(string username);
-        Task<IEnumerable<ApplicationUser>> GetAllAsync();
-        Task<bool> CreateAsync(ApplicationUser user, string password);
-        Task<bool> UpdateAsync(ApplicationUser user);
+
+        /// <summary>
+        /// Una página de usuarios filtrada, con sus roles, y el total de filas que cumplen el filtro (SPEC 07, B5).
+        /// Los roles se traen en la misma consulta de la página, sin N+1.
+        /// </summary>
+        Task<(IReadOnlyList<ApplicationUser> Items, int Total)> ListarAsync(
+            FiltroUsuarios filtro, CriterioPagina<CampoOrdenUsuarios> pagina);
+
+        /// <summary>
+        /// Crea el usuario con la contraseña y le asigna user.Roles (SPEC 07, B6). Si Identity rechaza algo
+        /// devuelve sus errores y no deja el usuario a medias. Si sale bien, completa user.Id.
+        /// </summary>
+        Task<(bool Succeeded, IReadOnlyList<ErrorUsuario> Errores)> CreateAsync(ApplicationUser user, string password);
+
+        /// <summary>Actualiza nombre, apellido, email, teléfono e imagen, y deja exactamente los roles de user.Roles.</summary>
+        Task<(bool Succeeded, IReadOnlyList<ErrorUsuario> Errores)> UpdateAsync(ApplicationUser user);
+
         Task<bool> DeleteAsync(string id);
         Task<bool> CheckPasswordAsync(ApplicationUser user, string password);
+
+        /// <summary>Cantidad de usuarios que tienen el rol (por nombre).</summary>
+        Task<int> ContarEnRolAsync(string rol);
     }
 }

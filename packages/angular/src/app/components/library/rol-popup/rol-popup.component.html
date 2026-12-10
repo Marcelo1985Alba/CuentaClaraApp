@@ -1,0 +1,71 @@
+<dx-popup
+  height="auto"
+  maxHeight="90vh"
+  [width]="ancho"
+  [visible]="visible"
+  [showTitle]="true"
+  [title]="titulo"
+  [showCloseButton]="true"
+  [dragEnabled]="false"
+  [hideOnOutsideClick]="!ocupado"
+  [wrapperAttr]="{ class: claseWrapper }"
+  (visibleChange)="alCambiarVisible($event)"
+  (onShown)="alMostrar()"
+  (onHidden)="alOcultar()"
+>
+  <div *dxTemplate="let datos of 'content'" #formulario class="cc-rol-form" [attr.data-rol]="rol?.name ?? null">
+    <dx-validation-group *ngFor="let k of [claveFormulario]">
+      <div *ngIf="error" class="cc-admin-alerta" role="alert">
+        <i class="dx-icon-errorcircle" aria-hidden="true"></i>
+        <p class="cc-admin-alerta-texto">{{ error }}</p>
+      </div>
+
+      <dx-text-box
+        label="Nombre"
+        i18n-label
+        labelMode="floating"
+        stylingMode="outlined"
+        name="name"
+        valueChangeEvent="input"
+        [(value)]="nombre"
+        [maxLength]="largoNombre"
+        [readOnly]="delSistema || ocupado"
+        [inputAttr]="delSistema ? { 'aria-describedby': 'cc-rol-sistema-nota', autocomplete: 'off' } : { autocomplete: 'off' }"
+        (onEnterKey)="guardar()"
+      >
+        <dx-validator>
+          <dxi-validation-rule type="required" message="Escribí el nombre del rol." i18n-message></dxi-validation-rule>
+        </dx-validator>
+      </dx-text-box>
+      <p *ngIf="delSistema" id="cc-rol-sistema-nota" class="cc-admin-nota">
+        <i class="dx-icon-lock" aria-hidden="true"></i>
+        <span i18n>Es un rol del sistema: su nombre no se puede cambiar.</span>
+      </p>
+
+      <dx-text-area
+        label="Descripción"
+        i18n-label
+        labelMode="floating"
+        stylingMode="outlined"
+        name="description"
+        valueChangeEvent="input"
+        [height]="104"
+        [maxLength]="largoNombre"
+        [(value)]="descripcion"
+        [readOnly]="ocupado"
+      ></dx-text-area>
+
+      <div class="cc-rol-form-acciones">
+        <dx-button text="Cancelar" i18n-text stylingMode="outlined" [disabled]="ocupado" (onClick)="cerrar()"></dx-button>
+        <cc-boton-estado
+          [texto]="rol ? textos.guardar : textos.crear"
+          [icono]="rol ? 'save' : 'plus'"
+          tipo="default"
+          [estado]="estado"
+          (estadoChange)="alTerminarGuardado($event)"
+          (pulsar)="guardar()"
+        ></cc-boton-estado>
+      </div>
+    </dx-validation-group>
+  </div>
+</dx-popup>

@@ -13,6 +13,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CuentaClara.Infrastructure"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CuentaClara.Tests", "CuentaClara.Tests\CuentaClara.Tests.csproj", "{1171EEB6-7DDC-41C0-B9C9-10E076F8C4C0}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CuentaClara.Volumen", "CuentaClara.Volumen\CuentaClara.Volumen.csproj", "{C930D32C-AFA5-4E44-A451-F1C0162CE949}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -39,6 +41,10 @@ Global
 		{1171EEB6-7DDC-41C0-B9C9-10E076F8C4C0}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{1171EEB6-7DDC-41C0-B9C9-10E076F8C4C0}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{1171EEB6-7DDC-41C0-B9C9-10E076F8C4C0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C930D32C-AFA5-4E44-A451-F1C0162CE949}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C930D32C-AFA5-4E44-A451-F1C0162CE949}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C930D32C-AFA5-4E44-A451-F1C0162CE949}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C930D32C-AFA5-4E44-A451-F1C0162CE949}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

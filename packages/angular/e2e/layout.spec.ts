@@ -1,6 +1,7 @@
 import { expect, Locator, Page, Request, Route, test } from '@playwright/test';
 import {
-  ApiOverrides, consentRecord, DEMO_ADMIN, DEMO_USER, fail, fulfillJson, ok, setupPage,
+  ApiOverrides, consentRecord, DEMO_ADMIN, DEMO_USER, fail, fulfillJson, LiquidacionMock, mockLiquidaciones, mockResumen,
+  ok, RESUMEN_VACIO, setupPage,
 } from './support';
 
 // Sidebar y toolbar por rol (SPEC 06, Q1): menú por rol, rutas, layout de alto completo, rail, cajón, toolbar,
@@ -24,7 +25,9 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 /** API de las pantallas reales con datos mínimos (más los overrides de cada test). */
 function api(overrides: ApiOverrides = {}): ApiOverrides {
   return {
-    'GET /api/Liquidaciones': (route) => fulfillJson(route, 200, ok({ puedeBorrar: false, items: [] })),
+    // Contrato paginado del SPEC 07: { puedeBorrar, items, total } y el resumen de los KPIs.
+    'GET /api/Liquidaciones': mockLiquidaciones(),
+    'GET /api/Liquidaciones/resumen': mockResumen(RESUMEN_VACIO),
     'GET /api/PlanCuentas': (route) => fulfillJson(route, 200, ok({ puedeEditar: false, cuentas: [] })),
     ...overrides,
   };
@@ -433,7 +436,7 @@ test.describe('SPEC 06: layout', () => {
       fechaCarga: '2026-12-01T10:00:00Z',
     }));
     await abrir(page, 'liquidaciones/historial', { usuario: DEMO_ADMIN }, {
-      'GET /api/Liquidaciones': (route) => fulfillJson(route, 200, ok({ puedeBorrar: false, items: muchas })),
+      'GET /api/Liquidaciones': mockLiquidaciones({ items: muchas as LiquidacionMock[] }),
     });
     await esperarQuieto(page);
     await expect(page.locator('.dx-data-row').first()).toBeVisible();
@@ -558,6 +561,10 @@ test.describe('SPEC 06: movimiento', () => {
     await expect(sidebar(page)).toHaveClass(/cc-indicador-listo/);
     const transiciones = (await animacionesEnCurso(indicador(page))).filter((a) => a.propiedad === 'transform');
     expect(transiciones).toEqual([]);
+    // Los ítems entran en cascada desde 8 px más abajo: la posición se compara con la entrada terminada, y la píldora
+    // tampoco se desliza al final (ya estaba en su lugar).
+    await expect(sidebar(page)).toHaveAttribute('data-entrada', 'lista');
+    expect((await animacionesEnCurso(indicador(page))).filter((a) => a.propiedad === 'transform')).toEqual([]);
     const i = await caja(indicador(page));
     const s = await caja(page.locator('.cc-sidebar .dx-treeview-node[aria-selected="true"] > .dx-treeview-item'));
     expect(Math.abs(i.y - s.y)).toBeLessThanOrEqual(1);

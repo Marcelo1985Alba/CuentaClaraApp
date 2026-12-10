@@ -5,7 +5,7 @@ import {
 } from '@angular/core';
 import { DomSanitizer, SafeStyle } from '@angular/platform-browser';
 import { DxFileUploaderModule } from 'devextreme-angular/ui/file-uploader';
-import notify from 'devextreme/ui/notify';
+import { avisar } from 'src/app/core/avisos/avisos';
 import { environment } from 'src/environments/environment';
 import { AnalyticsService } from 'src/app/core/analytics/analytics.service';
 
@@ -40,6 +40,14 @@ export class FormPhotoComponent implements OnInit {
       this.imageUrl = ''; // o podrías poner una imagen por defecto
     }
   }
+  /**
+   * La subida es un XHR propio de DevExtreme (no pasa por HttpClient ni por el AuthInterceptor): sin
+   * withCredentials no viaja la cookie AuthToken y la API (Upload, [Authorize]) responde 401.
+   */
+  onBeforeSend(e: { request: XMLHttpRequest }): void {
+    e.request.withCredentials = true;
+  }
+
   onUploadStarted(e: any) {
     console.log('🚀 Upload started:', e);
   }
@@ -57,7 +65,7 @@ export class FormPhotoComponent implements OnInit {
       // Manejar el error de carga aquí
       this.analytics.track('photo_upload', { result: 'error', reason: 'server' });
       console.error('Error uploading file:', e.request.statusText);
-      notify($localize`Error al subir el archivo`, 'error', 4000);
+      avisar($localize`Error al subir el archivo`, 'error');
     }
   }
 
@@ -65,7 +73,7 @@ export class FormPhotoComponent implements OnInit {
   onUploadError(e: { request?: XMLHttpRequest }): void {
     const status = e.request?.status ?? 0;
     this.analytics.track('photo_upload', { result: 'error', reason: status === 0 ? 'network' : 'server' });
-    notify($localize`Error al subir el archivo`, 'error', 4000);
+    avisar($localize`Error al subir el archivo`, 'error');
   }
 
   updateLink(newUrl: string) {

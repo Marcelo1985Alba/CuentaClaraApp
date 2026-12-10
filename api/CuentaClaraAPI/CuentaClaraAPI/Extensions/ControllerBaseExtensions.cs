@@ -1,4 +1,5 @@
 ﻿using CuentaClara.API.Models;
+using CuentaClara.Application.Comun;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CuentaClara.API.Extensions
@@ -82,6 +83,29 @@ namespace CuentaClara.API.Extensions
         public static ActionResult BadRequestResult(this ControllerBase controller, List<string> errors)
         {
             return controller.BadRequest(ApiResult.Fail(errors));
+        }
+
+        /// <summary>400 con el mensaje y la lista de errores (por ejemplo, los de Identity en español).</summary>
+        public static ActionResult BadRequestResult(this ControllerBase controller, string mensaje, IEnumerable<string> errores)
+        {
+            return controller.BadRequest(new ApiResult(false, mensaje) { Errors = errores.ToList() });
+        }
+
+        /// <summary>
+        /// Error de negocio de un servicio según su TipoError: NoEncontrado → 404, Conflicto → 409 (con data null)
+        /// y el resto → 400 (con errores, si hay).
+        /// </summary>
+        public static ActionResult ErrorResult(
+            this ControllerBase controller, TipoError tipo, string? mensaje, IEnumerable<string>? errores = null)
+        {
+            var texto = mensaje ?? "No se pudo completar la operación.";
+            var lista = errores?.ToList() ?? new List<string>();
+            return tipo switch
+            {
+                TipoError.NoEncontrado => controller.NotFoundResult(texto),
+                TipoError.Conflicto => controller.ConflictResult<object?>(null, texto),
+                _ => lista.Count > 0 ? controller.BadRequestResult(texto, lista) : controller.BadRequestResult(texto)
+            };
         }
 
         public static ActionResult NotFoundResult(this ControllerBase controller, string message = "Recurso no encontrado")

@@ -2,7 +2,10 @@ import {
   Directive, ElementRef, Input, NgModule, NgZone, OnChanges, OnDestroy, Renderer2,
 } from '@angular/core';
 import { prefersReducedMotion } from 'src/app/core/motion/reduced-motion';
-import { formatImporte } from './liquidaciones.formato';
+import { formatEntero, formatImporte } from './liquidaciones.formato';
+
+/** Cómo se escribe el número: importe con 2 decimales (por defecto) o cantidad entera (KPIs del historial). */
+export type FormatoContador = 'importe' | 'entero';
 
 /** Duración del conteo si el token CSS no se puede leer (igual a --dur-slow de _motion.scss). */
 const DURACION_POR_DEFECTO_MS = 420;
@@ -34,6 +37,7 @@ function easeOutExpo(t: number): number {
  *   final, en uno `.cc-sr-only`.
  *
  * Uso: `<span class="cc-total-valor" [ccContador]="totales.importeBruto"></span>`
+ * Cantidades: `<span [ccContador]="resumen.cantidad" ccContadorFormato="entero"></span>`
  */
 @Directive({ selector: '[ccContador]' })
 export class ContadorDirective implements OnChanges, OnDestroy {
@@ -41,6 +45,8 @@ export class ContadorDirective implements OnChanges, OnDestroy {
 
   /** Token de duración de _motion.scss. */
   @Input() ccContadorDuracion = '--dur-slow';
+
+  @Input() ccContadorFormato: FormatoContador = 'importe';
 
   private visible: HTMLElement;
 
@@ -61,7 +67,7 @@ export class ContadorDirective implements OnChanges, OnDestroy {
 
   ngOnChanges(): void {
     const destino = this.valor ?? null;
-    this.lector.textContent = formatImporte(destino);
+    this.lector.textContent = this.formatear(destino);
     cancelAnimationFrame(this.frame);
 
     const desde = this.mostrado ?? 0;
@@ -97,7 +103,11 @@ export class ContadorDirective implements OnChanges, OnDestroy {
 
   private pintar(valor: number | null): void {
     this.mostrado = valor;
-    this.visible.textContent = formatImporte(valor === null ? null : Math.round(valor * 100) / 100);
+    this.visible.textContent = this.formatear(valor === null ? null : Math.round(valor * 100) / 100);
+  }
+
+  private formatear(valor: number | null): string {
+    return this.ccContadorFormato === 'entero' ? formatEntero(valor) : formatImporte(valor);
   }
 }
 

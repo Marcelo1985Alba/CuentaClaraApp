@@ -8,13 +8,20 @@ import { DxDataGridComponent, DxDataGridModule, DxDataGridTypes } from 'devextre
 import { DxFileUploaderModule, DxFileUploaderTypes } from 'devextreme-angular/ui/file-uploader';
 import { DxLoadIndicatorModule } from 'devextreme-angular/ui/load-indicator';
 import { DxSwitchModule } from 'devextreme-angular/ui/switch';
-import notify from 'devextreme/ui/notify';
 import { WizardStepsModule } from 'src/app/components/utils/wizard-steps/wizard-steps.component';
+import { EncabezadoPaginaModule } from 'src/app/components/utils/encabezado-pagina/encabezado-pagina.component';
+import { AnilloModule } from 'src/app/components/utils/anillo/anillo.component';
+import { BotonEstadoModule, EstadoBoton } from 'src/app/components/utils/boton-estado/boton-estado.component';
+import { animarSalida } from 'src/app/core/motion/salida';
+import { DUR_BASE_MS } from 'src/app/core/motion/animations';
+import { avisar } from 'src/app/core/avisos/avisos';
+import { SpotlightModule } from 'src/app/core/motion/spotlight.directive';
 import { GridSkeletonModule } from 'src/app/components/utils/grid-skeleton/grid-skeleton.component';
 import {
   CategoriaConcepto,
   ConceptoDto,
   CuentaContableDto,
+  FormatoArchivo,
   FormatoEjemplo,
   LiquidacionPreviewDto,
   Procesadora,
@@ -32,6 +39,7 @@ import {
   FORMATO_IMPORTE,
   calcularTotales,
   contarSinClasificar,
+  formatTamano,
   parseFecha,
 } from 'src/app/core/liquidaciones/liquidaciones.formato';
 import { LiquidacionesPipesModule } from 'src/app/core/liquidaciones/liquidaciones.pipes';
@@ -58,9 +66,28 @@ const EXTENSIONES = ['.pdf', '.xlsx', '.csv'];
 const MAX_BYTES = 10 * 1024 * 1024;
 const CLASE_SIN_CLASIFICAR = 'cc-row-sin-clasificar';
 
+/** Salida del paso (SPEC 07, I1): clase y keyframes de _motion.scss; la clase de cada panel, en _liquidaciones.scss. */
+const SALIDA_PASO: Readonly<Record<DireccionPaso, string>> = {
+  adelante: 'cc-paso-sale',
+  atras: 'cc-paso-sale-atras',
+};
+
+/**
+ * Cuánto se ve el check de "Confirmar y guardar" antes de pasar a "Listo": lo que tarda en cerrarse el anillo
+ * (`cc-anillo`: los arcos en --dur-slow y el tilde en --dur-base después de --dur-base, 480 ms).
+ */
+const PAUSA_EXITO_MS = DUR_BASE_MS * 2;
+
+/** Etiqueta del ícono de la ficha del archivo (nombres de formato: no se traducen). */
+const ETIQUETA_FORMATO: Readonly<Record<FormatoArchivo, string>> = { Pdf: 'PDF', Xlsx: 'XLSX', Csv: 'CSV' };
+
 /**
  * Asistente de importación de liquidaciones (SPEC 03, P2): procesadora → archivo → revisión → listo.
  * `leer` no guarda nada: al confirmar se reenvía el mismo archivo con las correcciones. Salir antes descarta todo.
+ *
+ * SPEC 07 (I1): el panel que se va sale (`cc-paso-sale` / `cc-paso-sale-atras`, --dur-fast) antes de montar el
+ * nuevo; el archivo aceptado se ve como una ficha; "Confirmar y guardar" es un `cc-boton-estado` (cargando → éxito)
+ * y el paso "Listo" cierra el anillo de la marca ("la cuenta que cierra").
  */
 @Component({
   selector: 'app-liquidaciones-importar',
@@ -128,6 +155,12 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
 
   guardando = false;
 
+  /** Estado de "Confirmar y guardar" (cc-boton-estado): cargando mientras guarda y éxito antes del paso "Listo". */
+  estadoGuardar: EstadoBoton = 'inicial';
+
+  /** Mientras el panel del paso sale: no se aceptan otros cambios de paso. */
+  cambiandoPaso = false;
+
   errorGuardado: string | null = null;
 
   liquidacionId: string | null = null;
@@ -139,6 +172,8 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
 
   private lectura?: Subscription;
 
+  private pausaExito = 0;
+
   constructor(
     private liquidaciones: LiquidacionesService,
     private planCuentas: PlanCuentasService,
@@ -148,6 +183,15 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
 
   get puedeAvanzar(): boolean {
     return (this.paso === 0 && !!this.procesadora) || (this.paso === 1 && !!this.preview && !this.leyendo);
+  }
+
+  /** Ficha del archivo aceptado: el formato en el ícono y el tamaño. */
+  get etiquetaFormato(): string {
+    return this.preview ? ETIQUETA_FORMATO[this.preview.formato] ?? this.preview.formato : '';
+  }
+
+  get tamanoArchivo(): string {
+    return formatTamano(this.archivo?.size);
   }
 
   ngOnInit(): void {
@@ -164,6 +208,7 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.lectura?.unsubscribe();
+    window.clearTimeout(this.pausaExito);
   }
 
   // ---------- Paso 1: procesadora ----------
@@ -182,7 +227,7 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
     this.liquidaciones.descargarEjemplo(procesadora, formato)
       .pipe(finalize(() => this.descargando = this.descargando === clave ? null : this.descargando))
       .subscribe({
-        error: (error) => notify(mensajeApi(error) ?? $localize`No se pudo descargar el ejemplo.`, 'error', 4000),
+        error: (error) => avisar(mensajeApi(error) ?? $localize`No se pudo descargar el ejemplo.`, 'error'),
       });
   }
 
@@ -201,10 +246,9 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** "Volver" de la revisión: descarta la lectura y vuelve a elegir el archivo. */
+  /** "Volver" de la revisión: descarta la lectura y vuelve a elegir el archivo (después de que salga el panel). */
   volver(): void {
-    this.descartarLectura();
-    this.irAPaso(1);
+    this.irAPaso(1, () => this.descartarLectura());
   }
 
   abrirExistente(): void {
@@ -221,8 +265,15 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
     if (!archivo) {
       return;
     }
-    // El uploader solo elige: se vacía para poder volver a elegir el mismo archivo.
-    setTimeout(() => e.component.reset());
+    // El uploader solo elige: se vacía para poder volver a elegir el mismo archivo. Si la ficha ya lo reemplazó
+    // (el uploader se quitó del DOM), no queda nada que vaciar.
+    setTimeout(() => {
+      try {
+        e.component.reset();
+      } catch {
+        // Componente ya destruido.
+      }
+    });
 
     const error = this.validarArchivo(archivo);
     if (error) {
@@ -233,8 +284,10 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
     this.leerArchivo(archivo);
   }
 
+  /** "Cambiar archivo" de la ficha: vuelve a la zona de arrastre y deja el foco en "Elegir archivo". */
   cambiarArchivo(): void {
     this.descartarLectura();
+    setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('.cc-dropzone .dx-fileuploader-button')?.focus());
   }
 
   // ---------- Paso 3: revisión ----------
@@ -283,10 +336,16 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * "Confirmar y guardar": el botón pasa a `cargando` mientras guarda y, si sale bien, a `exito` (el anillo se cierra
+   * con el check); recién después el asistente pasa al paso "Listo". Con un error vuelve a `inicial`.
+   */
   async confirmar(): Promise<void> {
     if (!this.archivo || !this.procesadora || this.guardando) {
       return;
     }
+    this.guardando = true;
+    this.estadoGuardar = 'cargando';
     // Si quedó una celda en edición, se guarda antes de armar las correcciones.
     await this.grid?.instance.saveEditData();
 
@@ -294,17 +353,18 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
       .filter((c) => c.categoria !== c.categoriaOriginal)
       .map(({ orden, categoria }) => ({ orden, categoria }));
 
-    this.guardando = true;
     this.errorGuardado = null;
     this.duplicadaId = null;
     this.liquidaciones.guardar(this.archivo, this.procesadora, correcciones)
-      .pipe(finalize(() => this.guardando = false))
       .subscribe({
         next: (response) => {
           this.liquidacionId = response.data?.id ?? null;
-          this.irAPaso(3);
+          this.estadoGuardar = 'exito';
+          this.pausaExito = window.setTimeout(() => this.irAPaso(3, () => this.guardando = false), PAUSA_EXITO_MS);
         },
         error: (error: HttpErrorResponse) => {
+          this.guardando = false;
+          this.estadoGuardar = 'inicial';
           if (error.status === 409) {
             this.mostrarDuplicada(error);
             return;
@@ -328,7 +388,7 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
     })
       .pipe(finalize(() => this.descargando = null))
       .subscribe({
-        error: (error) => notify(mensajeApi(error) ?? $localize`No se pudo descargar el Excel.`, 'error', 4000),
+        error: (error) => avisar(mensajeApi(error) ?? $localize`No se pudo descargar el Excel.`, 'error'),
       });
   }
 
@@ -337,10 +397,11 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
   }
 
   importarOtra(): void {
-    this.descartarLectura();
-    this.procesadora = null;
-    this.liquidacionId = null;
-    this.irAPaso(0);
+    this.irAPaso(0, () => {
+      this.descartarLectura();
+      this.procesadora = null;
+      this.liquidacionId = null;
+    });
   }
 
   nombreProcesadora(procesadora: Procesadora | null): string {
@@ -373,7 +434,7 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
           }
           this.errorArchivo = mensajeApi(error)
             ?? (error.status === 0
-              ? $localize`No se pudo conectar con el servidor. Revisá tu conexión y probá de nuevo.`
+              ? $localize`No pudimos conectar con el servidor. Revisá tu conexión e intentá de nuevo.`
               : $localize`No se pudo leer el archivo.`);
         },
       });
@@ -433,11 +494,46 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
     return null;
   }
 
-  /** Cambia de paso y lleva el foco al título del paso nuevo (lectores de pantalla y teclado). */
-  private irAPaso(paso: PasoAsistente): void {
-    this.direccion = paso < this.paso ? 'atras' : 'adelante';
+  /**
+   * Cambia de paso: primero sale el panel actual (`cc-paso-sale` / `cc-paso-sale-atras`, --dur-fast; con movimiento
+   * reducido, 0 s), después corre `antes` (lo que vacía el paso que se fue, para que no cambie mientras sale), se monta
+   * el nuevo con `cc-paso-entra*` y el foco va a su título (lectores de pantalla y teclado).
+   */
+  private async irAPaso(paso: PasoAsistente, antes?: () => void): Promise<void> {
+    if (this.cambiandoPaso) {
+      return;
+    }
+    // Mismo paso: no hay panel que salga (el mismo <section> seguiría en pantalla con la salida aplicada).
+    if (paso === this.paso) {
+      antes?.();
+      return;
+    }
+    const direccion: DireccionPaso = paso < this.paso ? 'atras' : 'adelante';
+    this.cambiandoPaso = true;
+    try {
+      await animarSalida(this.host.nativeElement.querySelector('.cc-wizard-panel'), SALIDA_PASO[direccion]);
+    } finally {
+      this.cambiandoPaso = false;
+    }
+    antes?.();
+    this.direccion = direccion;
     this.paso = paso;
+    this.estadoGuardar = 'inicial';
+    this.volverArriba();
     setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('.cc-wizard-title')?.focus());
+  }
+
+  /**
+   * El paso nuevo arranca arriba, con el encabezado expandido: si no, "Listo" llegaba con el desplazamiento de
+   * "Revisión" (para llegar a "Confirmar y guardar" hay que bajar) y el encabezado a medio compactar (Impeccable,
+   * SPEC 07). Sin animación de scroll: el paso ya entra con la suya.
+   */
+  private volverArriba(): void {
+    for (let el: HTMLElement | null = this.host.nativeElement.parentElement; el; el = el.parentElement) {
+      if (el.scrollTop > 0) {
+        el.scrollTop = 0;
+      }
+    }
   }
 }
 
@@ -453,6 +549,10 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
     LiquidacionesPipesModule,
     WizardStepsModule,
     ContadorModule,
+    EncabezadoPaginaModule,
+    SpotlightModule,
+    AnilloModule,
+    BotonEstadoModule,
   ],
   declarations: [LiquidacionesImportarComponent],
   exports: [LiquidacionesImportarComponent],

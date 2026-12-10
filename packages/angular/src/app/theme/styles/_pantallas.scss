@@ -1,0 +1,636 @@
+/* Pantallas modernas (SPEC 07, capa compartida C1–C10): encabezado común, pantallas de grilla, estados vacíos,
+   avisos, anillo de la marca, botón con estado, botón "Actualizar" y tarjetas. Globales por el budget de 10 kB por
+   componente. Toda transition/animation usa var(--ease-*) y var(--dur-*). Uso diario: 240 ms o menos y solo
+   transform/opacity; hitos: 600 ms o menos; nada en bucle salvo los indicadores de carga mientras cargan.
+   Los keyframes de salida y cascada (cc-sale, cc-skeleton-sale, cc-paso-sale, cc-borde-vivo, cc-actualizar-giro)
+   están en _motion.scss; cc-anillo-giro, en _brand.scss. */
+
+$radio-tarjeta: 14px;
+$compactar-en: 96px;
+
+// ---------- Avisos (core/avisos/avisos.ts, C2) ----------
+
+/* `avisar()` pone `cc-aviso cc-aviso-<tipo>` en el wrapper del toast. Superficie de la app con el borde completo y un
+   tinte del color del tipo (los rellenos de Fluent no son los de la marca), sin franja lateral (Impeccable, SPEC 07).
+   Entra con resorte; la salida la funde DevExtreme. */
+.cc-aviso {
+  --cc-aviso-color: var(--accent-color);
+
+  &.cc-aviso-exito {
+    --cc-aviso-color: var(--success-color);
+  }
+
+  &.cc-aviso-aviso {
+    --cc-aviso-color: var(--warning-color);
+  }
+
+  &.cc-aviso-error {
+    --cc-aviso-color: var(--error-color);
+  }
+
+  .dx-toast-content {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 12px 16px;
+    border: 1px solid color-mix(in srgb, var(--cc-aviso-color) 45%, var(--border-color));
+    border-radius: 12px;
+    background-color: color-mix(in srgb, var(--cc-aviso-color) 6%, var(--base-bg));
+    color: var(--base-text-color);
+    box-shadow: var(--shadow-lift);
+    font-size: 14px;
+    line-height: 1.45;
+    animation: cc-aviso-entra var(--dur-base) var(--ease-spring) backwards;
+  }
+
+  .dx-toast-message {
+    white-space: normal;
+  }
+}
+
+// translate/scale (no transform): DevExtreme posiciona el contenido del overlay con transform.
+@keyframes cc-aviso-entra {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.96;
+  }
+}
+
+// ---------- Encabezado común (cc-encabezado-pagina, C1) ----------
+
+/* Por defecto (pantalla con scroll propio, como Importar) queda pegado arriba y se compacta con el scroll de la página.
+   En una pantalla de grilla (.cc-pantalla-grilla) no se pega: se compacta con el scroll de las filas de la grilla. */
+cc-encabezado-pagina {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: block;
+  flex: none;
+  background-color: var(--background-color);
+}
+
+.cc-encabezado {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "texto acciones"
+    "filtros filtros";
+  align-items: center;
+  gap: 12px 16px;
+  padding: var(--content-padding) 0 16px;
+
+  /* Entrada (Impeccable, SPEC 07): la página ya entra con cc-page-in (8 px, --dur-base), así que los grupos del
+     encabezado solo se funden, en --dur-base y con la cascada de .cc-stagger (antes: cc-fade-up de 420 ms, que lo
+     movía dos veces). Los hijos directos no llevan la compactación, que va en el título y la bajada. */
+  &.cc-stagger > * {
+    animation-name: cc-encabezado-entra;
+    animation-duration: var(--dur-base);
+  }
+
+  // Línea inferior: aparece al compactar.
+  &::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 1px;
+    background: var(--border-color);
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.cc-encabezado-texto {
+  grid-area: texto;
+  min-width: 0;
+}
+
+/* `.content h1` y la tipografía Fluent (0,1,1) le ganan a una sola clase: dos clases para conservar la escala
+   (22 px, como el título del asistente y el header() de las grillas). */
+.cc-encabezado .cc-encabezado-titulo {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  transform-origin: left center;
+}
+
+// La descripción se pliega al compactar (grid 1fr → 0fr) y se funde.
+.cc-encabezado-bajada {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.cc-encabezado .cc-encabezado-descripcion {
+  min-height: 0;
+  max-width: 72ch;
+  margin: 4px 0 0;
+  overflow: hidden;
+  color: var(--subtitle-text-color);
+  font-size: 14px;
+  line-height: 1.5;
+
+  // Sin una palabra sola en la última línea (Impeccable, SPEC 07; como L7 del SPEC 03).
+  text-wrap: pretty;
+}
+
+.cc-encabezado-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: acciones;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.cc-encabezado-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: filtros;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.cc-encabezado-acciones:empty,
+.cc-encabezado-filtros:empty {
+  display: none;
+}
+
+@media (max-width: 599.98px) {
+  .cc-encabezado {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "texto"
+      "acciones"
+      "filtros";
+  }
+
+  .cc-encabezado-acciones {
+    justify-content: flex-start;
+  }
+}
+
+@keyframes cc-encabezado-entra {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes cc-encabezado-compacto {
+  to {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+}
+
+@keyframes cc-encabezado-titulo {
+  to {
+    transform: scale(0.82);
+  }
+}
+
+@keyframes cc-encabezado-bajada {
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@keyframes cc-encabezado-linea {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Scroll-driven animations: el avance sale del desplazamiento (0 a 96 px), no del tiempo. El rango en px mantiene
+   el avance aunque el encabezado cambie de alto. */
+@supports (animation-timeline: scroll()) {
+  .cc-encabezado,
+  .cc-encabezado::after,
+  .cc-encabezado .cc-encabezado-titulo,
+  .cc-encabezado-bajada {
+    animation-duration: auto;
+    animation-timing-function: var(--ease-linear);
+    animation-fill-mode: both;
+    animation-timeline: scroll(nearest block);
+    animation-range: 0 $compactar-en;
+  }
+
+  .cc-encabezado {
+    animation-name: cc-encabezado-compacto;
+  }
+
+  .cc-encabezado::after {
+    animation-name: cc-encabezado-linea;
+  }
+
+  .cc-encabezado .cc-encabezado-titulo {
+    animation-name: cc-encabezado-titulo;
+  }
+
+  .cc-encabezado-bajada {
+    animation-name: cc-encabezado-bajada;
+  }
+
+  // Pantallas de grilla: la línea de tiempo la declara el scroll de las filas (.cc-grilla-encabezado, abajo).
+  .cc-pantalla-grilla {
+    .cc-encabezado,
+    .cc-encabezado::after,
+    .cc-encabezado .cc-encabezado-titulo,
+    .cc-encabezado-bajada {
+      animation-timeline: --cc-encabezado-scroll;
+    }
+  }
+}
+
+// ---------- Pantallas de grilla (Historial, Plan de cuentas, Usuarios y Roles) ----------
+
+/* Estructura:
+   .view-wrapper.list-page.grid-host.cc-pantalla-grilla   (columna; declara timeline-scope)
+     cc-encabezado-pagina
+     .cc-grilla-zona                                      (el alto restante; position: relative)
+       grid-skeleton *ccSalida · dx-data-grid.cc-grilla-encabezado (height 100%) · .cc-grilla-estado
+     panel lateral (position: absolute) */
+.cc-pantalla-grilla {
+  timeline-scope: --cc-encabezado-scroll;
+
+  cc-encabezado-pagina {
+    position: static;
+    background: none;
+  }
+}
+
+.dx-theme-fluent .view-wrapper.list-page.cc-pantalla-grilla {
+  margin-top: 0;
+
+  // Lo que queda en la barra de la grilla (buscar, columnas, exportar): más baja y pegada a las filas.
+  .grid.theme-dependent {
+    .dx-datagrid-header-panel {
+      padding: 0;
+    }
+
+    .dx-toolbar {
+      margin-bottom: 12px;
+      padding: 4px 12px;
+    }
+  }
+}
+
+// Base 0 %: el alto que queda es definido y la grilla (height="100%") lo puede usar.
+.cc-grilla-zona {
+  position: relative;
+  flex: 1 1 0%;
+  min-height: 0;
+  padding-bottom: 16px;
+
+  // El skeleton tapa la grilla, no el margen de abajo.
+  > grid-skeleton {
+    bottom: 16px;
+  }
+}
+
+// El scroll de las filas de la grilla principal mueve el encabezado (solo esta grilla: el nombre no se repite).
+.cc-grilla-encabezado .dx-datagrid-rowsview > .dx-scrollable-wrapper > .dx-scrollable-container {
+  scroll-timeline: --cc-encabezado-scroll block;
+}
+
+/* Estado de la lista (cc-estado-vacio) sobre la grilla. Por defecto tapa toda la zona (error y vacío); con
+   .cc-grilla-estado-filas solo las filas (sin resultados: la búsqueda y los encabezados siguen a mano).
+   medirFilasGrilla() escribe --cc-grilla-filas-arriba. */
+.cc-grilla-estado {
+  position: absolute;
+  inset: 0 0 16px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  border: 1px solid var(--border-color);
+  border-radius: $radio-tarjeta;
+  background-color: var(--base-bg);
+}
+
+.cc-grilla-estado.cc-grilla-estado-filas {
+  inset: var(--cc-grilla-filas-arriba, 0) 1px 17px;
+  border: 0;
+  border-radius: 0 0 8px 8px;
+}
+
+// ---------- Estados (cc-estado-vacio, C3) ----------
+
+cc-estado-vacio {
+  display: block;
+}
+
+.cc-estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 32px 24px;
+  text-align: center;
+  animation: cc-fade-up var(--dur-base) var(--ease-out) both;
+}
+
+.cc-estado-ilustracion {
+  width: 128px;
+  height: 96px;
+  margin-bottom: 8px;
+  overflow: visible;
+}
+
+// Cada trazo se dibuja una vez (pathLength = 1): 420 ms y medio paso de cascada entre trazos (≤ 600 ms en total).
+.cc-estado-trazo {
+  fill: none;
+  stroke: var(--subtitle-text-color);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+  animation: cc-estado-trazo var(--dur-slow) var(--ease-out) both;
+  animation-delay: calc(var(--stagger-step) * var(--i, 0) / 2);
+}
+
+.cc-estado-trazo.cc-estado-acento {
+  stroke: var(--accent-color);
+}
+
+.cc-estado[data-tipo="error"] .cc-estado-acento {
+  stroke: var(--cc-danger-text);
+}
+
+@keyframes cc-estado-trazo {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.cc-estado .cc-estado-titulo {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.cc-estado .cc-estado-texto {
+  margin: 0;
+  color: var(--subtitle-text-color);
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.cc-estado-accion {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+
+  &:empty {
+    display: none;
+  }
+}
+
+// ---------- Anillo de la marca (cc-anillo, C5) ----------
+
+/* Igual que .login-anillo (_auth.scss): dos arcos de --cc-anillo-arco grados, cada uno un <span> que gira con
+   transform (lo compone la GPU). Quietos, en --cc-anillo-a / --cc-anillo-b, son la C del logo. */
+cc-anillo {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+
+.cc-anillo-arco {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--cc-anillo-a));
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  circle {
+    fill: none;
+    stroke: var(--cc-anillo-color, currentcolor);
+    stroke-dasharray: var(--cc-anillo-arco) 360;
+  }
+}
+
+.cc-anillo-arco-b {
+  transform: rotate(var(--cc-anillo-b));
+}
+
+.cc-anillo-tilde-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.cc-anillo-tilde {
+  fill: none;
+  stroke: var(--cc-anillo-tilde-color, currentcolor);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+}
+
+// Indicador de carga: el único bucle, y solo mientras carga (en fase con el login y la pantalla de carga).
+cc-anillo[data-estado="girando"] {
+  .cc-anillo-arco-a {
+    animation: cc-anillo-giro calc(var(--dur-spring) * 4) var(--ease-linear) infinite;
+  }
+
+  .cc-anillo-arco-b {
+    animation: cc-anillo-giro calc(var(--dur-spring) * 4) var(--ease-in-out) infinite;
+  }
+}
+
+/* "La cuenta que cierra": cada arco frena hacia adelante desde donde estaba hasta la C (--dur-slow) y el tilde se
+   traza después de --dur-base (--dur-base): 480 ms en total. Los ángulos los calcula AnilloComponent. */
+cc-anillo[data-estado="cerrado"] {
+  .cc-anillo-arco {
+    transform: rotate(var(--cc-anillo-hasta));
+    animation: cc-anillo-cierre var(--dur-slow) var(--ease-out) both;
+  }
+
+  .cc-anillo-arco-a {
+    --cc-anillo-desde: var(--cc-anillo-desde-a, var(--cc-anillo-a));
+    --cc-anillo-hasta: var(--cc-anillo-hasta-a, var(--cc-anillo-a));
+  }
+
+  .cc-anillo-arco-b {
+    --cc-anillo-desde: var(--cc-anillo-desde-b, var(--cc-anillo-b));
+    --cc-anillo-hasta: var(--cc-anillo-hasta-b, var(--cc-anillo-b));
+  }
+
+  .cc-anillo-tilde {
+    animation: cc-anillo-tilde var(--dur-base) var(--ease-out) var(--dur-base) both;
+  }
+}
+
+@keyframes cc-anillo-cierre {
+  from {
+    transform: rotate(var(--cc-anillo-desde));
+  }
+
+  to {
+    transform: rotate(var(--cc-anillo-hasta));
+  }
+}
+
+@keyframes cc-anillo-tilde {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+// ---------- Botón con estado (cc-boton-estado, C4) ----------
+
+cc-boton-estado {
+  display: inline-flex;
+  max-width: 100%;
+  vertical-align: middle;
+
+  > .dx-button {
+    flex: 1 1 auto;
+  }
+}
+
+.cc-boton-estado-contenido {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cc-boton-estado-marca {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+}
+
+// Fluent le da margen al ícono de un botón con texto: acá el espacio lo pone el gap.
+.dx-button.cc-boton-estado-boton.dx-button-has-text .cc-boton-estado-marca .dx-icon {
+  margin: 0;
+}
+
+// ---------- Botón "Actualizar" (C6) ----------
+
+/* En el encabezado: [elementAttr]="{ class: cargando ? 'cc-actualizar cc-girando' : 'cc-actualizar' }". El ícono gira
+   (--ease-linear) solo mientras dura la carga. */
+.cc-actualizar.cc-girando .dx-icon {
+  animation: cc-actualizar-giro calc(var(--dur-spring) * 2) var(--ease-linear) infinite;
+}
+
+// ---------- Tarjetas (C8) ----------
+
+/* Superficie común de las tarjetas (KPI, usuario, rol). Clicable: sumar .cc-hover-lift; con spotlight:
+   [ccSpotlight] + .cc-spot-brillo (_motion.scss). */
+.cc-tarjeta {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--border-color);
+  border-radius: $radio-tarjeta;
+  background-color: var(--base-bg);
+}
+
+/* Tarjeta enfocable que no es un botón (la de rol es un article con tabindex): el mismo anillo esmeralda que los
+   botones y links (_motion.scss), no el del navegador (Impeccable, SPEC 07). */
+.cc-tarjeta[tabindex]:focus-visible {
+  outline: 2px solid var(--dx-color-primary);
+  outline-offset: 2px;
+  animation: cc-focus-in var(--dur-base) var(--ease-out);
+}
+
+/* Borde vivo (.cc-borde-vivo, _motion.scss) en las pantallas: con el foco de teclado da una sola vuelta y queda quieto
+   (C10: nada en bucle; el foco vuelve al botón al cerrar un panel o un popup y podía girar toda la jornada). Con hover
+   sigue girando mientras dura el hover. El login (fuera de .content) no cambia. */
+main.content .cc-borde-vivo:focus-visible:not(:hover)::before,
+main.content .cc-borde-vivo:has(:focus-visible):not(:hover)::before {
+  animation-iteration-count: 1;
+}
+
+// ---------- Movimiento reducido ----------
+
+// Lo nuevo dura 0 s exactos (como _liquidaciones.scss); los bucles se apagan y quedan en su estado final.
+@media (prefers-reduced-motion: reduce) {
+  .cc-aviso .dx-toast-content,
+  .cc-estado,
+  .cc-estado-trazo,
+  cc-anillo[data-estado="cerrado"] .cc-anillo-arco,
+  cc-anillo[data-estado="cerrado"] .cc-anillo-tilde {
+    /* stylelint-disable-next-line declaration-no-important */
+    animation-duration: 0s !important;
+    /* stylelint-disable-next-line declaration-no-important */
+    animation-delay: 0s !important;
+  }
+
+  cc-anillo[data-estado="girando"] .cc-anillo-arco,
+  .cc-actualizar.cc-girando .dx-icon {
+    /* stylelint-disable-next-line declaration-no-important */
+    animation-name: none !important;
+  }
+
+  .cc-encabezado.cc-stagger > *,
+  .cc-tarjeta[tabindex]:focus-visible {
+    /* stylelint-disable-next-line declaration-no-important */
+    animation-duration: 0s !important;
+    /* stylelint-disable-next-line declaration-no-important */
+    animation-delay: 0s !important;
+  }
+
+  /* El encabezado no se compacta (queda como sin soporte): con la regla global de 0,01 ms, una animación atada al
+     scroll se seguiría moviendo con el desplazamiento. */
+  .cc-encabezado,
+  .cc-encabezado::after,
+  .cc-encabezado .cc-encabezado-titulo,
+  .cc-encabezado-bajada {
+    /* stylelint-disable-next-line declaration-no-important */
+    animation-name: none !important;
+  }
+}
+
+// ---------- Colores forzados ----------
+
+@media (forced-colors: active) {
+  .cc-aviso .dx-toast-content,
+  .cc-grilla-estado,
+  .cc-tarjeta {
+    border-color: CanvasText;
+  }
+
+  .cc-estado-trazo,
+  .cc-estado-trazo.cc-estado-acento,
+  .cc-anillo-arco circle,
+  .cc-anillo-tilde {
+    stroke: CanvasText;
+  }
+
+  .cc-encabezado::after {
+    background: CanvasText;
+  }
+}

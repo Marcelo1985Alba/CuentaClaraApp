@@ -1,4 +1,5 @@
-﻿using CuentaClara.Domain.Entities.Liquidaciones;
+﻿using CuentaClara.Domain.Consultas;
+using CuentaClara.Domain.Entities.Liquidaciones;
 
 namespace CuentaClara.Domain.Interfaces
 {
@@ -17,8 +18,21 @@ namespace CuentaClara.Domain.Interfaces
         /// </summary>
         Task<bool> AgregarAsync(Liquidacion liquidacion);
 
-        /// <summary>Historial completo, de la carga más reciente a la más vieja, sin conceptos ni archivo.</summary>
-        Task<IReadOnlyList<LiquidacionResumen>> ListarAsync();
+        /// <summary>
+        /// Una página del historial filtrado (SPEC 07, B2), sin conceptos ni archivo, y el total de filas que cumplen
+        /// el filtro. Lee las columnas guardadas TotalDeducciones y ConceptosSinClasificar.
+        /// </summary>
+        Task<(IReadOnlyList<LiquidacionResumen> Items, int Total)> ListarAsync(
+            FiltroLiquidaciones filtro, CriterioPagina<CampoOrdenLiquidaciones> pagina);
+
+        /// <summary>Cantidad, neto y pendientes por procesadora de las liquidaciones filtradas (SPEC 07, B3). Solo las procesadoras con filas.</summary>
+        Task<IReadOnlyList<TotalesProcesadora>> TotalesPorProcesadoraAsync(FiltroLiquidaciones filtro);
+
+        /// <summary>FechaLiquidacion más reciente de las liquidaciones filtradas, o null si no hay ninguna.</summary>
+        Task<DateOnly?> UltimaFechaLiquidacionAsync(FiltroLiquidaciones filtro);
+
+        /// <summary>Neto por mes de FechaLiquidacion de las liquidaciones filtradas (SPEC 07, B3). Solo los meses con filas.</summary>
+        Task<IReadOnlyList<NetoMensual>> NetoPorMesAsync(FiltroLiquidaciones filtro);
 
         /// <summary>Cabecera y conceptos (ordenados por Orden), sin el archivo original. Null si no existe.</summary>
         Task<Liquidacion?> ObtenerConConceptosAsync(Guid id);
@@ -27,10 +41,13 @@ namespace CuentaClara.Domain.Interfaces
         Task<Liquidacion?> ObtenerConArchivoAsync(Guid id);
 
         /// <summary>
-        /// Cambia la categoría de un concepto de esa liquidación y lo marca como ClasificadoManual.
-        /// Devuelve el concepto actualizado, o null si el concepto no existe o es de otra liquidación.
+        /// Cabecera y conceptos con seguimiento de cambios, para editarlos y guardarlos con GuardarCambiosAsync
+        /// (por ejemplo, recategorizar un concepto y recalcular las columnas guardadas). Null si no existe.
         /// </summary>
-        Task<ConceptoLiquidacion?> ActualizarCategoriaConceptoAsync(Guid liquidacionId, Guid conceptoId, CategoriaConcepto categoria);
+        Task<Liquidacion?> ObtenerParaEditarAsync(Guid id);
+
+        /// <summary>Guarda en una sola transacción los cambios de lo obtenido con ObtenerParaEditarAsync.</summary>
+        Task GuardarCambiosAsync();
 
         /// <summary>Borra la liquidación con sus conceptos y su archivo. False si no existe.</summary>
         Task<bool> BorrarAsync(Guid id);

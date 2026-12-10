@@ -21,6 +21,8 @@ export * from './library/status-select-box/status-select-box.component';
 export * from './library/ticker-card/ticker-card.component';
 export * from './library/user-avatar/user-avatar.component';
 export * from './library/user-panel/user-panel.component';
+export * from './library/usuario-panel/usuario-panel.component';
+export * from './library/rol-popup/rol-popup.component';
 
 export * from './utils/contact-status/contact-status.component';
 export * from './utils/conversion-card/conversion-card.component';
@@ -50,3 +52,7 @@ export * from './utils/language-switcher/language-switcher.component';
 export * from './utils/logo/logo.component';
 export * from './utils/auth-escena/auth-escena.component';
 export * from './utils/wizard-steps/wizard-steps.component';
+export * from './utils/encabezado-pagina/encabezado-pagina.component';
+export * from './utils/estado-vacio/estado-vacio.component';
+export * from './utils/anillo/anillo.component';
+export * from './utils/boton-estado/boton-estado.component';

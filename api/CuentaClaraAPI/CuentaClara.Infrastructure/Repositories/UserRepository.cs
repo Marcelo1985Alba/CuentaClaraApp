@@ -1,5 +1,8 @@
-﻿using CuentaClara.Domain.Entities;
+﻿using System.Linq.Expressions;
+using CuentaClara.Domain.Consultas;
+using CuentaClara.Domain.Entities;
 using CuentaClara.Domain.Interfaces;
+using CuentaClara.Infrastructure.Data;
 using CuentaClara.Infrastructure.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -9,10 +12,12 @@ namespace CuentaClara.Infrastructure.Repositories
     public class UserRepository : IUserRepository
     {
         private readonly UserManager<AppUser> _userManager;
+        private readonly ApplicationDbContext _context;
 
-        public UserRepository(UserManager<AppUser> userManager)
+        public UserRepository(UserManager<AppUser> userManager, ApplicationDbContext context)
         {
             _userManager = userManager;
+            _context = context;
         }
 
         public async Task<ApplicationUser?> GetByIdAsync(string id)
@@ -34,20 +39,62 @@ namespace CuentaClara.Infrastructure.Repositories
             return appUser != null ? await MapToDomainModel(appUser) : null;
         }
 
-        public async Task<IEnumerable<ApplicationUser>> GetAllAsync()
+        public async Task<(IReadOnlyList<ApplicationUser> Items, int Total)> ListarAsync(
+            FiltroUsuarios filtro, CriterioPagina<CampoOrdenUsuarios> pagina)
         {
-            var appUsers = await _userManager.Users.ToListAsync();
-            // Secuencial a propósito: MapToDomainModel consulta roles con el mismo DbContext,
-            // y EF Core no admite operaciones concurrentes sobre una misma instancia.
-            var results = new List<ApplicationUser>(appUsers.Count);
-            foreach (var appUser in appUsers)
+            var consulta = Filtrar(_context.Users.AsNoTracking(), filtro);
+
+            var total = await consulta.CountAsync();
+            if (total == 0 || pagina.Skip >= total)
+                return ([], total);
+
+            // Una sola consulta para la página y los roles de sus usuarios (sin N+1, SPEC 07, B5).
+            var filas = await Ordenar(consulta, pagina)
+                .Skip(pagina.Skip)
+                .Take(pagina.Take)
+                .Select(u => new
+                {
+                    u.Id,
+                    u.UserName,
+                    u.Email,
+                    u.PhoneNumber,
+                    u.EmailConfirmed,
+                    u.PhoneNumberConfirmed,
+                    u.TwoFactorEnabled,
+                    u.LockoutEnabled,
+                    u.AccessFailedCount,
+                    u.FirstName,
+                    u.LastName,
+                    u.ImageUrl,
+                    Roles = _context.UserRoles
+                        .Where(ur => ur.UserId == u.Id)
+                        .Join(_context.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => r.Name!)
+                        .OrderBy(nombre => nombre)
+                        .ToList()
+                })
+                .ToListAsync();
+
+            var usuarios = filas.Select(u => new ApplicationUser
             {
-                results.Add(await MapToDomainModel(appUser));
-            }
-            return results;
+                Id = u.Id,
+                UserName = u.UserName ?? string.Empty,
+                Email = u.Email ?? string.Empty,
+                PhoneNumber = u.PhoneNumber ?? string.Empty,
+                EmailConfirmed = u.EmailConfirmed,
+                PhoneNumberConfirmed = u.PhoneNumberConfirmed,
+                TwoFactorEnabled = u.TwoFactorEnabled,
+                LockoutEnabled = u.LockoutEnabled,
+                AccessFailedCount = u.AccessFailedCount,
+                FirstName = u.FirstName,
+                LastName = u.LastName,
+                ImageUrl = u.ImageUrl,
+                Roles = u.Roles
+            }).ToList();
+
+            return (usuarios, total);
         }
 
-        public async Task<bool> CreateAsync(ApplicationUser user, string password)
+        public async Task<(bool Succeeded, IReadOnlyList<ErrorUsuario> Errores)> CreateAsync(ApplicationUser user, string password)
         {
             var appUser = new AppUser
             {
@@ -56,65 +103,66 @@ namespace CuentaClara.Infrastructure.Repositories
                 FirstName = user.FirstName,
                 LastName = user.LastName,
                 PhoneNumber = user.PhoneNumber,
-                ImageUrl = user.ImageUrl
+                ImageUrl = user.ImageUrl ?? string.Empty
             };
 
             var result = await _userManager.CreateAsync(appUser, password);
+            if (!result.Succeeded)
+                return (false, Errores(result));
 
-            if (result.Succeeded)
+            var roles = (user.Roles ?? []).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (roles.Count > 0)
             {
-                user.Id = appUser.Id;
-                return true;
+                var resultRoles = await _userManager.AddToRolesAsync(appUser, roles);
+                if (!resultRoles.Succeeded)
+                {
+                    // No dejar un usuario sin los roles pedidos: se borra y se devuelven los errores.
+                    await _userManager.DeleteAsync(appUser);
+                    return (false, Errores(resultRoles));
+                }
             }
 
-            return false;
+            user.Id = appUser.Id;
+            user.Roles = roles;
+            return (true, []);
         }
 
-        public async Task<bool> UpdateAsync(ApplicationUser user)
+        public async Task<(bool Succeeded, IReadOnlyList<ErrorUsuario> Errores)> UpdateAsync(ApplicationUser user)
         {
             var appUser = await _userManager.FindByIdAsync(user.Id);
-            if (appUser == null) return false;
+            if (appUser == null)
+                return (false, [new ErrorUsuario("UsuarioNoEncontrado", "Usuario no encontrado.")]);
 
             appUser.FirstName = user.FirstName;
             appUser.LastName = user.LastName;
             appUser.PhoneNumber = user.PhoneNumber;
-            appUser.ImageUrl = user.ImageUrl;
+            appUser.ImageUrl = user.ImageUrl ?? string.Empty;
             appUser.Email = user.Email;
 
+            // UpdateAsync valida el email (único) y actualiza NormalizedEmail.
             var result = await _userManager.UpdateAsync(appUser);
+            if (!result.Succeeded)
+                return (false, Errores(result));
 
-            //Actualizar roles si se especificaron
-
-            if (user.Roles != null && user.Roles.Count > 0) 
+            // Los roles quedan exactamente como user.Roles (el servicio pasa los actuales si no cambian).
+            var rolesNuevos = (user.Roles ?? []).ToList();
+            var rolesActuales = await _userManager.GetRolesAsync(appUser);
+            var rolesToAdd = rolesNuevos.Except(rolesActuales, StringComparer.OrdinalIgnoreCase).ToList();
+            var rolesToRemove = rolesActuales.Except(rolesNuevos, StringComparer.OrdinalIgnoreCase).ToList();
+            if (rolesToAdd.Count > 0)
             {
-                var currentRoles = await _userManager.GetRolesAsync(appUser);
-                var rolesToAdd = user.Roles.Except(currentRoles).ToList();
-                var rolesToRemove = currentRoles.Except(user.Roles).ToList();
-                if (rolesToAdd.Count > 0)
-                {
-                    var resultAddRoles = await _userManager.AddToRolesAsync(appUser, rolesToAdd);
-                    if (!resultAddRoles.Succeeded)
-                    {
-                        var errorMessage = string.Join(", ", resultAddRoles.Errors.Select(e => e.Description));
-                        return false;
-                    }
-
-                }
-                if (rolesToRemove.Count > 0)
-                {
-                    var resultReomveRoles = await _userManager.RemoveFromRolesAsync(appUser, rolesToRemove);
-                    if (!resultReomveRoles.Succeeded)
-                    {
-                        var errorMessage = string.Join(", ", resultReomveRoles.Errors.Select(e => e.Description));
-                        return false;
-                    }
-
-                }
+                var resultAddRoles = await _userManager.AddToRolesAsync(appUser, rolesToAdd);
+                if (!resultAddRoles.Succeeded)
+                    return (false, Errores(resultAddRoles));
+            }
+            if (rolesToRemove.Count > 0)
+            {
+                var resultRemoveRoles = await _userManager.RemoveFromRolesAsync(appUser, rolesToRemove);
+                if (!resultRemoveRoles.Succeeded)
+                    return (false, Errores(resultRemoveRoles));
             }
 
-
-
-            return result.Succeeded;
+            return (true, []);
         }
 
         public async Task<bool> DeleteAsync(string id)
@@ -133,6 +181,69 @@ namespace CuentaClara.Infrastructure.Repositories
 
             return await _userManager.CheckPasswordAsync(appUser, password);
         }
+
+        public async Task<int> ContarEnRolAsync(string rol)
+        {
+            var normalizado = _userManager.NormalizeName(rol);
+            return await _context.UserRoles
+                .Join(_context.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => r.NormalizedName)
+                .CountAsync(nombre => nombre == normalizado);
+        }
+
+        // ---------- Consultas de la lista (SPEC 07, B5) ----------
+
+        /// <summary>Búsqueda con LIKE en usuario, nombre, apellido y email, y filtro por rol o sin rol.</summary>
+        private IQueryable<AppUser> Filtrar(IQueryable<AppUser> consulta, FiltroUsuarios filtro)
+        {
+            if (!string.IsNullOrEmpty(filtro.Busqueda))
+            {
+                var patron = PatronLike.Contiene(filtro.Busqueda);
+                consulta = consulta.Where(u =>
+                    EF.Functions.Like(u.UserName!, patron, PatronLike.Escape)
+                    || EF.Functions.Like(u.FirstName, patron, PatronLike.Escape)
+                    || EF.Functions.Like(u.LastName, patron, PatronLike.Escape)
+                    || EF.Functions.Like(u.Email!, patron, PatronLike.Escape));
+            }
+
+            if (filtro.SinRol)
+            {
+                consulta = consulta.Where(u => !_context.UserRoles.Any(ur => ur.UserId == u.Id));
+            }
+            else if (!string.IsNullOrEmpty(filtro.Rol))
+            {
+                var normalizado = _userManager.NormalizeName(filtro.Rol);
+                consulta = consulta.Where(u => _context.UserRoles.Any(ur =>
+                    ur.UserId == u.Id
+                    && _context.Roles.Any(r => r.Id == ur.RoleId && r.NormalizedName == normalizado)));
+            }
+
+            return consulta;
+        }
+
+        /// <summary>Orden de la lista blanca, con Id como desempate en la misma dirección (orden estable para Skip).</summary>
+        private static IQueryable<AppUser> Ordenar(IQueryable<AppUser> consulta, CriterioPagina<CampoOrdenUsuarios> pagina)
+        {
+            return pagina.Campo switch
+            {
+                CampoOrdenUsuarios.Nombre => pagina.Descendente
+                    ? consulta.OrderByDescending(u => u.FirstName).ThenByDescending(u => u.LastName).ThenByDescending(u => u.Id)
+                    : consulta.OrderBy(u => u.FirstName).ThenBy(u => u.LastName).ThenBy(u => u.Id),
+                CampoOrdenUsuarios.Usuario => OrdenarPor(consulta, u => u.UserName, pagina.Descendente),
+                CampoOrdenUsuarios.Email => OrdenarPor(consulta, u => u.Email, pagina.Descendente),
+                _ => throw new ArgumentOutOfRangeException(nameof(pagina), pagina.Campo, "Campo de orden no previsto.")
+            };
+        }
+
+        private static IQueryable<AppUser> OrdenarPor<TClave>(
+            IQueryable<AppUser> consulta, Expression<Func<AppUser, TClave>> clave, bool descendente)
+        {
+            return descendente
+                ? consulta.OrderByDescending(clave).ThenByDescending(u => u.Id)
+                : consulta.OrderBy(clave).ThenBy(u => u.Id);
+        }
+
+        private static List<ErrorUsuario> Errores(IdentityResult resultado) =>
+            resultado.Errors.Select(e => new ErrorUsuario(e.Code, e.Description)).ToList();
 
         private async Task<ApplicationUser> MapToDomainModel(AppUser appUser)
         {

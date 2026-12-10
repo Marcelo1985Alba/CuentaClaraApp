@@ -103,6 +103,56 @@ namespace CuentaClara.Tests.Seguridad
         }
 
         [Fact]
+        public void RolesController_TieneLasAccionesEsperadas()
+        {
+            // SPEC 07, B10: Delete es nueva y exige Admin (lo verifica TodasLasAccionesExigenAdminSalvoLoginLogoutYMe).
+            var nombres = Acciones(typeof(RolesController)).Select(a => a.Name).OrderBy(n => n).ToArray();
+            Assert.Equal(new[]
+            {
+                nameof(RolesController.Create),
+                nameof(RolesController.Delete),
+                nameof(RolesController.GetAll),
+                nameof(RolesController.GetById),
+                nameof(RolesController.Update),
+            }.OrderBy(n => n), nombres);
+        }
+
+        [Fact]
+        public void RolesController_DeleteEsHttpDeleteConIdYExigeAdmin()
+        {
+            var delete = Assert.Single(Acciones(typeof(RolesController)), a => a.Name == nameof(RolesController.Delete));
+            Assert.Equal("{id}", delete.GetCustomAttribute<HttpDeleteAttribute>()?.Template);
+            Assert.Equal(NombresRoles.Admin, Assert.Single(Authorize(delete)).Roles);
+        }
+
+        [Fact]
+        public void LiquidacionesController_ResumenExigeSesionSinRol()
+        {
+            // SPEC 07, B10: resumen lleva [Authorize] (cualquier rol), además del [Authorize] de la clase.
+            var resumen = Assert.Single(Acciones(typeof(LiquidacionesController)), a => a.Name == nameof(LiquidacionesController.Resumen));
+            var authorize = Assert.Single(Authorize(resumen));
+            Assert.True(string.IsNullOrEmpty(authorize.Roles), $"Resumen no debe exigir rol (tiene Roles = '{authorize.Roles}').");
+            Assert.Null(authorize.Policy);
+            Assert.False(EsAnonima(resumen));
+            Assert.Equal("resumen", resumen.GetCustomAttribute<HttpGetAttribute>()?.Template);
+        }
+
+        [Fact]
+        public void LiquidacionesController_SoloBorrarExigeAdmin()
+        {
+            // El historial paginado, el resumen y el resto son para cualquier usuario con sesión.
+            foreach (var accion in Acciones(typeof(LiquidacionesController)))
+            {
+                Assert.False(EsAnonima(accion), $"LiquidacionesController.{accion.Name} no debe ser anónima.");
+                var conRol = Authorize(accion).Where(a => !string.IsNullOrEmpty(a.Roles)).ToList();
+                if (accion.Name == nameof(LiquidacionesController.Borrar))
+                    Assert.Equal(NombresRoles.Admin, Assert.Single(conRol).Roles);
+                else
+                    Assert.Empty(conRol);
+            }
+        }
+
+        [Fact]
         public void RolesController_NoTieneAccionesAnonimasNiSoloSesion()
         {
             Assert.All(Acciones(typeof(RolesController)), accion =>

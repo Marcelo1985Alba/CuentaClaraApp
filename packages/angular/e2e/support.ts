@@ -1,4 +1,4 @@
-import { Page, Request, Route } from '@playwright/test';
+import { Locator, Page, Request, Route } from '@playwright/test';
 
 // Utilidades de los tests e2e (SPEC 02, Q1): API mockeada, gtag.js stubeado y lectura de dataLayer.
 
@@ -44,6 +44,12 @@ export async function fulfillJson(route: Route, status: number, body: unknown): 
     headers: { ...corsHeaders(origin), 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
+}
+
+/** Respuesta sin cuerpo (204 No Content, como `NoContent()` de ASP.NET), con los headers de CORS. */
+export async function fulfillVacio(route: Route, status = 204): Promise<void> {
+  const origin = route.request().headers().origin ?? '*';
+  await route.fulfill({ status, headers: corsHeaders(origin), body: '' });
 }
 
 export const ok = (data: unknown) => ({ success: true, message: '', errors: null, data });
@@ -99,9 +105,221 @@ export function multipartFields(request: Request): Record<string, string> {
   return fields;
 }
 
+// ---------- Mocks del SPEC 07: listas paginadas, resumen y roles con resumen ----------
+
+/** Ítem de `GET /api/Liquidaciones` (LiquidacionResumenDto). */
+export interface LiquidacionMock {
+  id: string;
+  procesadora: 'MercadoPago' | 'Payway' | 'Getnet';
+  numeroLiquidacion: string;
+  fechaLiquidacion: string;
+  numeroComercio: string | null;
+  importeBruto: number;
+  totalDeducciones: number;
+  importeNeto: number;
+  sinClasificar: number;
+  subidoPor: string;
+  fechaCarga: string;
+}
+
+/** Usuario de `GET /api/Users` (UserDto). */
+export interface UsuarioMock {
+  id: string;
+  userName: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  phoneNumber: string;
+  imageUrl: string | null;
+  roles: string[];
+}
+
+const PROCESADORAS_MOCK = ['MercadoPago', 'Payway', 'Getnet'] as const;
+
+/** `skip` y `take` de la query; `null` si están fuera de rango (la API responde 400, SPEC 07 B1). */
+function paginado(consulta: URLSearchParams): { skip: number; take: number } | null {
+  const skip = Number(consulta.get('skip') ?? 0);
+  const take = Number(consulta.get('take') ?? 50);
+  if (!Number.isInteger(skip) || skip < 0 || !Number.isInteger(take) || take < 1 || take > 200) {
+    return null;
+  }
+  return { skip, take };
+}
+
+/** Liquidación sintética número `i` (id y número únicos): completa las páginas de un `total` grande. */
+export function liquidacionSintetica(i: number): LiquidacionMock {
+  return {
+    id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+    procesadora: PROCESADORAS_MOCK[i % 3],
+    numeroLiquidacion: `E2E-${String(i + 1).padStart(6, '0')}`,
+    fechaLiquidacion: '2026-11-30',
+    numeroComercio: '123456',
+    importeBruto: 1000 + i,
+    totalDeducciones: -100,
+    importeNeto: 900 + i,
+    sinClasificar: i % 20 === 0 ? 1 : 0,
+    subidoPor: 'Demo User',
+    fechaCarga: '2026-12-01T10:00:00Z',
+  };
+}
+
+export interface OpcionesListaLiquidaciones {
+  puedeBorrar?: boolean;
+  /** Las primeras filas; si `total` es mayor, el resto se genera al vuelo con `liquidacionSintetica`. */
+  items?: LiquidacionMock[];
+  /** Total informado: un número (por defecto, `items.length`) o una función de la query (para simular filtros). */
+  total?: number | ((consulta: URLSearchParams) => number);
+}
+
+/**
+ * `GET /api/Liquidaciones` como la API paginada (SPEC 07, B1 y B2): `{ puedeBorrar, items, total }`, con la página
+ * de `skip` / `take` y 400 si están fuera de rango. Los filtros no se aplican: los simula `total` como función.
+ */
+export function mockLiquidaciones(opciones: OpcionesListaLiquidaciones = {}): (route: Route) => Promise<void> {
+  return async (route) => {
+    const consulta = new URL(route.request().url()).searchParams;
+    const pagina = paginado(consulta);
+    if (!pagina) {
+      await fulfillJson(route, 400, fail('El paginado no es válido.'));
+      return;
+    }
+    const fijas = opciones.items ?? [];
+    const total = typeof opciones.total === 'function' ? opciones.total(consulta) : opciones.total ?? fijas.length;
+    const items: LiquidacionMock[] = [];
+    for (let i = pagina.skip; i < Math.min(total, pagina.skip + pagina.take); i += 1) {
+      items.push(fijas[i] ?? liquidacionSintetica(i));
+    }
+    await fulfillJson(route, 200, ok({ puedeBorrar: !!opciones.puedeBorrar, items, total }));
+  };
+}
+
+/** `GET /api/Liquidaciones/resumen` (SPEC 07, B3): siempre las 3 procesadoras y hasta 12 meses. */
+export const RESUMEN_LIQUIDACIONES = {
+  cantidad: 1234,
+  importeNeto: 1234567.89,
+  conPendientes: 7,
+  porProcesadora: [
+    { procesadora: 'MercadoPago', cantidad: 700, importeNeto: 700000 },
+    { procesadora: 'Payway', cantidad: 334, importeNeto: 334567.89 },
+    { procesadora: 'Getnet', cantidad: 200, importeNeto: 200000 },
+  ],
+  porMes: [
+    { mes: '2026-10', importeNeto: 400000 },
+    { mes: '2026-11', importeNeto: 434567.89 },
+    { mes: '2026-12', importeNeto: 400000 },
+  ],
+};
+
+export const RESUMEN_VACIO = {
+  cantidad: 0,
+  importeNeto: 0,
+  conPendientes: 0,
+  porProcesadora: PROCESADORAS_MOCK.map((procesadora) => ({ procesadora, cantidad: 0, importeNeto: 0 })),
+  porMes: [],
+};
+
+export function mockResumen(resumen: unknown = RESUMEN_LIQUIDACIONES): (route: Route) => Promise<void> {
+  return (route) => fulfillJson(route, 200, ok(resumen));
+}
+
+/** Usuario sintético número `i`: completa las páginas de un `total` grande. */
+export function usuarioSintetico(i: number): UsuarioMock {
+  const n = i + 1;
+  return {
+    id: `10000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+    userName: `usuario.${n}`,
+    email: `usuario${n}@example.com`,
+    firstName: `Nombre${n}`,
+    lastName: 'Sintético',
+    phoneNumber: '',
+    imageUrl: '',
+    roles: i % 3 === 0 ? [] : ['Cliente'],
+  };
+}
+
+export interface OpcionesListaUsuarios {
+  /** Usuarios fijos. Sin `total`, se filtran por `rol` y `busqueda` como la API. */
+  usuarios?: UsuarioMock[];
+  /** Total fijo (sin filtrar): el resto de las páginas se genera con `usuarioSintetico`. */
+  total?: number;
+}
+
+/**
+ * `GET /api/Users` como la API paginada (SPEC 07, B1 y B5): `{ items, total }`, con la página de `skip` / `take`,
+ * 400 si están fuera de rango y, con una lista fija, el filtro de `rol` (`Admin`, `Cliente`, `sin-rol`) y `busqueda`.
+ */
+export function mockUsuarios(opciones: OpcionesListaUsuarios = {}): (route: Route) => Promise<void> {
+  return async (route) => {
+    const consulta = new URL(route.request().url()).searchParams;
+    const pagina = paginado(consulta);
+    if (!pagina) {
+      await fulfillJson(route, 400, fail('El paginado no es válido.'));
+      return;
+    }
+    const fijos = opciones.usuarios ?? [DEMO_USER];
+    if (opciones.total !== undefined) {
+      const items: UsuarioMock[] = [];
+      for (let i = pagina.skip; i < Math.min(opciones.total, pagina.skip + pagina.take); i += 1) {
+        items.push(fijos[i] ?? usuarioSintetico(i));
+      }
+      await fulfillJson(route, 200, ok({ items, total: opciones.total }));
+      return;
+    }
+    const rol = consulta.get('rol');
+    const busqueda = (consulta.get('busqueda') ?? '').toLowerCase();
+    const filtrados = fijos
+      .filter((u) => !rol || (rol === 'sin-rol' ? !u.roles.length : u.roles.includes(rol)))
+      .filter((u) => !busqueda || [u.userName, u.firstName, u.lastName, u.email].some((c) => c.toLowerCase().includes(busqueda)));
+    await fulfillJson(route, 200, ok({
+      items: filtrados.slice(pagina.skip, pagina.skip + pagina.take),
+      total: filtrados.length,
+    }));
+  };
+}
+
+const miniatura = (id: string, nombre: string) => ({ id, nombre, imageUrl: null });
+
+/** `GET /api/Roles` con resumen (SPEC 07, B8): cantidad de usuarios, hasta 5 usuarios y `delSistema`. */
+export const ROLES_MOCK = [
+  {
+    id: 'a1b2c3d4-0000-4000-8000-000000000001',
+    name: 'Admin',
+    description: 'Administra usuarios, roles y el plan de cuentas.',
+    cantidadUsuarios: 1,
+    usuarios: [miniatura(USER_ID, 'Demo User')],
+    delSistema: true,
+  },
+  {
+    id: 'a1b2c3d4-0000-4000-8000-000000000002',
+    name: 'Cliente',
+    description: 'Importa y consulta liquidaciones.',
+    cantidadUsuarios: 8,
+    usuarios: ['Ana Pérez', 'Bruno Díaz', 'Carla Gómez', 'Diego Ruiz', 'Elena Sosa'].map((nombre, i) => miniatura(`c-${i}`, nombre)),
+    delSistema: true,
+  },
+  {
+    id: 'a1b2c3d4-0000-4000-8000-000000000003',
+    name: 'Auditor',
+    description: 'Revisa el historial sin modificarlo.',
+    cantidadUsuarios: 0,
+    usuarios: [],
+    delSistema: false,
+  },
+  {
+    id: 'a1b2c3d4-0000-4000-8000-000000000004',
+    name: 'Soporte',
+    description: 'Atiende consultas de los clientes.',
+    cantidadUsuarios: 2,
+    usuarios: [miniatura('s-0', 'Fabián Torres'), miniatura('s-1', 'Gisela Vera')],
+    delSistema: false,
+  },
+];
+
 /**
  * Prepara la página: stub de gtag.js, API mockeada (con overrides por "MÉTODO /ruta")
  * y registro de todas las requests. Devuelve las URLs pedidas a dominios de Google.
+ * Sin override, las listas responden con el contrato paginado del SPEC 07 (`{ items, total }`), el resumen de
+ * liquidaciones viene vacío y los roles traen su resumen.
  */
 export async function setupPage(page: Page, overrides: ApiOverrides = {}) {
   const requests: string[] = [];
@@ -139,11 +357,15 @@ export async function setupPage(page: Page, overrides: ApiOverrides = {}) {
         await fulfillJson(route, 401, fail('Sesión inválida'));
       }
     } else if (key === 'GET /api/Users') {
-      await fulfillJson(route, 200, ok([DEMO_USER]));
+      await mockUsuarios({ usuarios: [DEMO_USER] })(route);
     } else if (key === `GET /api/Users/${USER_ID}`) {
       await fulfillJson(route, 200, ok({ ...DEMO_USER, roles: ['Admin'] }));
     } else if (key === 'GET /api/Roles') {
-      await fulfillJson(route, 200, ok([{ id: '1', name: 'Admin', description: 'Administradores' }]));
+      await fulfillJson(route, 200, ok(ROLES_MOCK));
+    } else if (key === 'GET /api/Liquidaciones') {
+      await mockLiquidaciones()(route);
+    } else if (key === 'GET /api/Liquidaciones/resumen') {
+      await mockResumen(RESUMEN_VACIO)(route);
     } else {
       await fulfillJson(route, 200, ok(null));
     }
@@ -263,6 +485,60 @@ export async function leerSplashes(page: Page): Promise<{ splashes: string[]; ci
     const ventana = window as unknown as { __splashes: string[]; __cierres: EstadoSplash[] };
     return { splashes: ventana.__splashes, cierres: ventana.__cierres };
   });
+}
+
+/**
+ * Contraste WCAG entre el color de texto del elemento y el fondo efectivo detrás (compone los fondos translúcidos
+ * desde el elemento, o desde `fondoDe`, hacia arriba hasta uno opaco). Mismo cálculo que layout.spec.ts.
+ */
+export function contraste(locator: Locator, fondoDe?: string): Promise<number> {
+  return locator.evaluate((el, selectorFondo) => {
+    const rgba = (texto: string): number[] => {
+      // color-mix() se computa como color(srgb r g b / a), con canales de 0 a 1.
+      const srgb = /color\(srgb ([^)]+)\)/.exec(texto);
+      if (srgb) {
+        const p = srgb[1].split(/[ /]+/).filter(Boolean).map(Number);
+        return [p[0] * 255, p[1] * 255, p[2] * 255, p.length > 3 ? p[3] : 1];
+      }
+      const m = /rgba?\(([^)]+)\)/.exec(texto);
+      if (!m) {
+        return [255, 255, 255, 1];
+      }
+      const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+      return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+    };
+    const sobre = (arriba: number[], abajo: number[]): number[] => {
+      const a = arriba[3];
+      return [0, 1, 2].map((i) => arriba[i] * a + abajo[i] * (1 - a)).concat(1);
+    };
+    let capas: number[][] = [];
+    let nodo: Element | null = selectorFondo ? el.closest(selectorFondo) ?? document.querySelector(selectorFondo) : el;
+    while (nodo) {
+      const c = rgba(getComputedStyle(nodo).backgroundColor);
+      if (c[3] > 0) {
+        capas.push(c);
+        if (c[3] >= 1) {
+          break;
+        }
+      }
+      nodo = nodo.parentElement;
+    }
+    capas = capas.reverse();
+    let fondo = [255, 255, 255, 1];
+    for (const capa of capas) {
+      fondo = sobre(capa, fondo);
+    }
+    const texto = sobre(rgba(getComputedStyle(el).color), fondo);
+    const lum = (c: number[]) => {
+      const [r, g, b] = c.slice(0, 3).map((v) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const [l1, l2] = [lum(texto), lum(fondo)].sort((a, b) => b - a);
+    return (l1 + 0.05) / (l2 + 0.05);
+  }, fondoDe);
 }
 
 /** Estado actual de la pantalla de carga visible (requiere registrarPantallaDeCarga). */

@@ -76,6 +76,10 @@ export class MorphService {
   /**
    * Morph hacia un dx-popup: apaga la animación propia del popup mientras dura el Morph
    * (si no, el destino se mediría a mitad de su animación) y la restaura al terminar.
+   *
+   * Sin animación de entrada, DevExtreme no toca la opacidad del contenido, y el fundido del cierre anterior la deja
+   * en `opacity: 0` en línea: la segunda apertura quedaba invisible (Impeccable, SPEC 07, F1). Por eso el contenido
+   * se vuelve a mostrar al medirlo y al terminar.
    * @param wrapperClass clase del wrapperAttr del popup, para encontrar su contenido.
    */
   async toPopup(source: Element | null | undefined, popup: dxPopup | undefined, open: () => void, wrapperClass: string): Promise<void> {
@@ -83,12 +87,18 @@ export class MorphService {
       await this.zone.run(open);
       return;
     }
+    const contenido = () => {
+      const el = document.querySelector<HTMLElement>(`.${wrapperClass} .dx-overlay-content`);
+      el?.style.removeProperty('opacity');
+      return el;
+    };
     const animation = popup.option('animation');
     popup.option('animation', null as unknown as typeof animation);
     try {
-      await this.run(source, open, () => document.querySelector(`.${wrapperClass} .dx-overlay-content`));
+      await this.run(source, open, contenido);
     } finally {
       popup.option('animation', animation);
+      contenido();
     }
   }
 

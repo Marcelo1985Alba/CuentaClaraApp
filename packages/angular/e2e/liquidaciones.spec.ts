@@ -1,6 +1,7 @@
 import { expect, Locator, Page, test } from '@playwright/test';
 import {
-  API, ApiOverrides, consentRecord, fail, fulfillFile, fulfillJson, multipartFields, ok, setupPage, DEMO_USER,
+  API, ApiOverrides, consentRecord, fail, fulfillFile, fulfillJson, LiquidacionMock, mockLiquidaciones, mockResumen,
+  multipartFields, ok, setupPage, DEMO_USER,
 } from './support';
 
 // Liquidaciones de procesadoras de pago (SPEC 03, Q2 y criterios de "Pantallas"): asistente de importación,
@@ -105,7 +106,9 @@ function liquidacionesApi(
 ): ApiOverrides {
   return {
     'GET /api/PlanCuentas': (route) => fulfillJson(route, 200, ok({ puedeEditar, cuentas: PLAN_CUENTAS })),
-    'GET /api/Liquidaciones': (route) => fulfillJson(route, 200, ok({ puedeBorrar, items: [resumen(LIQUIDACION_ID)] })),
+    // Contrato paginado del SPEC 07: { puedeBorrar, items, total } y el resumen de los KPIs.
+    'GET /api/Liquidaciones': mockLiquidaciones({ puedeBorrar, items: [resumen(LIQUIDACION_ID) as LiquidacionMock] }),
+    'GET /api/Liquidaciones/resumen': mockResumen(),
     [`GET /api/Liquidaciones/${LIQUIDACION_ID}`]: (route) => fulfillJson(route, 200, ok(detalle(LIQUIDACION_ID))),
     [`GET /api/Liquidaciones/${EXISTENTE_ID}`]: (route) => fulfillJson(route, 200, ok(detalle(EXISTENTE_ID))),
     ...overrides,

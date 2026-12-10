@@ -1,0 +1,340 @@
+<aside
+  class="cc-usuario-panel"
+  [class.is-abierto]="abierto"
+  [attr.inert]="abierto ? null : ''"
+  [attr.data-modo]="modo"
+  aria-labelledby="cc-usuario-panel-titulo"
+  (keydown.escape)="alEscape($event)"
+>
+  <header class="cc-usuario-panel-encabezado">
+    <div class="cc-usuario-panel-encabezado-texto">
+      <!-- El modo ("Usuario", "Editar usuario") queda para lectores de pantalla: a la vista era una etiqueta encima del
+           título y en el alta repetía "Nuevo usuario" (Impeccable, SPEC 07). -->
+      <p *ngIf="modo !== 'alta'" class="cc-usuario-panel-modo cc-sr-only">{{ textoModo }}</p>
+      <h2 #titulo id="cc-usuario-panel-titulo" class="cc-usuario-panel-titulo" tabindex="-1">{{ tituloPanel }}</h2>
+    </div>
+    <dx-button
+      icon="close"
+      stylingMode="text"
+      [elementAttr]="{ 'aria-label': textos.cerrar, class: 'cc-usuario-panel-cerrar' }"
+      (onClick)="cerrar()"
+    ></dx-button>
+  </header>
+
+  <div class="cc-usuario-panel-cuerpo">
+    <div *ngIf="error?.length" class="cc-admin-alerta" role="alert">
+      <i class="dx-icon-errorcircle" aria-hidden="true"></i>
+      <div>
+        <p *ngFor="let linea of error" class="cc-admin-alerta-texto">{{ linea }}</p>
+      </div>
+    </div>
+
+    <!-- Ver -->
+    <div *ngIf="modo === 'ver' && usuario" class="cc-usuario-panel-contenido" [attr.data-usuario]="usuario.id">
+      <div class="cc-usuario-ficha">
+        <user-avatar [usuario]="usuario" [tamano]="72"></user-avatar>
+        <div class="cc-usuario-ficha-texto">
+          <p class="cc-usuario-ficha-nombre">{{ tituloPanel }}</p>
+          <p class="cc-usuario-ficha-usuario">{{ usuario.userName }}</p>
+        </div>
+      </div>
+
+      <dl class="cc-usuario-datos">
+        <div class="cc-usuario-dato">
+          <dt i18n>Nombre de usuario</dt>
+          <dd>{{ usuario.userName }}</dd>
+        </div>
+        <div class="cc-usuario-dato">
+          <dt i18n>Email</dt>
+          <dd>
+            <a *ngIf="usuario.email; else sinDato" [href]="'mailto:' + usuario.email">{{ usuario.email }}</a>
+          </dd>
+        </div>
+        <div class="cc-usuario-dato">
+          <dt i18n>Teléfono</dt>
+          <dd>
+            <ng-container *ngIf="usuario.phoneNumber; else sinDato">{{ usuario.phoneNumber }}</ng-container>
+          </dd>
+        </div>
+        <div class="cc-usuario-dato">
+          <dt i18n>Roles</dt>
+          <dd>
+            <ul *ngIf="rolesVisibles.length; else sinRol" class="cc-chips-rol">
+              <li *ngFor="let rol of rolesVisibles" class="cc-chip-rol" [attr.data-rol]="rol">{{ etiqueta(rol) }}</li>
+            </ul>
+            <ng-template #sinRol><span class="cc-chip-rol cc-chip-rol-vacio">{{ textos.sinRol }}</span></ng-template>
+          </dd>
+        </div>
+      </dl>
+      <ng-template #sinDato><span class="cc-usuario-sin-dato">—</span></ng-template>
+    </div>
+
+    <!-- Editar y alta. Se vuelve a crear en cada apertura o cambio de modo: editores y validación limpios. -->
+    <ng-container *ngIf="modo !== 'ver'">
+      <dx-validation-group *ngFor="let k of [claveFormulario]">
+        <div class="cc-usuario-form cc-usuario-panel-contenido">
+          <div class="cc-usuario-foto">
+            <ng-container *ngFor="let f of [claveFoto]">
+              <form-photo
+                [link]="formulario.imageUrl ?? ''"
+                [editable]="!ocupado"
+                [size]="88"
+                (linkChange)="formulario.imageUrl = $event || null"
+              ></form-photo>
+            </ng-container>
+            <div class="cc-usuario-foto-acciones">
+              <dx-button
+                text="Cambiar foto"
+                i18n-text
+                icon="photooutline"
+                stylingMode="outlined"
+                [disabled]="ocupado"
+                (onClick)="cambiarFoto()"
+              ></dx-button>
+              <dx-button
+                *ngIf="formulario.imageUrl"
+                text="Quitar foto"
+                i18n-text
+                stylingMode="text"
+                [disabled]="ocupado"
+                (onClick)="quitarFoto()"
+              ></dx-button>
+            </div>
+          </div>
+
+          <dx-text-box
+            label="Nombre de usuario"
+            i18n-label
+            labelMode="floating"
+            stylingMode="outlined"
+            name="userName"
+            valueChangeEvent="input"
+            [(value)]="formulario.userName"
+            [readOnly]="modo !== 'alta' || ocupado"
+            [inputAttr]="{ autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' }"
+          >
+            <dx-validator>
+              <dxi-validation-rule type="required" message="Escribí el nombre de usuario." i18n-message></dxi-validation-rule>
+              <dxi-validation-rule
+                type="pattern"
+                [pattern]="patronUsuario"
+                message="Usá letras sin tilde, números o los signos . _ - @ +, sin espacios."
+                i18n-message
+              ></dxi-validation-rule>
+            </dx-validator>
+          </dx-text-box>
+
+          <div class="cc-usuario-form-fila">
+            <dx-text-box
+              label="Nombre"
+              i18n-label
+              labelMode="floating"
+              stylingMode="outlined"
+              name="firstName"
+              valueChangeEvent="input"
+              [(value)]="formulario.firstName"
+              [readOnly]="ocupado"
+              [inputAttr]="{ autocomplete: 'off' }"
+            >
+              <dx-validator>
+                <dxi-validation-rule type="required" message="Escribí el nombre." i18n-message></dxi-validation-rule>
+              </dx-validator>
+            </dx-text-box>
+            <dx-text-box
+              label="Apellido"
+              i18n-label
+              labelMode="floating"
+              stylingMode="outlined"
+              name="lastName"
+              valueChangeEvent="input"
+              [(value)]="formulario.lastName"
+              [readOnly]="ocupado"
+              [inputAttr]="{ autocomplete: 'off' }"
+            >
+              <dx-validator>
+                <dxi-validation-rule type="required" message="Escribí el apellido." i18n-message></dxi-validation-rule>
+              </dx-validator>
+            </dx-text-box>
+          </div>
+
+          <dx-text-box
+            label="Email"
+            i18n-label
+            labelMode="floating"
+            stylingMode="outlined"
+            mode="email"
+            name="email"
+            valueChangeEvent="input"
+            [(value)]="formulario.email"
+            [readOnly]="ocupado"
+            [inputAttr]="{ autocomplete: 'off', spellcheck: 'false' }"
+          >
+            <dx-validator>
+              <dxi-validation-rule type="required" message="Escribí el email." i18n-message></dxi-validation-rule>
+              <dxi-validation-rule type="email" message="El email no es válido." i18n-message></dxi-validation-rule>
+            </dx-validator>
+          </dx-text-box>
+
+          <dx-text-box
+            label="Teléfono"
+            i18n-label
+            labelMode="floating"
+            stylingMode="outlined"
+            mode="tel"
+            name="phoneNumber"
+            valueChangeEvent="input"
+            [(value)]="formulario.phoneNumber"
+            [readOnly]="ocupado"
+            [inputAttr]="{ autocomplete: 'off' }"
+          ></dx-text-box>
+
+          <div class="cc-usuario-roles">
+            <dx-tag-box
+              label="Roles"
+              i18n-label
+              labelMode="floating"
+              stylingMode="outlined"
+              name="roles"
+              valueExpr="name"
+              displayExpr="texto"
+              applyValueMode="instantly"
+              tagTemplate="etiquetaRol"
+              [items]="opcionesRoles"
+              [value]="formulario.roles"
+              [showSelectionControls]="true"
+              [searchEnabled]="false"
+              [readOnly]="ocupado"
+              [inputAttr]="adminFijo ? { 'aria-describedby': 'cc-usuario-admin-nota' } : {}"
+              (onValueChanged)="alCambiarRoles($event)"
+              (onOpened)="listaAbierta = true"
+              (onClosed)="alCerrarLista()"
+            >
+              <div *dxTemplate="let opcion of 'etiquetaRol'" class="dx-tag-content" [class.cc-tag-fijo]="esRolFijo(opcion.name)">
+                <i *ngIf="esRolFijo(opcion.name)" class="dx-icon-lock cc-tag-candado" aria-hidden="true"></i>
+                <span>{{ opcion.texto }}</span>
+                <div *ngIf="!esRolFijo(opcion.name)" class="dx-tag-remove-button"></div>
+              </div>
+            </dx-tag-box>
+            <p *ngIf="adminFijo" id="cc-usuario-admin-nota" class="cc-admin-nota">
+              <i class="dx-icon-lock" aria-hidden="true"></i>{{ textos.noQuitarAdmin }}
+            </p>
+            <p *ngIf="!formulario.roles.length" class="cc-admin-nota" i18n>Sin roles, el usuario entra como Cliente.</p>
+          </div>
+
+          <!-- Contraseña inicial (solo en el alta) -->
+          <section *ngIf="modo === 'alta'" class="cc-clave" aria-labelledby="cc-clave-titulo">
+            <h3 id="cc-clave-titulo" class="cc-usuario-panel-seccion" i18n>Contraseña inicial</h3>
+            <dx-text-box
+              #editorClave
+              label="Contraseña inicial"
+              i18n-label
+              labelMode="floating"
+              stylingMode="outlined"
+              name="password"
+              valueChangeEvent="input"
+              validationMessageMode="always"
+              [mode]="claveVisible ? 'text' : 'password'"
+              [(value)]="formulario.password"
+              [readOnly]="ocupado"
+              [buttons]="botonesClave"
+              [inputAttr]="{ autocomplete: 'new-password', spellcheck: 'false', 'aria-describedby': 'cc-clave-reglas' }"
+            >
+              <dx-validator>
+                <dxi-validation-rule type="required" message="Escribí o generá una contraseña." i18n-message></dxi-validation-rule>
+                <dxi-validation-rule
+                  type="custom"
+                  [validationCallback]="validarClave"
+                  message="La contraseña no cumple las reglas."
+                  i18n-message
+                ></dxi-validation-rule>
+              </dx-validator>
+            </dx-text-box>
+
+            <ul id="cc-clave-reglas" class="cc-clave-reglas">
+              <li
+                *ngFor="let regla of reglas"
+                class="cc-clave-regla"
+                [class.is-cumplida]="cumple(regla)"
+                [attr.data-regla]="regla.id"
+                [attr.data-cumple]="cumple(regla)"
+              >
+                <i class="cc-clave-regla-icono" [class.dx-icon-check]="cumple(regla)" [class.dx-icon-minus]="!cumple(regla)" aria-hidden="true"></i>
+                <span>{{ regla.texto }}</span>
+                <span class="cc-sr-only">({{ cumple(regla) ? textos.cumplida : textos.pendiente }})</span>
+              </li>
+            </ul>
+
+            <div class="cc-clave-acciones">
+              <dx-button
+                text="Generar"
+                i18n-text
+                icon="key"
+                stylingMode="outlined"
+                [disabled]="ocupado"
+                [elementAttr]="{ class: 'cc-clave-generar' }"
+                (onClick)="generar()"
+              ></dx-button>
+              <dx-button
+                text="Copiar"
+                i18n-text
+                icon="copy"
+                stylingMode="outlined"
+                [disabled]="!formulario.password"
+                [elementAttr]="{ class: 'cc-clave-copiar' }"
+                (onClick)="copiarClave()"
+              ></dx-button>
+            </div>
+          </section>
+        </div>
+      </dx-validation-group>
+    </ng-container>
+  </div>
+
+  <footer class="cc-usuario-panel-acciones">
+    <ng-container *ngIf="modo === 'ver'">
+      <dx-button
+        text="Editar"
+        i18n-text
+        icon="edit"
+        type="default"
+        stylingMode="contained"
+        [disabled]="!usuario"
+        [elementAttr]="{ class: 'cc-usuario-editar' }"
+        (onClick)="editar()"
+      ></dx-button>
+    </ng-container>
+
+    <ng-container *ngIf="modo !== 'ver'">
+      <cc-boton-estado
+        [texto]="modo === 'alta' ? textoCrear : textoGuardar"
+        [icono]="modo === 'alta' ? 'plus' : 'save'"
+        tipo="default"
+        [estado]="estadoGuardar"
+        [deshabilitado]="borrando"
+        (estadoChange)="alTerminarGuardado($event)"
+        (pulsar)="guardar()"
+      ></cc-boton-estado>
+      <dx-button
+        text="Cancelar"
+        i18n-text
+        stylingMode="outlined"
+        [disabled]="ocupado"
+        (onClick)="cancelar()"
+      ></dx-button>
+    </ng-container>
+
+    <div *ngIf="modo !== 'alta' && usuario" class="cc-usuario-borrar">
+      <dx-button
+        text="Borrar usuario"
+        i18n-text
+        icon="trash"
+        type="danger"
+        stylingMode="text"
+        [disabled]="esPropio || ocupado"
+        [elementAttr]="esPropio ? { class: 'cc-usuario-borrar-boton', 'aria-describedby': 'cc-usuario-borrar-nota' } : { class: 'cc-usuario-borrar-boton' }"
+        (onClick)="borrar()"
+      ></dx-button>
+      <p *ngIf="esPropio" id="cc-usuario-borrar-nota" class="cc-admin-nota">{{ textos.noBorrarPropio }}</p>
+    </div>
+  </footer>
+</aside>

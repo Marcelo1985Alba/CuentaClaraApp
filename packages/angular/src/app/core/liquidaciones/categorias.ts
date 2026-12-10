@@ -49,6 +49,35 @@ export const TIPOS_CATEGORIA: readonly TipoCategoriaInfo[] = [
   { codigo: 'Impuesto', etiqueta: $localize`Impuesto` },
 ];
 
+/**
+ * Grupos del plan de cuentas (SPEC 07, P1), en este orden: el título del grupo va en plural y el chip usa el token
+ * `--cc-tipo-<clave>` de cada tema (variables-mixin.scss).
+ */
+export interface GrupoTipoInfo {
+  codigo: Exclude<TipoCategoria, 'SinClasificar'>;
+  orden: number;
+  plural: string;
+  /** Sufijo del token de color: `--cc-tipo-venta`, `--cc-tipo-ajuste`, … */
+  clave: 'venta' | 'ajuste' | 'gasto' | 'impuesto';
+}
+
+export const GRUPOS_TIPO: readonly GrupoTipoInfo[] = [
+  { codigo: 'Venta', orden: 1, plural: $localize`Ventas`, clave: 'venta' },
+  { codigo: 'Ajuste', orden: 2, plural: $localize`Ajustes`, clave: 'ajuste' },
+  { codigo: 'Gasto', orden: 3, plural: $localize`Gastos`, clave: 'gasto' },
+  { codigo: 'Impuesto', orden: 4, plural: $localize`Impuestos`, clave: 'impuesto' },
+];
+
+/** Grupo de una categoría en el plan de cuentas (SinClasificar no tiene cuenta: queda al final). */
+export function grupoTipo(categoria: CategoriaConcepto | null | undefined): GrupoTipoInfo | null {
+  const tipo = tipoCategoria(categoria);
+  return GRUPOS_TIPO.find((g) => g.codigo === tipo) ?? null;
+}
+
+export function grupoTipoPorOrden(orden: number | null | undefined): GrupoTipoInfo | null {
+  return GRUPOS_TIPO.find((g) => g.orden === orden) ?? null;
+}
+
 export const PROCESADORAS: readonly ProcesadoraInfo[] = [
   { codigo: 'MercadoPago', nombre: 'Mercado Pago' },
   { codigo: 'Payway', nombre: 'Payway' },

@@ -10,6 +10,7 @@ $radius-block: 12px;
 $icono-subir: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V4M7.5 8.5 12 4l4.5 4.5M4.5 14v3.5A2.5 2.5 0 0 0 7 20h10a2.5 2.5 0 0 0 2.5-2.5V14'/%3E%3C/svg%3E");
 
 // Tilde de "resuelto" (cuadra, todo clasificado): el mismo trazo que el check de éxito del paso 4.
+$icono-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 $icono-tilde: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
 
 // ---------- Tokens locales ----------
@@ -42,14 +43,16 @@ $icono-tilde: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
 
 // ---------- Página (asistente) ----------
 
+/* Sin relleno arriba: el encabezado común (cc-encabezado-pagina, SPEC 07) va pegado arriba (sticky) y pone su propio
+   espacio; así no queda una franja por la que se vea el contenido al desplazar. */
 .cc-liq-page {
   position: absolute;
   inset: 0;
   overflow-y: auto;
-  padding: var(--content-padding) var(--page-padding) calc(var(--content-padding) * 2);
+  padding: 0 var(--page-padding) calc(var(--content-padding) * 2);
 
   .screen-x-small & {
-    padding: 16px;
+    padding: 0 16px 16px;
   }
 }
 
@@ -58,28 +61,9 @@ $icono-tilde: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
   margin: 0 auto;
 }
 
-.cc-liq-header {
-  margin-bottom: 20px;
-}
-
-/* `.content h1/h2` y la tipografía Fluent (especificidad 0,1,1) le ganan a una sola clase: los títulos del
-   asistente suben a dos clases para conservar la escala (22 px la página, como el header() de las grillas;
-   18 px el paso). */
-.cc-liq-header .cc-liq-heading {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -0.02em;
-}
-
-.cc-liq-header .cc-liq-subheading {
-  max-width: 72ch;
-  margin: 4px 0 0;
-  color: var(--cc-liq-muted);
-  font-size: 14px;
-  line-height: 1.5;
+// El título y la descripción del asistente están en el encabezado común (cc-encabezado-pagina, _pantallas.scss).
+.cc-liq-inner > cc-encabezado-pagina {
+  margin-bottom: 4px;
 }
 
 // ---------- Indicador de pasos (WizardStepsComponent) ----------
@@ -227,6 +211,20 @@ $icono-tilde: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
   }
 }
 
+/* SPEC 07 (I1): el panel que se va sale antes de montar el nuevo (fundido y ∓8 px en --dur-fast; keyframes en
+   _motion.scss). La clase la pone animarSalida() desde el asistente y le gana a la entrada de data-direccion. */
+.cc-wizard .cc-wizard-panel.cc-paso-sale,
+.cc-wizard[data-direccion] .cc-wizard-panel.cc-paso-sale {
+  pointer-events: none;
+  animation: cc-paso-sale var(--dur-fast) var(--ease-out) both;
+}
+
+.cc-wizard .cc-wizard-panel.cc-paso-sale-atras,
+.cc-wizard[data-direccion] .cc-wizard-panel.cc-paso-sale-atras {
+  pointer-events: none;
+  animation: cc-paso-sale-atras var(--dur-fast) var(--ease-out) both;
+}
+
 .cc-wizard .cc-wizard-title {
   margin: 0 0 6px;
   font-family: var(--font-display);
@@ -307,10 +305,16 @@ $icono-tilde: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
     border-color: var(--accent-color);
     box-shadow: inset 0 0 0 1px var(--accent-color);
   }
+
+  // Spotlight (SPEC 07, C8): el brillo (.cc-spot-brillo::after de _motion.scss) sube con la superficie.
+  &.cc-spot-brillo::after {
+    transition: transform var(--dur-spring) var(--ease-spring), opacity var(--dur-fast) var(--ease-out);
+  }
 }
 
 @media (hover: hover) {
   .cc-procesadora-card:hover::before,
+  .cc-procesadora-card:hover::after,
   .cc-procesadora-card:hover > * {
     transform: translateY(-3px);
   }
@@ -530,6 +534,105 @@ $icono-tilde: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
   border-radius: $radius-block;
 }
 
+/* Ficha del archivo aceptado (SPEC 07, I1): reemplaza a la zona de arrastre y a la alerta "Archivo leído" (con el
+   mismo texto). Ícono del formato, nombre, formato y tamaño, y "Cambiar archivo". Entra con resorte (--dur-base). */
+.cc-ficha-archivo {
+  --cc-ficha-color: var(--cc-danger-text);
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--accent-color) 40%, var(--border-color));
+  border-radius: $radius-card;
+  background: color-mix(in srgb, var(--accent-color) 6%, var(--base-bg));
+  animation: cc-ficha-entra var(--dur-base) var(--ease-spring) backwards;
+
+  &[data-formato="Xlsx"] {
+    --cc-ficha-color: var(--cc-tipo-venta);
+  }
+
+  &[data-formato="Csv"] {
+    --cc-ficha-color: var(--cc-tipo-impuesto);
+  }
+}
+
+@keyframes cc-ficha-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+// Una hoja con renglones y la etiqueta del formato (decorativa: el formato también va como texto).
+.cc-ficha-icono {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: center;
+  width: 40px;
+  height: 50px;
+  padding-bottom: 7px;
+  border: 1.5px solid var(--border-color);
+  border-radius: 4px 12px 4px 4px;
+  background: var(--base-bg);
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 9px;
+    right: 12px;
+    left: 8px;
+    height: 13px;
+    background: repeating-linear-gradient(to bottom, var(--border-color) 0 2px, transparent 2px 5px);
+  }
+}
+
+// Texto en el color de la superficie sobre el color del formato: ≥ 6,5:1 en los dos temas.
+.cc-ficha-icono-etiqueta {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--cc-ficha-color);
+  color: var(--base-bg);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+}
+
+.cc-ficha-cuerpo {
+  flex: 1 1 220px;
+  min-width: 0;
+
+  p {
+    margin: 0;
+  }
+}
+
+.cc-ficha-titulo {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cc-ficha-meta {
+  margin-top: 2px;
+  color: var(--cc-liq-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cc-ficha-archivo .cc-ficha-texto {
+  margin-top: 6px;
+  font-size: 14px;
+}
+
+.cc-ficha-cambiar {
+  flex: none;
+}
+
 // ---------- Avisos ----------
 
 .cc-alerta {
@@ -633,7 +736,7 @@ $icono-tilde: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
 // A5 y A8: los totales entran escalonados (.cc-stagger) y cuentan hasta su valor (ContadorDirective).
 .cc-totales {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 164px), 1fr));
   gap: 12px;
   margin-bottom: 16px;
 }
@@ -657,11 +760,13 @@ $icono-tilde: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
 
 .cc-total-valor {
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: clamp(16px, 4.2vw, 20px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
+
+  // Un importe no se parte ("1.284.500,5 / 0" a 390 px; Impeccable, SPEC 07): baja el cuerpo o pasa a una columna.
+  white-space: nowrap;
 }
 
 .cc-total-diferencia.is-descuadre {
@@ -764,6 +869,16 @@ $icono-tilde: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
   font-size: 14px;
 }
 
+/* "Siguiente" con el chevron a la derecha: devextreme-angular 24.2 no tiene la propiedad iconPosition, así que el
+   atributo queda en el host y lo resuelve este estilo (Impeccable, SPEC 07). */
+.dx-button[iconposition="right"] .dx-button-content {
+  flex-direction: row-reverse;
+
+  .dx-icon {
+    margin-inline: 8px 0;
+  }
+}
+
 // ---------- Grillas de conceptos ----------
 
 .cc-conceptos-grid {
@@ -789,6 +904,31 @@ $icono-tilde: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
     font-weight: 500;
     cursor: pointer;
   }
+
+  /* ...y se ve como un selector: un chevron después del texto (Impeccable, SPEC 07). Sin regla, el texto además va
+     subrayado con guiones: es lo que falta resolver. El chevron avanza 0 px (margin-right negativo) para no bajar solo
+     a otra línea con una categoría larga; la celda le reserva ese lugar con su padding. */
+  .dx-data-row > td.cc-col-categoria:not(.dx-editor-cell) {
+    padding-right: 24px;
+  }
+
+  .dx-data-row > td.cc-col-categoria:not(.dx-editor-cell)::after {
+    content: "";
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-left: 6px;
+    margin-right: -16px;
+    background-color: currentcolor;
+    opacity: 0.55;
+    vertical-align: 0;
+    mask: $icono-chevron center / contain no-repeat;
+  }
+
+  .dx-data-row.cc-row-sin-clasificar > td.cc-col-categoria:not(.dx-editor-cell) {
+    text-decoration: underline dashed;
+    text-underline-offset: 3px;
+  }
 }
 
 // Fila guardada (recategorización en el panel, cuenta en el plan de cuentas): un destello esmeralda que se apaga.
@@ -812,33 +952,32 @@ $icono-tilde: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
   text-align: center;
 }
 
-// A7: el sello entra con resorte, se traza el círculo, después el tilde, y el círculo se rellena apenas.
+/* A7 y SPEC 07 (C9, "la cuenta que cierra"): el sello entra con resorte (.cc-exito-check), el anillo de la marca se
+   cierra con el check (.cc-exito-trazo = cc-anillo en `cerrado`: arcos en --dur-slow y tilde en --dur-base después de
+   --dur-base, _pantallas.scss) y el halo se asienta detrás cuando termina el tilde (.cc-exito-circulo, 480 ms). Todo
+   dentro de los 600 ms de un hito. */
 .cc-exito-check {
-  width: 72px;
-  height: 72px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
   margin-bottom: 16px;
-  overflow: visible;
   animation: cc-exito-entra var(--dur-spring) var(--ease-spring) backwards;
 }
 
 .cc-exito-circulo {
-  fill: color-mix(in srgb, var(--accent-color) 10%, transparent);
-  stroke: var(--accent-color);
-  stroke-width: 3;
-  stroke-dasharray: 151;
-  transform: rotate(-90deg);
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: cc-exito-circulo var(--dur-slow) var(--ease-out) backwards, cc-exito-relleno var(--dur-slow) var(--ease-out) var(--dur-slow) backwards;
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent-color) 12%, transparent);
+  animation: cc-exito-halo var(--dur-base) var(--ease-spring) var(--dur-base) backwards;
 }
 
+// cc-anillo toma el color del texto: arcos y tilde en esmeralda.
 .cc-exito-trazo {
-  stroke: var(--accent-color);
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 32;
-  animation: cc-exito-trazo var(--dur-base) var(--ease-out) calc(var(--dur-base) + var(--stagger-step)) backwards;
+  position: relative;
+  color: var(--accent-color);
 }
 
 @keyframes cc-exito-entra {
@@ -848,21 +987,10 @@ $icono-tilde: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
   }
 }
 
-@keyframes cc-exito-circulo {
+@keyframes cc-exito-halo {
   from {
-    stroke-dashoffset: 151;
-  }
-}
-
-@keyframes cc-exito-relleno {
-  from {
-    fill: transparent;
-  }
-}
-
-@keyframes cc-exito-trazo {
-  from {
-    stroke-dashoffset: 32;
+    opacity: 0;
+    transform: scale(0.6);
   }
 }
 
@@ -886,6 +1014,21 @@ $icono-tilde: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
   gap: 8px;
 }
 
+/* Los 3 botones entran en cascada cuando el anillo ya se está cerrando (--dur-base de demora). Relleno solo hacia
+   atrás: al terminar no queda ningún transform y la presión del botón (.dx-state-active) sigue funcionando. */
+.cc-exito-acciones > * {
+  animation: cc-fade-up var(--dur-base) var(--ease-out) backwards;
+  animation-delay: calc(var(--dur-base) + var(--stagger-step) * var(--cc-exito-i, 0));
+}
+
+.cc-exito-acciones > :nth-child(2) {
+  --cc-exito-i: 1;
+}
+
+.cc-exito-acciones > :nth-child(3) {
+  --cc-exito-i: 2;
+}
+
 // ---------- Historial ----------
 
 .cc-historial .dx-data-row > td,
@@ -898,9 +1041,392 @@ $icono-tilde: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
   font-weight: 700;
 }
 
-// El destino del Morph se abre sin su transición propia (como user-panel-edit y contact-panel en _motion.scss).
+// Sin pendientes, el 0 se atenúa: lo que se busca con la vista es el ámbar (Impeccable, SPEC 07).
+.cc-historial .dx-data-row:not(.cc-row-con-pendientes) > td.cc-col-sin-clasificar {
+  color: var(--cc-liq-muted);
+}
+
+/* Fila de la liquidación abierta: un tinte esmeralda de la paleta en los dos temas (Fluent ponía menta en claro y
+   azul en oscuro; Impeccable, SPEC 07). La celda con pendientes conserva el ámbar. */
+.cc-historial .dx-datagrid-rowsview .dx-row-focused.dx-data-row > td:not(.dx-focused):not(.dx-cell-modified):not(.dx-datagrid-invalid) {
+  background-color: color-mix(in srgb, var(--accent-color) 14%, var(--base-bg));
+  color: var(--base-text-color);
+}
+
+.cc-historial .dx-datagrid-rowsview .dx-row-focused:not(.dx-row-lines) > td {
+  border-bottom-color: color-mix(in srgb, var(--accent-color) 14%, var(--base-bg));
+}
+
+.cc-historial .dx-datagrid-rowsview .dx-row-focused.dx-data-row.cc-row-con-pendientes > td.cc-col-sin-clasificar:not(.dx-focused) {
+  background-color: color-mix(in srgb, var(--warning-color) 22%, var(--base-bg));
+}
+
+// El destino del Morph se abre sin su transición propia (como contact-panel en _motion.scss y usuario-panel en _admin.scss).
 html.cc-morphing liquidacion-panel .panel {
   transition-property: none !important;
+}
+
+/* SPEC 07 (H1): encabezado, KPIs y grilla van en .cc-historial-cuerpo. A 1440×900 entra todo y el único scroll
+   vertical es el de las filas (la grilla ocupa el alto restante); con poco alto se desplaza el cuerpo, con la grilla
+   de al menos 280 px. El panel queda fuera del cuerpo y tapa toda la pantalla. */
+.cc-historial.view-wrapper {
+  --cc-historial-margen: var(--page-padding);
+
+  padding: 0 var(--cc-historial-margen);
+
+  .screen-x-small & {
+    --cc-historial-margen: 16px;
+  }
+}
+
+.cc-historial-cuerpo {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0 calc(var(--cc-historial-margen) * -1);
+  padding: 0 var(--cc-historial-margen);
+  overflow: hidden auto;
+}
+
+.cc-historial .cc-grilla-zona {
+  min-height: 280px;
+}
+
+// Filtros del encabezado: período, procesadora, pendientes, búsqueda y columnas (a la derecha).
+.cc-historial-filtros {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+
+  .cc-filtro-periodo {
+    flex: 0 1 190px;
+    min-width: 150px;
+  }
+
+  .cc-filtro-procesadora {
+    flex: 0 1 180px;
+    min-width: 150px;
+  }
+
+  .cc-filtro-pendientes {
+    flex: none;
+  }
+
+  .cc-filtro-busqueda {
+    flex: 1 1 220px;
+    min-width: 180px;
+    max-width: 360px;
+  }
+
+  .cc-historial-columnas {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .cc-historial-filtros {
+    .cc-filtro-periodo,
+    .cc-filtro-procesadora {
+      flex: 1 1 130px;
+      min-width: 0;
+    }
+
+    .cc-filtro-busqueda {
+      flex: 1 1 100%;
+      min-width: 0;
+      max-width: none;
+    }
+  }
+}
+
+/* KPIs (cc-historial-kpis): 4 tarjetas en fila; 2 × 2 en anchos medios y, en celular, una fila que se desplaza de
+   costado con snap (el scroll queda dentro de la fila: la página no se ensancha). El ancho es el del contenido
+   (container query), así responde igual con el sidebar expandido o en rail. */
+cc-historial-kpis {
+  display: block;
+  flex: none;
+  margin-bottom: 16px;
+  container-type: inline-size;
+}
+
+.cc-kpis-fila {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@container (max-width: 879.98px) {
+  .cc-kpis-fila {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 479.98px) {
+  .cc-kpis-fila {
+    display: flex;
+    margin: 0 calc(var(--cc-historial-margen, 16px) * -1);
+    padding: 6px var(--cc-historial-margen, 16px);
+    overflow: auto hidden;
+    scroll-padding-inline: var(--cc-historial-margen, 16px);
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+
+    > * {
+      flex: 0 0 78%;
+      scroll-snap-align: start;
+    }
+  }
+}
+
+.cc-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 112px;
+  padding: 14px 16px;
+  overflow: hidden;
+  color: inherit;
+  text-align: left;
+}
+
+.cc-kpi-etiqueta {
+  color: var(--cc-liq-muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.cc-kpi-valor {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.cc-kpi-sin-valor {
+  color: var(--cc-liq-muted);
+}
+
+.cc-kpi-pie {
+  margin-top: auto;
+  color: var(--cc-liq-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+// "Con conceptos sin clasificar": la tarjeta es un botón (aria-pressed = "Solo con pendientes").
+button.cc-kpi {
+  width: 100%;
+  margin: 0;
+  font: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+  }
+}
+
+.cc-kpi-pie-accion {
+  color: var(--accent-color);
+  font-weight: 600;
+}
+
+// Ámbar si hay liquidaciones con pendientes (el texto, en --cc-alerta-text: ≥ 5,7:1 sobre el tinte).
+.cc-kpi-accion.is-alerta {
+  border-color: color-mix(in srgb, var(--warning-color) 55%, var(--border-color));
+  background-color: color-mix(in srgb, var(--warning-color) 8%, var(--base-bg));
+
+  .cc-kpi-valor {
+    color: var(--cc-alerta-text);
+  }
+}
+
+.cc-kpi-accion.is-activo {
+  border-color: var(--accent-color);
+}
+
+// Sin pendientes, "Ver solo esas" no invita: llevaría a una lista vacía (Impeccable, SPEC 07). Sigue en AA.
+.cc-kpi-accion:not(.is-alerta):not(.is-activo) .cc-kpi-pie-accion {
+  color: var(--cc-liq-muted);
+  font-weight: 500;
+}
+
+// Mini curva del neto mensual (paleta viz; decorativa).
+.cc-kpi-curva {
+  display: block;
+  width: 100%;
+  height: 32px;
+  margin-top: auto;
+  overflow: visible;
+  transform-origin: bottom;
+  animation: cc-kpi-curva-entra var(--dur-base) var(--ease-out) backwards;
+}
+
+.cc-kpi-curva-linea {
+  fill: none;
+  stroke: var(--cc-kpi-curva-color);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.cc-kpi-curva-area {
+  fill: color-mix(in srgb, var(--cc-kpi-curva-color) 16%, transparent);
+  stroke: none;
+}
+
+.cc-kpi-curva-punto {
+  fill: var(--cc-kpi-curva-color);
+}
+
+@keyframes cc-kpi-curva-entra {
+  from {
+    opacity: 0;
+    transform: scaleY(0.6);
+  }
+}
+
+// "Por procesadora": nombre y neto visibles en cada barra (la identidad no queda solo en el color).
+.cc-kpi-barras {
+  display: grid;
+  gap: 4px;
+  margin: 2px -4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cc-kpi-barra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3px 8px;
+  width: 100%;
+  margin: 0;
+  padding: 3px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--base-text-color) 6%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 0;
+  }
+
+  &.is-activa {
+    background-color: color-mix(in srgb, var(--accent-color) 12%, transparent);
+    font-weight: 600;
+  }
+}
+
+.cc-kpi-barra-nombre {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cc-kpi-barra-valor {
+  font-variant-numeric: tabular-nums;
+}
+
+.cc-kpi-barra-pista {
+  grid-column: 1 / -1;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background-color: color-mix(in srgb, var(--base-text-color) 8%, transparent);
+}
+
+// El ancho va con scaleX (solo transform): al llegar el resumen, la barra crece desde la izquierda.
+.cc-kpi-barra-relleno {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--cc-kpi-barra-color);
+  transform-origin: left center;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+// Skeleton propio de cada KPI mientras llega el primer resumen (sale con *ccSalida: cc-skeleton-sale).
+.cc-kpi-skeleton {
+  position: absolute;
+  inset: 38px 16px 14px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background-color: var(--base-bg);
+  pointer-events: none;
+
+  > span {
+    display: block;
+    height: 12px;
+    border-radius: 6px;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--base-text-color) 7%, transparent) 25%,
+      color-mix(in srgb, var(--base-text-color) 14%, transparent) 50%,
+      color-mix(in srgb, var(--base-text-color) 7%, transparent) 75%
+    );
+    background-size: 200% 100%;
+    animation: cc-shimmer calc(var(--dur-spring) * 2) var(--ease-in-out) infinite;
+  }
+
+  > span:first-child {
+    width: 60%;
+    height: 24px;
+  }
+}
+
+.cc-kpi-skeleton-barras > span:first-child {
+  width: 100%;
+  height: 12px;
+}
+
+.cc-kpis-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 8px 0 0;
+  color: var(--cc-danger-text);
+  font-size: 13px;
+}
+
+// Panel (SPEC 07, H1): con el panel abierto, otra liquidación entra con un fundido (--dur-base, solo opacidad).
+.cc-liq-panel-fundido {
+  animation: cc-liq-panel-fundido var(--dur-base) var(--ease-out) backwards;
+}
+
+@keyframes cc-liq-panel-fundido {
+  from {
+    opacity: 0;
+  }
+}
+
+// "Cargando la liquidación…" aparece recién si la carga pasa de --dur-base: en las rápidas no destella.
+.cc-liq-panel-cargando {
+  animation: cc-liq-panel-fundido var(--dur-base) var(--ease-out) var(--dur-base) backwards;
 }
 
 // ---------- Plan de cuentas ----------
@@ -909,23 +1435,121 @@ html.cc-morphing liquidacion-panel .panel {
   cursor: text;
 }
 
-.cc-solo-lectura {
+// Para el Admin, la celda que se edita se marca al pasar el mouse, como un campo (Impeccable, SPEC 07).
+@media (hover: hover) {
+  .cc-plan-cuentas.is-editable .dx-data-row > td.cc-col-editable:not(.dx-editor-cell):hover {
+    background-color: color-mix(in srgb, var(--accent-color) 6%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-color) 45%, var(--border-color));
+  }
+}
+
+.cc-plan-cuentas.view-wrapper {
+  .screen-x-small & {
+    padding: 0 16px;
+  }
+}
+
+/* Banda de solo lectura (SPEC 07, P1): para quien no es Admin, a todo el ancho debajo del título, con candado. Neutra
+   (no es un error ni un éxito): el texto en el color principal, sobre el gris de fondo. */
+.cc-banda-lectura {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background-color: var(--background-gray-color);
+  color: var(--base-text-color);
+  font-size: 14px;
+  line-height: 1.45;
+  animation: cc-fade-up var(--dur-base) var(--ease-out) backwards;
+}
+
+.cc-banda-lectura-icono {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: color-mix(in srgb, var(--base-text-color) 8%, transparent);
+  color: var(--cc-liq-muted);
+  font-size: 16px;
+}
+
+// Título de cada grupo (Ventas, Ajustes, Gastos e Impuestos): chip del tipo y cantidad de cuentas.
+.cc-plan-grupo {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.cc-plan-grupo-cantidad {
+  color: var(--cc-liq-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* Chip de tipo: el texto en --cc-tipo-<tipo> sobre su tinte del 14 % mezclado con la superficie (opaco), ≥ 4,5:1 en
+   los dos temas (_palette.scss). El punto repite el color; el nombre del tipo es el dato. */
+.cc-chip-tipo {
+  --cc-chip-color: var(--cc-tipo-venta);
+
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
+  padding: 2px 10px 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--cc-chip-color) 35%, transparent);
   border-radius: 999px;
-  background: var(--background-gray-color);
-  color: var(--cc-liq-muted);
+  background-color: color-mix(in srgb, var(--cc-chip-color) 14%, var(--base-bg));
+  color: var(--cc-chip-color);
   font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+
+  &::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: currentcolor;
+  }
+
+  &[data-tipo="ajuste"] {
+    --cc-chip-color: var(--cc-tipo-ajuste);
+  }
+
+  &[data-tipo="gasto"] {
+    --cc-chip-color: var(--cc-tipo-gasto);
+  }
+
+  &[data-tipo="impuesto"] {
+    --cc-chip-color: var(--cc-tipo-impuesto);
+  }
 }
 
 // ---------- Movimiento reducido ----------
 
 /* Cambio de paso, check de éxito, stagger y resortes con duración 0 (exacta, no los 0,01 ms de la regla
-   global), y sin desplazamientos: el estado final se ve de inmediato. El conteo lo resuelve ContadorDirective. */
+   global), y sin desplazamientos: el estado final se ve de inmediato. El conteo lo resuelve ContadorDirective.
+   SPEC 07 (C10): también la salida del paso, la ficha del archivo, la cabecera de la revisión, los botones de
+   "Listo", los KPIs del historial, el fundido del panel y la banda del plan de cuentas. */
 @media (prefers-reduced-motion: reduce) {
   .cc-wizard-panel,
+  .cc-wizard .cc-wizard-panel.cc-paso-sale,
+  .cc-wizard .cc-wizard-panel.cc-paso-sale-atras,
+  .cc-wizard[data-direccion] .cc-wizard-panel.cc-paso-sale,
+  .cc-wizard[data-direccion] .cc-wizard-panel.cc-paso-sale-atras,
+  .cc-ficha-archivo,
+  .cc-cabecera-cascada > *,
+  .cc-exito-acciones > *,
+  .cc-kpi-curva,
+  .cc-liq-panel-fundido,
+  .cc-liq-panel-cargando,
+  .cc-banda-lectura,
   .cc-wizard-step-marker,
   .cc-wizard-step-marker > i,
   .cc-procesadoras > *,
@@ -943,9 +1567,96 @@ html.cc-morphing liquidacion-panel .panel {
     animation-delay: 0s !important;
   }
 
+  // "Listo": el sello, el halo y el anillo se ven enteros desde el primer cuadro.
+  .cc-exito-check,
+  .cc-exito-circulo,
+  .cc-exito-trazo {
+    opacity: 1;
+  }
+
+  // Las barras de "Por procesadora" toman su largo sin crecer; el skeleton de los KPIs no brilla.
+  .cc-kpi-barra-relleno,
+  .cc-kpi-barra {
+    transition-duration: 0s !important;
+  }
+
+  .cc-kpi-skeleton > span {
+    animation-name: none !important;
+  }
+
   .cc-procesadora-card:hover::before,
+  .cc-procesadora-card:hover::after,
   .cc-procesadora-card:hover > *,
   .cc-dropzone.is-dragging .dx-fileuploader .dx-fileuploader-input-wrapper::before {
     transform: none !important;
+  }
+}
+
+// ---------- Colores forzados ----------
+
+// Los bordes y las barras se dibujan en CanvasText: sin colores de fondo, siguen viéndose.
+@media (forced-colors: active) {
+  .cc-ficha-archivo,
+  .cc-ficha-icono,
+  .cc-kpi,
+  .cc-kpi-accion.is-alerta,
+  .cc-banda-lectura,
+  .cc-chip-tipo {
+    border-color: CanvasText;
+  }
+
+  .cc-ficha-icono-etiqueta,
+  .cc-kpi-barra-relleno,
+  .cc-chip-tipo::before {
+    background-color: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .cc-ficha-icono-etiqueta {
+    color: Canvas;
+  }
+
+  .cc-kpi-barra-pista {
+    border: 1px solid CanvasText;
+  }
+
+  .cc-kpi-barra.is-activa,
+  .cc-kpi-accion.is-activo {
+    outline: 2px solid Highlight;
+  }
+
+  .cc-kpi-curva-linea {
+    stroke: CanvasText;
+  }
+
+  .cc-kpi-curva-area {
+    fill: none;
+  }
+
+  .cc-kpi-curva-punto {
+    fill: CanvasText;
+  }
+
+  .cc-exito-circulo {
+    border: 2px solid CanvasText;
+  }
+
+  /* Switch ("Solo con pendientes", "Solo sin clasificar"): sin fondos, los textos internos ENCENDIDO / APAGADO (que
+     Fluent pinta transparentes) se veían encimados y el círculo desaparecía (Impeccable, SPEC 07). El nombre del
+     switch sale de su etiqueta visible. */
+  .cc-switch-label .dx-switch {
+    .dx-switch-on,
+    .dx-switch-off {
+      visibility: hidden;
+    }
+
+    .dx-switch-handle::before {
+      background-color: CanvasText;
+      forced-color-adjust: none;
+    }
+
+    &.dx-switch-on-value .dx-switch-handle::before {
+      background-color: Highlight;
+    }
   }
 }

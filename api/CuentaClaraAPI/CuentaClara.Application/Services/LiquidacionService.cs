@@ -1,4 +1,6 @@
-﻿using System.Security.Cryptography;
+﻿using System.Globalization;
+using System.Security.Cryptography;
+using CuentaClara.Application.DTOs.Comun;
 using CuentaClara.Application.DTOs.Liquidaciones;
 using CuentaClara.Application.Interfaces;
 using CuentaClara.Application.Liquidaciones;
@@ -22,6 +24,9 @@ namespace CuentaClara.Application.Services
         private const int LargoReferencia = 100;
 
         private const string NoEncontrada = "Liquidación no encontrada.";
+
+        /// <summary>Máximo de meses de la serie mensual del resumen (SPEC 07, B3).</summary>
+        private const int MesesResumen = 12;
 
         private readonly ILiquidacionRepository _liquidaciones;
         private readonly ICuentaContableRepository _cuentas;
@@ -95,9 +100,16 @@ namespace CuentaClara.Application.Services
             return (true, liquidacion.Id, null, null);
         }
 
-        public async Task<(bool Success, List<LiquidacionResumenDto> Liquidaciones, string? ErrorMessage)> ListarAsync()
+        public async Task<(bool Success, Pagina<LiquidacionResumenDto> Pagina, string? ErrorMessage)> ListarAsync(
+            ConsultaLiquidaciones consulta)
         {
-            var filas = await _liquidaciones.ListarAsync();
+            ArgumentNullException.ThrowIfNull(consulta);
+
+            // Lanzan ArgumentException (400 en ErrorHandlerMiddleware) si el paginado, el orden o el período no son válidos.
+            var criterio = consulta.Criterio();
+            var filtro = consulta.Filtro();
+
+            var (filas, total) = await _liquidaciones.ListarAsync(filtro, criterio);
             var items = filas.Select(l => new LiquidacionResumenDto
             {
                 Id = l.Id,
@@ -113,8 +125,71 @@ namespace CuentaClara.Application.Services
                 FechaCarga = DateTime.SpecifyKind(l.FechaCargaUtc, DateTimeKind.Utc)
             }).ToList();
 
-            return (true, items, null);
+            return (true, new Pagina<LiquidacionResumenDto> { Items = items, Total = total }, null);
         }
+
+        public async Task<(bool Success, ResumenLiquidacionesDto Resumen, string? ErrorMessage)> ResumenAsync(
+            DateOnly? desde, DateOnly? hasta, Procesadora? procesadora)
+        {
+            ConsultaLiquidaciones.ValidarPeriodo(desde, hasta, procesadora);
+            var filtro = new FiltroLiquidaciones { Desde = desde, Hasta = hasta, Procesadora = procesadora };
+
+            // Las 3 procesadoras siempre, con 0 en las que no tienen liquidaciones (o no son la filtrada).
+            var totales = await _liquidaciones.TotalesPorProcesadoraAsync(filtro);
+            var porProcesadora = Enum.GetValues<Procesadora>()
+                .Select(p =>
+                {
+                    var total = totales.FirstOrDefault(t => t.Procesadora == p);
+                    return new ResumenProcesadoraDto(p, total?.Cantidad ?? 0, total?.ImporteNeto ?? 0m);
+                })
+                .ToList();
+
+            return (true, new ResumenLiquidacionesDto
+            {
+                Cantidad = totales.Sum(t => t.Cantidad),
+                ImporteNeto = totales.Sum(t => t.ImporteNeto),
+                ConPendientes = totales.Sum(t => t.ConPendientes),
+                PorProcesadora = porProcesadora,
+                PorMes = await SerieMensualAsync(filtro)
+            }, null);
+        }
+
+        /// <summary>
+        /// Meses continuos (con 0 si no hay datos), a lo sumo 12. El último es el de hasta o, sin hasta, el de la
+        /// FechaLiquidacion más reciente que cumple el filtro (o el mes actual si no hay ninguna). El primero es el
+        /// mayor entre el mes de desde y 11 meses antes del último.
+        /// </summary>
+        private async Task<List<ResumenMesDto>> SerieMensualAsync(FiltroLiquidaciones filtro)
+        {
+            var ultimaFecha = filtro.Hasta
+                ?? await _liquidaciones.UltimaFechaLiquidacionAsync(filtro)
+                ?? DateOnly.FromDateTime(DateTime.Now);
+            var ultimoMes = PrimerDiaDelMes(ultimaFecha);
+            var primerMes = ultimoMes.AddMonths(-(MesesResumen - 1));
+            if (filtro.Desde is { } desde && PrimerDiaDelMes(desde) > primerMes)
+                primerMes = PrimerDiaDelMes(desde);
+
+            var meses = new List<ResumenMesDto>();
+            if (primerMes > ultimoMes)
+                return meses;
+
+            var finDelUltimoMes = ultimoMes.AddMonths(1).AddDays(-1);
+            var netos = await _liquidaciones.NetoPorMesAsync(new FiltroLiquidaciones
+            {
+                Desde = filtro.Desde > primerMes ? filtro.Desde : primerMes,
+                Hasta = filtro.Hasta < finDelUltimoMes ? filtro.Hasta : finDelUltimoMes,
+                Procesadora = filtro.Procesadora
+            });
+
+            for (var mes = primerMes; mes <= ultimoMes; mes = mes.AddMonths(1))
+            {
+                var neto = netos.FirstOrDefault(n => n.Anio == mes.Year && n.Mes == mes.Month)?.ImporteNeto ?? 0m;
+                meses.Add(new ResumenMesDto(mes.ToString("yyyy-MM", CultureInfo.InvariantCulture), neto));
+            }
+            return meses;
+        }
+
+        private static DateOnly PrimerDiaDelMes(DateOnly fecha) => new(fecha.Year, fecha.Month, 1);
 
         public async Task<(bool Success, LiquidacionDto? Liquidacion, string? ErrorMessage)> ObtenerAsync(Guid id)
         {
@@ -134,18 +209,28 @@ namespace CuentaClara.Application.Services
             return (true, dto, null);
         }
 
-        public async Task<(bool Success, ConceptoDto? Concepto, string? ErrorMessage, bool NoEncontrado)> ActualizarCategoriaAsync(
+        public async Task<(bool Success, ConceptoActualizadoDto? Concepto, string? ErrorMessage, bool NoEncontrado)> ActualizarCategoriaAsync(
             Guid id, Guid conceptoId, CategoriaConcepto categoria)
         {
             if (!Enum.IsDefined(categoria))
                 return (false, null, "La categoría no es válida.", false);
 
-            var concepto = await _liquidaciones.ActualizarCategoriaConceptoAsync(id, conceptoId, categoria);
-            if (concepto == null)
+            var liquidacion = await _liquidaciones.ObtenerParaEditarAsync(id);
+            var concepto = liquidacion?.Conceptos.FirstOrDefault(c => c.Id == conceptoId);
+            if (liquidacion == null || concepto == null)
                 return (false, null, "Concepto no encontrado.", true);
 
+            concepto.Categoria = categoria;
+            concepto.ClasificadoManual = true;
+            // Las columnas guardadas se recalculan y se guardan en la misma transacción que el concepto (SPEC 07, B4).
+            TotalesLiquidacion.Recalcular(liquidacion);
+            await _liquidaciones.GuardarCambiosAsync();
+
             var cuentas = await CuentasPorCategoriaAsync();
-            return (true, MapearConcepto(concepto, cuentas, conId: true), null, false);
+            var dto = MapearConcepto<ConceptoActualizadoDto>(concepto, cuentas, conId: true);
+            dto.TotalDeducciones = liquidacion.TotalDeducciones;
+            dto.SinClasificar = liquidacion.ConceptosSinClasificar;
+            return (true, dto, null, false);
         }
 
         public async Task<(bool Success, string? ErrorMessage)> BorrarAsync(Guid id)
@@ -271,6 +356,8 @@ namespace CuentaClara.Application.Services
                 HashSha256 = Convert.ToHexString(SHA256.HashData(contenido)).ToLowerInvariant(),
                 Conceptos = conceptos
             };
+            // Columnas guardadas (SPEC 07, B4): se guardan junto con los conceptos, en el mismo SaveChanges.
+            TotalesLiquidacion.Recalcular(liquidacion);
 
             return (liquidacion, null);
         }
@@ -306,17 +393,18 @@ namespace CuentaClara.Application.Services
             dto.ImporteNeto = liquidacion.ImporteNeto;
             dto.NetoCalculado = netoCalculado;
             dto.Diferencia = liquidacion.ImporteNeto - netoCalculado;
-            dto.TotalDeducciones = conceptos.Where(c => c.Categoria != CategoriaConcepto.VentasBrutas).Sum(c => c.Importe);
+            dto.TotalDeducciones = TotalesLiquidacion.TotalDeducciones(conceptos);
             dto.Conceptos = conceptos
-                .Select(c => MapearConcepto(c, cuentas, conId: dto is LiquidacionDto))
+                .Select(c => MapearConcepto<ConceptoDto>(c, cuentas, conId: dto is LiquidacionDto))
                 .ToList();
         }
 
-        private static ConceptoDto MapearConcepto(
+        private static T MapearConcepto<T>(
             ConceptoLiquidacion concepto, IReadOnlyDictionary<CategoriaConcepto, CuentaContable> cuentas, bool conId)
+            where T : ConceptoDto, new()
         {
             cuentas.TryGetValue(concepto.Categoria, out var cuenta);
-            return new ConceptoDto
+            return new T
             {
                 Id = conId ? concepto.Id : null,
                 Orden = concepto.Orden,

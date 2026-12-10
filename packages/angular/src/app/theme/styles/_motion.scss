@@ -29,6 +29,13 @@
   }
 }
 
+// Ángulo del borde vivo (.cc-borde-vivo): animable con @property.
+@property --cc-angulo {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
 // ---------- Keyframes ----------
 
 @keyframes cc-fade-up {
@@ -97,6 +104,49 @@
   }
 }
 
+// SPEC 07 (C6): salidas de estado. Fila o tarjeta borrada (cc-sale, ≤ 240 ms) y skeleton (cc-skeleton-sale, ≤ 150 ms).
+@keyframes cc-sale {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes cc-skeleton-sale {
+  to {
+    opacity: 0;
+  }
+}
+
+// SPEC 07 (C6): salida del paso del asistente de Importar (complementa cc-paso-entra / cc-paso-entra-atras de _liquidaciones.scss).
+@keyframes cc-paso-sale {
+  to {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+@keyframes cc-paso-sale-atras {
+  to {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+
+// Borde vivo: el degradado cónico da la vuelta (SPEC 05; compartido desde el SPEC 07, C8).
+@keyframes cc-borde-vivo {
+  to {
+    --cc-angulo: 360deg;
+  }
+}
+
+// Ícono de "Actualizar" mientras carga (SPEC 07, C6): giro continuo, solo durante la carga.
+@keyframes cc-actualizar-giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 // ---------- Utilidades ----------
 
 // Stagger CSS para grupos estáticos: cada hijo entra 40 ms después del anterior.
@@ -111,11 +161,13 @@
   }
 }
 
-// Elevación con resorte al pasar el mouse.
+// Elevación con resorte al pasar el mouse (tarjetas de KPI, usuario y rol; SPEC 07, C8). Uso diario: --dur-base.
 .cc-hover-lift {
-  transition: transform var(--dur-spring) var(--ease-spring), box-shadow var(--dur-base) var(--ease-out);
+  transition: transform var(--dur-base) var(--ease-spring), box-shadow var(--dur-fast) var(--ease-out);
+}
 
-  &:hover {
+@media (hover: hover) {
+  .cc-hover-lift:hover {
     transform: translateY(-3px);
     box-shadow: var(--shadow-lift);
   }
@@ -133,6 +185,95 @@
 // Entrada con resorte (cartel de cookies, paneles).
 .cc-spring-in {
   animation: cc-spring-in var(--dur-spring) var(--ease-spring) both;
+}
+
+// ---------- Estados y superficies (SPEC 07) ----------
+
+// Salidas (helpers animarSalida / *ccSalida de core/motion/salida*.ts): terminan invisibles y quien llama quita el nodo.
+.cc-sale {
+  pointer-events: none;
+  animation: cc-sale var(--dur-base) var(--ease-out) both;
+}
+
+.cc-skeleton-sale {
+  pointer-events: none;
+  animation: cc-skeleton-sale var(--dur-fast) var(--ease-out) both;
+}
+
+// Cascada de las primeras filas o tarjetas (core/motion/cascada.ts): --cc-cascada-i de 0 a 11.
+.cc-cascada,
+.dx-datagrid-rowsview .dx-data-row.cc-cascada > td {
+  animation: cc-fade-up var(--dur-base) var(--ease-out) both;
+  animation-delay: calc(var(--stagger-step) * var(--cc-cascada-i, 0));
+}
+
+// En una fila de grilla anima cada celda: una <tr> no se transforma en todos los navegadores.
+.dx-datagrid-rowsview .dx-data-row.cc-cascada {
+  animation-name: none;
+}
+
+/* Borde vivo: un anillo de 2 px con un degradado que gira, solo con hover o foco de teclado. Va en el dx-button (o en
+   un host que lo envuelve, como cc-boton-estado). Variables: --cc-borde-vivo-1 / -2 (colores, por tema en
+   variables-mixin.scss) y --cc-borde-vivo-radio (radio del botón; el anillo suma 2 px). `.dx-button.cc-borde-vivo`
+   le gana al `overflow: hidden` de Fluent, que se carga después (bundle del tema) con la misma especificidad. */
+.cc-borde-vivo,
+.dx-button.cc-borde-vivo {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+
+  .dx-button-content {
+    overflow: hidden;
+    border-radius: inherit;
+  }
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    z-index: -1;
+    padding: 2px;
+    border-radius: calc(var(--cc-borde-vivo-radio, 4px) + 2px);
+    background: conic-gradient(from var(--cc-angulo), transparent 0deg, var(--cc-borde-vivo-1, #059669) 80deg, var(--cc-borde-vivo-2, #34d399) 130deg, transparent 210deg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-base) var(--ease-out);
+
+    // Solo el anillo de 2 px: la máscara recorta el centro (content-box) del degradado.
+
+    // stylelint-disable-next-line property-no-vendor-prefix
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    /* stylelint-disable-next-line property-no-vendor-prefix */
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+
+  &:hover::before,
+  &:focus-visible::before,
+  &:has(:focus-visible)::before {
+    opacity: 1;
+    animation: cc-borde-vivo calc(var(--dur-spring) * 4) var(--ease-linear) infinite;
+  }
+}
+
+/* Tarjeta con spotlight ([ccSpotlight] + .cc-spot-brillo): un brillo radial sigue al mouse (--cc-spot-x / -y los
+   escribe SpotlightDirective, solo con mouse fino y sin movimiento reducido). Va detrás del contenido y encima del
+   fondo: el host necesita position: relative e isolation: isolate (los da .cc-tarjeta de _pantallas.scss). */
+.cc-spot-brillo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(240px circle at var(--cc-spot-x, 50%) var(--cc-spot-y, 50%), color-mix(in srgb, var(--dx-color-primary) 14%, transparent), transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.cc-spot-brillo.cc-spot-activo::after {
+  opacity: 1;
 }
 
 // ---------- Microinteracciones globales ----------
@@ -198,10 +339,11 @@ button:focus-visible,
   animation: cc-page-in var(--dur-base) var(--ease-out) both;
 }
 
-// Morph: el elemento de origen se estira hasta el destino y se asienta con resorte.
+/* Morph: el elemento de origen se estira hasta el destino. Abrir una fila o tarjeta en su panel o popup es uso diario
+   (SPEC 07, C10): --dur-base con ease-out. Antes, 600 ms con resorte (SPEC 02, M4; Impeccable, SPEC 07). */
 ::view-transition-group(cc-morph) {
-  animation-duration: var(--dur-spring);
-  animation-timing-function: var(--ease-spring);
+  animation-duration: var(--dur-base);
+  animation-timing-function: var(--ease-out);
 }
 
 ::view-transition-old(cc-morph),
@@ -220,8 +362,7 @@ html.cc-morphing .content {
   view-transition-name: none;
 }
 
-// El destino del Morph se abre sin su transición propia: si no, se mediría a mitad de camino.
-html.cc-morphing user-panel-edit .panel,
+// El destino del Morph se abre sin su transición propia: si no, se mediría a mitad de camino (usuario-panel, en _admin.scss).
 html.cc-morphing contact-panel .panel {
   transition-property: none !important;
 }
@@ -246,5 +387,33 @@ html.cc-morphing::view-transition-new(root) {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation-name: none !important;
+  }
+
+  // SPEC 07 (C10): 0 s exactos en las animaciones de estado (como _liquidaciones.scss); los helpers resuelven enseguida.
+  .cc-sale,
+  .cc-skeleton-sale,
+  .cc-cascada,
+  .dx-datagrid-rowsview .dx-data-row.cc-cascada > td {
+    /* stylelint-disable-next-line declaration-no-important */
+    animation-duration: 0s !important;
+    /* stylelint-disable-next-line declaration-no-important */
+    animation-delay: 0s !important;
+  }
+
+  // Los bucles se apagan: el borde vivo queda quieto y la elevación no se mueve.
+  .cc-borde-vivo::before {
+    /* stylelint-disable-next-line declaration-no-important */
+    animation-name: none !important;
+  }
+
+  .cc-hover-lift:hover {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .cc-borde-vivo::before,
+  .cc-spot-brillo::after {
+    display: none;
   }
 }

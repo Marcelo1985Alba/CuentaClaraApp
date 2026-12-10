@@ -52,10 +52,12 @@ dotnet test CuentaClaraAPI.sln                               # xUnit (CuentaClar
 dotnet run --project CuentaClaraAPI --launch-profile https   # https://localhost:7062, Swagger en /swagger
 ```
 
-`CuentaClara.Tests` (xUnit, con EF InMemory) cubre el módulo de liquidaciones:
-- el clasificador y el generador de ejemplos;
-- los 6 lectores, incluida la equivalencia PDF / `.xlsx` / `.csv`;
-- el exportador de Excel, el servicio y los repositorios.
+`CuentaClara.Tests` (xUnit, con EF InMemory) cubre:
+- el módulo de liquidaciones: el clasificador y el generador de ejemplos, los 6 lectores (incluida la equivalencia PDF / `.xlsx` / `.csv`), el exportador de Excel, el servicio, los repositorios, el historial paginado y el resumen;
+- la administración de usuarios y roles (`Administracion/`, con Identity en memoria): paginado, alta, protecciones y reglas de roles;
+- la seguridad (`Seguridad/`): permisos de cada acción por reflexión y `ErrorHandlerMiddleware`.
+
+EF InMemory no valida que una consulta se traduzca a SQL: lo que toca el paginado o los agregados se comprueba también contra SQL Server con `CuentaClara.Volumen` (ver SPEC 07).
 
 Si una API vieja sigue corriendo (`CuentaClara.API.exe`), bloquea los DLL de `bin/Debug` y el build falla con MSB3027: hay que cortarla antes.
 
@@ -86,7 +88,7 @@ Las referencias van API → Infrastructure → Application → Domain:
 - **Infrastructure**: modelos de Identity (`AppUser : IdentityUser`, `AppUserRole : IdentityRole`). `ApplicationDbContext` renombra las tablas de Identity a `Users`, `UserRoles`, etc. Ojo: los roles reales (`AppUserRole`, con `Description`) viven en `AspNetRoles`; la tabla `Roles` es la del `IdentityRole` base y no se usa. Los repositorios envuelven `UserManager`/`RoleManager` y mapean entre los modelos de Identity y las entidades de Domain. Aquí también están `JwtGenerator` y las migraciones.
 - **API** (`CuentaClaraAPI/`, ensamblado `CuentaClara.API`): controladores, `Program.cs` y middleware. Cada repositorio o servicio nuevo se registra a mano con `AddScoped` en `Program.cs`.
 
-Contrato de respuesta: los controladores responden con los helpers de `Extensions/ControllerBaseExtensions.cs` (`this.OkResult(data, msg)`, `this.NotFoundResult(...)`, `this.BadRequestResult(...)`, `this.UnauthorizedResult(...)`, `this.ConflictResult(data, msg)` → 409 con datos), que envuelven todo en `Models/ApiResult` → JSON camelCase `{ success, message, errors, data }`. Los enums viajan como string (`JsonStringEnumConverter`), y CORS expone `Content-Disposition` para las descargas. `ErrorHandlerMiddleware` convierte las excepciones no manejadas al mismo formato: `KeyNotFoundException` → 404, `UnauthorizedAccessException` → 401, `ArgumentException`/`FormatException` → 400 y el resto → 500. En Angular este contrato es `IApiResponse` / `IApiResponseData<T>` (`src/app/core/models/response/response.ts`).
+Contrato de respuesta: los controladores responden con los helpers de `Extensions/ControllerBaseExtensions.cs` (`this.OkResult(data, msg)`, `this.NotFoundResult(...)`, `this.BadRequestResult(...)`, `this.UnauthorizedResult(...)`, `this.ConflictResult(data, msg)` → 409 con datos, `this.BadRequestResult(msg, errores)` y `this.ErrorResult(TipoError, msg, errores)`, que elige 400/404/409 según el `TipoError` que devuelve el servicio), que envuelven todo en `Models/ApiResult` → JSON camelCase `{ success, message, errors, data }`. Los enums viajan como string (`JsonStringEnumConverter`), y CORS expone `Content-Disposition` para las descargas. `ErrorHandlerMiddleware` convierte las excepciones no manejadas al mismo formato: `KeyNotFoundException` → 404, `UnauthorizedAccessException` → 401, `ArgumentException`/`FormatException` → 400 y el resto → 500. En Angular este contrato es `IApiResponse` / `IApiResponseData<T>` (`src/app/core/models/response/response.ts`).
 
 ## Liquidaciones de procesadoras de pago (SPEC 03)
 
@@ -105,11 +107,11 @@ El módulo lee las liquidaciones de Mercado Pago, Payway y Getnet, en PDF o en p
   - `ExportadorLiquidacionExcel` arma el Excel con ClosedXML;
   - `GeneradorEjemplos` arma los ejemplos sintéticos. Escribe el PDF con `PdfTextoSimple` (WinAnsiEncoding), porque `PdfDocumentBuilder` no acepta tildes ni `°`.
 - **API:**
-  - `LiquidacionesController` (`leer`, guardar, listar, detalle, recategorizar, borrar, `excel`, `original` y `ejemplos`) y `PlanCuentasController`.
+  - `LiquidacionesController` (`leer`, guardar, listar paginado, `resumen`, detalle, recategorizar, borrar, `excel`, `original` y `ejemplos`) y `PlanCuentasController`.
   - Borrar y editar el plan de cuentas exigen `Admin`. Las respuestas traen `puedeBorrar` / `puedeEditar` porque el `UserDto` del login no trae roles.
   - Duplicado (por hash, o por procesadora + número) → 409 con `data.liquidacionId`.
 - **Front:**
-  - `pages/liquidaciones-importar` (asistente de 4 pasos con `WizardStepsComponent`), `pages/liquidaciones-historial` (con `components/library/liquidacion-panel` y Morph) y `pages/plan-cuentas`;
+  - `pages/liquidaciones-importar` (asistente de 4 pasos con `WizardStepsComponent`), `pages/liquidaciones-historial` (KPIs, filtros y grilla paginada, con `components/library/liquidacion-panel` y Morph; ver SPEC 07) y `pages/plan-cuentas`;
   - `core/liquidaciones/`: modelos, servicio, etiquetas `$localize` de las categorías y pipes;
   - los estilos grandes van en `theme/styles/_liquidaciones.scss`.
 - **Idioma:** el Excel y los mensajes de la API van siempre en español; las pantallas, en los 3 idiomas.
@@ -148,7 +150,7 @@ Subida de imágenes: `FormPhotoComponent` (`components/utils/form-photo`) hace P
 
 - Angular 17 con **NgModules, no standalone**. Cada archivo de página o componente declara el componente y su `XxxModule` en el mismo `.ts`, y se reexporta desde `components/index.ts` o `layouts/index.ts`.
 - Las rutas están en `app-routing.module.ts`, con **hash routing** (`useHash: true`) y `canActivate: [AuthGuardService]` (las de Administración suman `RolGuardService`). `/auth/*` usa `UnauthenticatedContentComponent`; el resto usa `SideNavOuterToolbarComponent`. El menú lateral se define aparte, en `app-navigation.ts`. Pantalla inicial: `/liquidaciones/importar` (ruta vacía y comodín).
-- Lo propio de CuentaClara está en `pages/liquidaciones-*` y `pages/plan-cuentas` (ver "Liquidaciones"), en `pages/admin-users-list` y `pages/admin-roles-list` (cada una con su servicio local `users.service.ts` / `roles.service.ts`) y en `core/` (interceptor y DTOs). Las páginas `crm-*`, `planning-*`, `analytics-*`, `user-profile` y `sign-*-form` son de la plantilla (datos demo vía `services/data.service.ts`): desde el SPEC 06 no tienen ruta ni se importan en `AppModule`, pero el código sigue en el repo. Por eso `HttpClientModule` se importa explícito en `AppModule`.
+- Lo propio de CuentaClara está en `pages/liquidaciones-*` y `pages/plan-cuentas` (ver "Liquidaciones"), en `pages/admin-users-list` y `pages/admin-roles-list` (cada una con su servicio local `users.service.ts` / `roles.service.ts`, y sus paneles `components/library/usuario-panel` y `rol-popup`) y en `core/` (interceptor y DTOs). Las páginas `crm-*`, `planning-*`, `analytics-*`, `user-profile` y `sign-*-form` son de la plantilla (datos demo vía `services/data.service.ts`): desde el SPEC 06 no tienen ruta ni se importan en `AppModule`, pero el código sigue en el repo. Por eso `HttpClientModule` se importa explícito en `AppModule`.
 - La URL base de la API está en `environment.apiUrl` (`src/environments/environment.ts` y `environment.prod.ts`, sin barra final). Los servicios arman sus URLs como `` `${environment.apiUrl}/api/...` ``; no hay que escribir `localhost:7062` en otro lugar.
 - La UI usa componentes `devextreme-angular` (`Dx*Module`). La licencia de DevExtreme está en `src/devextreme-license.ts`.
 
@@ -163,7 +165,7 @@ Subida de imágenes: `FormPhotoComponent` (`components/utils/form-photo`) hace P
 
 - Fuentes autoalojadas (`@fontsource-variable`): `--font-display` (Plus Jakarta Sans, títulos) y `--font-sans` (Inter). No se pide nada a Google Fonts.
 - Paleta en `theme/styles/_palette.scss` (esmeralda `#059669` / `#34d399` en oscuro, azul marino `#0F172A`). El tema DevExtreme se compila desde `dx-theme-light.scss` / `dx-theme-dark.scss` (módulos Fluent con `with (...)`) conservando los `bundleName` `theme-light` / `theme-dark` que usa `ThemeService`. Los gráficos usan la paleta viz `cuentaclara` (`theme/viz-palette.ts`).
-- Tokens de movimiento en `theme/styles/_motion.scss` (`--ease-out`, `--ease-spring`, `--ease-linear` solo para giros continuos, `--dur-*`, `--stagger-step`). Toda `transition`/`animation` nueva usa `var(--ease-...)`. Estilos globales (para no romper el budget de 10 kB por componente): marca y utilidades en `theme/styles/_layout.scss`; sidebar, toolbar y footer en `theme/styles/_navegacion.scss` (SPEC 06); pantallas de autenticación en `theme/styles/_auth.scss`; la aurora con grano (`@property --cc-aurora-*`, keyframes y mixins `degradados`, `partida` y `grano`) en `theme/styles/_aurora.scss`, compartida por el login y el sidebar.
+- Tokens de movimiento en `theme/styles/_motion.scss` (`--ease-out`, `--ease-spring`, `--ease-linear` solo para giros continuos, `--dur-*`, `--stagger-step`). Toda `transition`/`animation` nueva usa `var(--ease-...)`. Estilos globales (para no romper el budget de 10 kB por componente): marca y utilidades en `theme/styles/_layout.scss`; sidebar, toolbar y footer en `theme/styles/_navegacion.scss` (SPEC 06); encabezado, estados, avisos, anillo y botón con estado en `theme/styles/_pantallas.scss`, y Usuarios y Roles en `theme/styles/_admin.scss` (SPEC 07); pantallas de autenticación en `theme/styles/_auth.scss`; la aurora con grano (`@property --cc-aurora-*`, keyframes y mixins `degradados`, `partida` y `grano`) en `theme/styles/_aurora.scss`, compartida por el login y el sidebar.
 - Stagger: `listStagger` (`core/motion/animations.ts`) en listas `*ngFor`, `.cc-stagger` en grupos estáticos y `.cc-form-stagger` en `dx-form`. `dx-tab-panel` crea sus pestañas ocultas al cargar, así que una lista dentro de una pestaña anima a escondidas: esas tarjetas (`card-notes`, `card-messages`, `card-opportunities`) pintan sus ítems recién cuando se ven, con `whenVisible()` y el campo `shown`. Morph: `MorphService.run()` / `toPopup()` con la View Transitions API; durante un Morph `<html>` lleva `cc-morphing`. El router usa `enableViewTransitions` y `.content` es el grupo `cc-page`. Todo respeta `prefers-reduced-motion`.
 
 ## Pantallas de autenticación (SPEC 05)
@@ -185,9 +187,54 @@ Subida de imágenes: `FormPhotoComponent` (`components/utils/form-photo`) hace P
   - `app-navigation.ts`: lista plana `ItemNavegacion` (secciones con `seccion: true`, pantallas con `icon` y `path`, `soloAdmin`). `navegacionPara(usuario)` filtra por rol y quita secciones vacías; `ubicacion(path)` alimenta el toolbar.
   - `core/auth/rol.guard.ts` (`RolGuardService`, `data: { roles: [...] }`): sin el rol vuelve a Importar con el aviso "No tenés permiso para ver esa pantalla."; si el usuario guardado no trae `roles`, espera a `/me`.
 - **Layout** (`layouts/side-nav-outer-toolbar`): `dx-drawer` de alto completo; el panel es el sidebar y el contenido es toolbar + `main.content` (`cc-page`) + footer al pie. Tramos con `BreakpointObserver` `(min-width: 1024px)`: escritorio con `shrink` (248 px expandido / 68 px rail, recordado en `localStorage['cc-sidebar']`) y cajón `overlap` de 280 px (máx. 85 %) que se cierra al tocar fuera, al navegar y con Esc (el foco vuelve al botón de menú). El host lleva `data-tramo` y `data-sidebar`. En el cajón el sidebar necesita un ancho explícito (en `overlap` DevExtreme toma el ancho del contenido), y `closeOnOutsideClick` es una función que excluye el botón de menú (si no, el mismo clic que abre el cajón lo cierra).
-- **Sidebar** (`side-navigation-menu`, `nav.cc-sidebar`, siempre azul marino): logo, `dx-tree-view` plano (`keyExpr="id"`, títulos de sección deshabilitados con `.cc-nav-nodo-seccion`, `data-item-id` en cada nodo), indicador `.cc-nav-indicador` que se mide y se mueve con `transform`, tooltip compartido en rail y botón de rail al pie. Las flechas, Inicio y Fin se registran con `registerKeyHandler` porque las del `dx-tree-view` no saltan los ítems deshabilitados; Enter y espacio son los del widget. Movimiento: aurora que deriva una vez (`cc-aurora-deriva`), spotlight, cascada `cc-fade-up` que espera a `sinSplash()` (`core/brand/splash.ts`) y `view-transition-name: cc-sidebar` sin animación.
+- **Sidebar** (`side-navigation-menu`, `nav.cc-sidebar`, siempre azul marino): logo, `dx-tree-view` plano (`keyExpr="id"`, títulos de sección deshabilitados con `.cc-nav-nodo-seccion`, `data-item-id` en cada nodo), indicador `.cc-nav-indicador` que se mide (descontando el `translateY` de la cascada de entrada, y otra vez al terminarla) y se mueve con `transform`, tooltip compartido en rail y botón de rail al pie. Las flechas, Inicio y Fin se registran con `registerKeyHandler` porque las del `dx-tree-view` no saltan los ítems deshabilitados; Enter y espacio son los del widget. Movimiento: aurora que deriva una vez (`cc-aurora-deriva`), spotlight, cascada `cc-fade-up` que espera a `sinSplash()` (`core/brand/splash.ts`) y `view-transition-name: cc-sidebar` sin animación.
 - **Toolbar** (`app-header`, `header.cc-toolbar`, `view-transition-name: cc-toolbar`): sigue el tema (`data-tema`), translúcido con `backdrop-filter`, `data-scroll="si"` cuando el contenido está desplazado (listener de `scroll` en captura sobre `.layout-contenido`). Muestra el botón de menú y el símbolo solo en cajón, la ubicación (sección › pantalla; solo la pantalla con <600 px), idioma, tema y usuario. `user-avatar` con `[usuario]` muestra la foto o las iniciales (también si la imagen falla). En el menú de usuario, `dx-list` ya ejecuta el `onClick` de cada ítem: no hay que llamarlo también en `onItemClick`.
 - **e2e:** `e2e/layout.spec.ts`. `e2e/support.ts` tiene `DEMO_USER` (Cliente), `DEMO_ADMIN` y un mock de `/me` que devuelve el usuario guardado en el navegador (401 si no hay).
+
+## Pantallas y APIs paginadas (SPEC 07)
+
+- **Paginado (contrato propio):**
+  - query `skip` (≥ 0), `take` (1 a 200, 50 por defecto), `orden` (`campo` ascendente o `-campo` descendente, con lista blanca por endpoint) y `busqueda`; respuesta `{ items, total }` dentro de `ApiResult`;
+  - un valor fuera de rango o un campo de orden desconocido lanza `ArgumentException` → 400;
+  - Application usa `DTOs/Comun/ConsultaPagina` y `Pagina<T>`; el repositorio recibe `CriterioPagina<TCampo>` (`Domain/Consultas`) y desempata siempre por `Id`;
+  - la búsqueda es `LIKE '%texto%'` con los comodines escapados (`PatronLike`); distingue tildes por la intercalación de la base (`Modern_Spanish_CI_AS`);
+  - en el front: `core/models/pagina.ts` (`IPagina`, `IConsultaPagina`) y un `CustomStore` con `remoteOperations` de paginado y orden. Las grillas paginadas no tienen header filter ni filtros de columna: los filtros van en el encabezado.
+- **Liquidaciones:**
+  - `GET /api/Liquidaciones` filtra por `desde` / `hasta` (sobre `FechaLiquidacion`, inclusivos), `procesadora`, `conPendientes` y `busqueda` (número, comercio o quién la subió) y responde `{ puedeBorrar, items, total }`;
+  - `GET /api/Liquidaciones/resumen` (`[Authorize]`, cualquier rol; `desde`, `hasta`, `procesadora`): cantidad, neto, cantidad con pendientes, `porProcesadora` (siempre las 3) y `porMes` (meses continuos, 12 como máximo), con agregados en SQL;
+  - `TotalDeducciones` y `ConceptosSinClasificar` son columnas guardadas en `Liquidaciones` (migración `TotalesLiquidacion`). Solo las escribe `LiquidacionService`, con `TotalesLiquidacion.Recalcular`, al guardar y al recategorizar, en el mismo `SaveChanges`. El PUT de un concepto devuelve los dos totales recalculados.
+- **Usuarios y roles:**
+  - `GET /api/Users` paginado: `busqueda` sobre usuario, nombre, apellido y email; `rol=Admin|Cliente|sin-rol`; orden `nombre|usuario|email`. Son 2 consultas (COUNT y la página con sus roles), sin N+1;
+  - el alta (`POST /api/Users/register`) recibe `roles`. Los errores de Identity salen en español (`DescriptorErroresIdentity`, registrado en `AddIdentity` de `Program.cs`) como 400 con `errors`; un usuario o email repetido es 409;
+  - protecciones en `UserService` (409; el usuario actual sale del claim `NameId`): no borrarse a sí mismo, no quitarse `Admin` y que quede al menos un administrador;
+  - `GET /api/Roles` devuelve `RolResumenDto`: cantidad de usuarios, hasta 5 miniaturas y `delSistema`. `Admin` y `Cliente` no se borran ni se renombran, y un rol con usuarios no se borra (`DELETE /api/Roles/{id}`, solo Admin);
+  - los servicios de administración devuelven un `TipoError` (`Validacion`, `NoEncontrado`, `Conflicto`) y el controlador responde con `this.ErrorResult(...)`. Los mensajes están en `Application/Comun/MensajesAdministracion`.
+- **Volumen (`CuentaClara.Volumen`):** consola de la solución con dos comandos.
+  - `sembrar --conexion "<cadena>"`: solo sobre una base cuyo nombre termine en `_Volumen`. La borra, la migra y carga 50.000 liquidaciones y 10.000 usuarios; imprime la contraseña de `volumen.admin`.
+  - `medir --api <url> --usuario volumen.admin --clave <clave>`: p50 y p95 de 14 consultas. La meta es un p95 de 300 ms o menos.
+  - Resultado y pasos en `docs/rendimiento/volumen.md`. En PowerShell 5.1 se corre con el `.exe` de `bin/`, porque se come el `--` de `dotnet run`.
+- **Capa compartida (front):**
+  - `cc-encabezado-pagina` (`components/utils/encabezado-pagina`): el único `h1` de cada pantalla, la descripción y los slots `[acciones]` y `[filtros]`. Es sticky y se compacta con scroll-driven animations; en las pantallas de grilla, con `.cc-pantalla-grilla` y la grilla `.cc-grilla-encabezado` (`scroll-timeline`). Sin soporte queda fijo. Sus animaciones `cc-encabezado-*` figuran siempre como `running` en `getAnimations()`.
+  - `avisar(mensaje, tipo)` (`core/avisos/avisos.ts`, tipos `exito`, `info`, `aviso` y `error`): `notify` en pila abajo a la derecha, de 3, 3, 5 y 6 s, con la clase `cc-aviso`, que además escribe en la región viva `#cc-avisos-vivos` (polite o assertive). Las pantallas propias no usan `notify` directo.
+  - `cc-estado-vacio` (`tipo` `vacio`, `sin-resultados` o `error`, con slot de acción): lista vacía, sin resultados o error de carga (en lugar de un aviso).
+  - `cc-boton-estado` (`[(estado)]` `inicial`, `cargando` o `exito`; `(pulsar)` solo emite en `inicial`; vuelve solo a `inicial` a los 1,2 s) y `cc-anillo` (`girando` o `cerrado`): el hito "la cuenta que cierra".
+  - Movimiento:
+    - `*ccSalida` (como `*ngIf`, con `cc-skeleton-sale` al salir);
+    - `animarSalida()` (`cc-sale` antes de quitar una fila o tarjeta);
+    - `Cascada` (`core/motion/cascada.ts`): las primeras 12 filas con `.cc-cascada` y `--cc-cascada-i`; en las grillas anima los `td`;
+    - `.cc-borde-vivo` en `_motion.scss` (también lo usa el login);
+    - `configurarPopups()` (`Popup.defaultOptions`: escala 0,96 → 1 en 240 ms y fundido de salida, también en los `confirm()`);
+    - el destello `cc-fila-guardada`, de `_liquidaciones.scss`, que también usa Administración.
+- **Pantallas:**
+  - **Historial:** filtros en el encabezado, con el período en `localStorage['cc-historial-periodo']` (por defecto `ultimos-3-meses`; `core/liquidaciones/periodos.ts`), 4 KPIs (`historial-kpis`) desde `resumen` y grilla remota con scroll virtual. Si el total filtrado es 0, pide `skip=0&take=1` sin filtros para distinguir "vacío" de "sin resultados".
+  - **Plan de cuentas:** agrupado por tipo, con chips de los tokens `--cc-tipo-venta`, `-ajuste`, `-gasto` y `-impuesto` (`variables-mixin.scss`).
+  - **Usuarios:**
+    - vista grilla o tarjetas, recordada en `localStorage['cc-usuarios-vista']`; sin elección, tarjetas por debajo de 1024 px;
+    - las tarjetas cargan de a 48 con un `IntersectionObserver`, y `?rol=` preselecciona el filtro;
+    - `usuario-panel` (ver, editar, alta con "Generar" y "Copiar" la contraseña, y borrar) reemplaza a `user-panel-edit`;
+    - no tiene export.
+  - **Roles:** tarjetas con avatares y `rol-popup`, que reemplaza a `role-new-form`.
+- **e2e:** `e2e/pantallas.spec.ts`.
 
 ## Marca (SPEC 04)
 
@@ -221,7 +268,7 @@ Subida de imágenes: `FormPhotoComponent` (`components/utils/form-photo`) hace P
 
 ## Consentimiento y analítica
 
-- `ConsentService` (`core/consent`) guarda `localStorage['cc-consent']` (`{ version, analytics, decidedAt }`, vence a los 365 días). `CookieConsentComponent` está en `app.component.html`. El logout borra solo `currentUser` (de los dos almacenamientos) y `token`: el consentimiento, el idioma, el tema y el estado del sidebar (`cc-sidebar`) sobreviven.
+- `ConsentService` (`core/consent`) guarda `localStorage['cc-consent']` (`{ version, analytics, decidedAt }`, vence a los 365 días). `CookieConsentComponent` está en `app.component.html`. El logout borra solo `currentUser` (de los dos almacenamientos) y `token`: el consentimiento, el idioma, el tema, el estado del sidebar (`cc-sidebar`), el período del historial (`cc-historial-periodo`) y la vista de usuarios (`cc-usuarios-vista`) sobreviven.
 - `AnalyticsService` (`core/analytics`) carga GA4 recién al aceptar y solo si `environment.gaMeasurementId` no está vacío. Eventos tipados en `analytics-events.ts`; nunca se envían valores de campos, ids ni emails (`normalize.ts` reemplaza ids por `:id`). Para validaciones, `trackValidation(form, brokenRules)` toma el nombre del campo de `data-field` (`form-textbox` tiene el input `field`) o del `name` del input de `dx-form`.
 - La política de cookies es la ruta pública `#/cookies` (`pages/cookie-policy`), con marcadores `[RAZÓN SOCIAL]`, `[CUIT]`, `[EMAIL DE CONTACTO]` pendientes de completar.
 

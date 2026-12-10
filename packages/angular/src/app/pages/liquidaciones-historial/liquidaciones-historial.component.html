@@ -1,113 +1,260 @@
-<div class="view-wrapper list-page grid-host cc-historial">
-  <grid-skeleton *ngIf="loading" [columns]="8"></grid-skeleton>
-  <dx-data-grid
-    class="grid theme-dependent"
-    height="100%"
-    keyExpr="id"
-    [dataSource]="items"
-    noDataText="Todavía no hay liquidaciones importadas"
-    i18n-noDataText
-    [allowColumnReordering]="true"
-    [allowColumnResizing]="true"
-    [columnAutoWidth]="true"
-    [focusedRowEnabled]="true"
-    [showBorders]="true"
-    [focusedRowKey]="liquidacionId"
-    (onRowClick)="rowClick($event)"
-    (onKeyDown)="onKeyDown($event)"
-    (onRowPrepared)="onRowPrepared($event)"
-  >
-    <dxo-load-panel [enabled]="false"></dxo-load-panel>
-    <dxo-scrolling mode="virtual"></dxo-scrolling>
-    <dxo-sorting mode="multiple"></dxo-sorting>
-    <dxo-header-filter [visible]="true"></dxo-header-filter>
-    <dxo-column-chooser [enabled]="true"></dxo-column-chooser>
-    <dxo-search-panel [visible]="true" placeholder="Buscar liquidación" i18n-placeholder></dxo-search-panel>
+<div class="view-wrapper list-page grid-host cc-historial cc-pantalla-grilla">
+  <!-- Encabezado, KPIs y grilla. A 1440×900 entra todo y el único scroll vertical es el de las filas; con poco alto
+       se desplaza este cuerpo (el panel queda afuera, sobre toda la pantalla). -->
+  <div class="cc-historial-cuerpo">
+    <cc-encabezado-pagina
+      titulo="Historial"
+      i18n-titulo
+      descripcion="Las liquidaciones guardadas de todas las procesadoras. Abrí una para ver y corregir sus conceptos."
+      i18n-descripcion
+    >
+      <dx-button
+        acciones
+        text="Importar liquidación"
+        i18n-text
+        icon="upload"
+        type="default"
+        stylingMode="contained"
+        [elementAttr]="{ class: 'cc-borde-vivo' }"
+        (onClick)="importar()"
+      ></dx-button>
+      <dx-button
+        acciones
+        icon="refresh"
+        stylingMode="text"
+        [text]="textos.actualizar"
+        [elementAttr]="{ class: girando ? 'cc-actualizar cc-girando' : 'cc-actualizar' }"
+        (onClick)="actualizar()"
+      ></dx-button>
 
-    <dxo-toolbar>
-      <dxi-item location="before">
-        <div class="grid-header" i18n>Historial de liquidaciones</div>
-      </dxi-item>
-      <dxi-item location="after" locateInMenu="auto">
+      <!-- Filtros (SPEC 07, H1): período recordado, procesadora, pendientes, búsqueda y columnas. -->
+      <div filtros class="cc-historial-filtros" role="group" [attr.aria-label]="textos.filtros">
+        <dx-select-box
+          class="cc-filtro-periodo"
+          stylingMode="outlined"
+          labelMode="floating"
+          [label]="textos.periodo"
+          [items]="periodos"
+          valueExpr="valor"
+          displayExpr="etiqueta"
+          [value]="filtros.periodo"
+          [elementAttr]="{ 'data-filtro': 'periodo' }"
+          (onValueChanged)="cambiarPeriodo($event.value)"
+        ></dx-select-box>
+        <dx-select-box
+          class="cc-filtro-procesadora"
+          stylingMode="outlined"
+          labelMode="floating"
+          [label]="textos.procesadora"
+          [items]="opcionesProcesadora"
+          valueExpr="valor"
+          displayExpr="nombre"
+          [value]="valorProcesadora"
+          [elementAttr]="{ 'data-filtro': 'procesadora' }"
+          (onValueChanged)="cambiarProcesadora($event.value)"
+        ></dx-select-box>
+        <div class="cc-switch-label cc-filtro-pendientes" data-filtro="pendientes">
+          <!-- DevExtreme pisa el aria-label del switch con "APAGADO"/"ENCENDIDO": el nombre sale de la etiqueta visible. -->
+          <dx-switch
+            [value]="filtros.conPendientes"
+            [elementAttr]="{ 'aria-labelledby': 'cc-historial-pendientes-label' }"
+            (onValueChanged)="cambiarPendientes($event.value)"
+          ></dx-switch>
+          <span id="cc-historial-pendientes-label" i18n>Solo con pendientes</span>
+        </div>
+        <dx-text-box
+          class="cc-filtro-busqueda"
+          mode="search"
+          stylingMode="outlined"
+          valueChangeEvent="input"
+          [showClearButton]="true"
+          [placeholder]="textos.buscar"
+          [value]="textoBusqueda"
+          [inputAttr]="{ 'aria-label': textos.buscarAyuda }"
+          [elementAttr]="{ 'data-filtro': 'busqueda' }"
+          (onValueChanged)="escribirBusqueda($event.value)"
+        ></dx-text-box>
         <dx-button
-          text="Importar liquidación"
-          i18n-text
-          icon="upload"
-          type="default"
-          stylingMode="contained"
-          (onClick)="importar()"
+          class="cc-historial-columnas"
+          icon="columnchooser"
+          stylingMode="text"
+          [text]="textos.columnas"
+          (onClick)="elegirColumnas()"
         ></dx-button>
-      </dxi-item>
-      <dxi-item
-        location="after"
-        locateInMenu="auto"
-        showText="inMenu"
-        widget="dxButton"
-        [options]="{ text: refreshText, icon: 'refresh', onClick: cargar, stylingMode: 'text' }"
-      ></dxi-item>
-      <dxi-item location="after" locateInMenu="auto">
-        <div class="separator"></div>
-      </dxi-item>
-      <dxi-item name="columnChooserButton" locateInMenu="auto"></dxi-item>
-      <dxi-item name="searchPanel" locateInMenu="auto"></dxi-item>
-    </dxo-toolbar>
+      </div>
+    </cc-encabezado-pagina>
 
-    <dxi-column
-      caption="Fecha de liquidación"
-      i18n-caption
-      dataType="date"
-      format="shortDate"
-      [calculateCellValue]="fechaLiquidacion"
-      [hidingPriority]="8"
-    ></dxi-column>
-    <dxi-column dataField="procesadora" caption="Procesadora" i18n-caption [hidingPriority]="7">
-      <dxo-lookup [dataSource]="procesadoras" valueExpr="codigo" displayExpr="nombre"></dxo-lookup>
-    </dxi-column>
-    <dxi-column dataField="numeroLiquidacion" caption="N.º de liquidación" i18n-caption></dxi-column>
-    <dxi-column dataField="numeroComercio" caption="Comercio" i18n-caption [hidingPriority]="0"></dxi-column>
-    <dxi-column
-      dataField="importeBruto"
-      caption="Bruto"
-      i18n-caption
-      dataType="number"
-      [format]="formatoImporte"
-      [hidingPriority]="3"
-    ></dxi-column>
-    <dxi-column
-      dataField="totalDeducciones"
-      caption="Deducciones"
-      i18n-caption
-      dataType="number"
-      [format]="formatoImporte"
-      [hidingPriority]="2"
-    ></dxi-column>
-    <dxi-column
-      dataField="importeNeto"
-      caption="Neto"
-      i18n-caption
-      dataType="number"
-      [format]="formatoImporte"
-      [hidingPriority]="6"
-    ></dxi-column>
-    <dxi-column
-      dataField="sinClasificar"
-      caption="Sin clasificar"
-      i18n-caption
-      dataType="number"
-      cssClass="cc-col-sin-clasificar"
-      [hidingPriority]="5"
-    ></dxi-column>
-    <dxi-column dataField="subidoPor" caption="Subido por" i18n-caption [hidingPriority]="4"></dxi-column>
-    <dxi-column
-      caption="Fecha de carga"
-      i18n-caption
-      dataType="datetime"
-      format="shortDateShortTime"
-      sortOrder="desc"
-      [calculateCellValue]="fechaCarga"
-      [hidingPriority]="1"
-    ></dxi-column>
-  </dx-data-grid>
+    <cc-historial-kpis
+      [resumen]="resumen"
+      [cargando]="cargandoResumen"
+      [error]="errorResumen"
+      [procesadora]="filtros.procesadora"
+      [soloPendientes]="filtros.conPendientes"
+      [contexto]="contextoResumen"
+      (soloPendientesChange)="cambiarPendientes($event)"
+      (procesadoraChange)="cambiarProcesadora($event)"
+      (reintentar)="pedirResumen()"
+    ></cc-historial-kpis>
+
+    <div class="cc-grilla-zona">
+      <grid-skeleton *ccSalida="loading" [columns]="8"></grid-skeleton>
+      <!-- Con un estado que la tapa entera (error o vacío), la grilla queda inert: ni el teclado ni los lectores de pantalla
+           llegan a lo que no se ve (Impeccable, SPEC 07). -->
+      <dx-data-grid
+        class="grid theme-dependent cc-grilla-encabezado"
+        height="100%"
+        [dataSource]="origen"
+        [remoteOperations]="remoteOperations"
+        noDataText=""
+        [allowColumnReordering]="true"
+        [allowColumnResizing]="true"
+        [columnAutoWidth]="true"
+        [focusedRowEnabled]="true"
+        [autoNavigateToFocusedRow]="false"
+        [errorRowEnabled]="false"
+        [showBorders]="true"
+        [focusedRowKey]="liquidacionId"
+        [attr.inert]="error !== null || estado === 'vacio' ? '' : null"
+        (onRowClick)="rowClick($event)"
+        (onKeyDown)="onKeyDown($event)"
+        (onRowPrepared)="onRowPrepared($event)"
+        (onContentReady)="onContentReady($event)"
+        (onOptionChanged)="onOptionChanged($event)"
+      >
+        <dxo-load-panel [enabled]="false"></dxo-load-panel>
+        <dxo-scrolling mode="virtual"></dxo-scrolling>
+        <dxo-paging [pageSize]="50"></dxo-paging>
+        <dxo-sorting mode="single"></dxo-sorting>
+        <dxo-column-chooser [enabled]="true" mode="select" [position]="posicionColumnas"></dxo-column-chooser>
+
+        <!-- Sin barra propia: el título, las acciones, la búsqueda y las columnas están en el encabezado (SPEC 07). -->
+        <dxo-toolbar [visible]="false"></dxo-toolbar>
+
+        <!-- Se ordena en el servidor: cada columna ordenable manda su campo de la lista blanca (calculateSortValue o
+             dataField); comercio y "subido por" no están en la lista. -->
+        <dxi-column
+          caption="Fecha de liquidación"
+          i18n-caption
+          dataType="date"
+          format="shortDate"
+          calculateSortValue="fechaLiquidacion"
+          [calculateCellValue]="fechaLiquidacion"
+          [hidingPriority]="8"
+        ></dxi-column>
+        <dxi-column
+          caption="Procesadora"
+          i18n-caption
+          calculateSortValue="procesadora"
+          [calculateCellValue]="procesadoraTexto"
+          [hidingPriority]="7"
+        ></dxi-column>
+        <dxi-column dataField="numeroLiquidacion" caption="N.º de liquidación" i18n-caption></dxi-column>
+        <dxi-column
+          dataField="numeroComercio"
+          caption="Comercio"
+          i18n-caption
+          [allowSorting]="false"
+          [hidingPriority]="0"
+        ></dxi-column>
+        <dxi-column
+          dataField="importeBruto"
+          caption="Bruto"
+          i18n-caption
+          dataType="number"
+          [format]="formatoImporte"
+          [hidingPriority]="3"
+        ></dxi-column>
+        <dxi-column
+          dataField="totalDeducciones"
+          caption="Deducciones"
+          i18n-caption
+          dataType="number"
+          [format]="formatoImporte"
+          [hidingPriority]="2"
+        ></dxi-column>
+        <dxi-column
+          dataField="importeNeto"
+          caption="Neto"
+          i18n-caption
+          dataType="number"
+          [format]="formatoImporte"
+          [hidingPriority]="6"
+        ></dxi-column>
+        <dxi-column
+          dataField="sinClasificar"
+          caption="Sin clasificar"
+          i18n-caption
+          dataType="number"
+          cssClass="cc-col-sin-clasificar"
+          [hidingPriority]="5"
+        ></dxi-column>
+        <dxi-column
+          dataField="subidoPor"
+          caption="Subido por"
+          i18n-caption
+          [allowSorting]="false"
+          [hidingPriority]="4"
+        ></dxi-column>
+        <dxi-column
+          caption="Fecha de carga"
+          i18n-caption
+          dataType="datetime"
+          format="shortDateShortTime"
+          sortOrder="desc"
+          calculateSortValue="fechaCarga"
+          [calculateCellValue]="fechaCarga"
+          [hidingPriority]="1"
+        ></dxi-column>
+      </dx-data-grid>
+
+      <div *ngIf="error !== null" class="cc-grilla-estado">
+        <cc-estado-vacio tipo="error" titulo="No pudimos cargar el historial." i18n-titulo [texto]="error">
+          <dx-button text="Reintentar" i18n-text icon="refresh" type="default" stylingMode="contained" (onClick)="actualizar()"></dx-button>
+        </cc-estado-vacio>
+      </div>
+      <div *ngIf="estado === 'vacio'" class="cc-grilla-estado">
+        <cc-estado-vacio
+          tipo="vacio"
+          titulo="Todavía no hay liquidaciones importadas"
+          i18n-titulo
+          texto="Cuando importes una liquidación, va a aparecer acá."
+          i18n-texto
+        >
+          <dx-button
+            text="Importar liquidación"
+            i18n-text
+            icon="upload"
+            type="default"
+            stylingMode="contained"
+            (onClick)="importar()"
+          ></dx-button>
+        </cc-estado-vacio>
+      </div>
+      <div *ngIf="estado === 'sin-resultados'" class="cc-grilla-estado cc-grilla-estado-filas">
+        <cc-estado-vacio
+          *ngIf="otrosFiltros; else soloPeriodo"
+          tipo="sin-resultados"
+          titulo="Ninguna liquidación coincide con los filtros."
+          i18n-titulo
+          texto="Probá con otros filtros o limpialos para ver todo el historial."
+          i18n-texto
+        >
+          <dx-button text="Limpiar filtros" i18n-text icon="clear" stylingMode="outlined" (onClick)="limpiarFiltros()"></dx-button>
+        </cc-estado-vacio>
+        <ng-template #soloPeriodo>
+          <cc-estado-vacio
+            tipo="sin-resultados"
+            titulo="No hay liquidaciones en este período"
+            i18n-titulo
+            texto="Elegí otro período o limpiá los filtros para ver todo el historial."
+            i18n-texto
+          >
+            <dx-button text="Limpiar filtros" i18n-text icon="clear" stylingMode="outlined" (onClick)="limpiarFiltros()"></dx-button>
+          </cc-estado-vacio>
+        </ng-template>
+      </div>
+    </div>
+  </div>
 
   <liquidacion-panel
     [liquidacionId]="liquidacionId"

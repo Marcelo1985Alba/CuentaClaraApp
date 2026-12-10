@@ -57,6 +57,22 @@ $cc-modes: (
   ),
 );
 
+// Chips de tipo del plan de cuentas (SPEC 07, P1): el texto va en el color del tipo sobre su tinte del 14 % mezclado con la superficie, ≥ 4,5:1 en cada modo (claro: venta 6,14, ajuste 5,70, gasto 4,93 e impuesto 6,28; oscuro: 7,12, 8,08, 5,46 y 6,83).
+$cc-tipos: (
+  "light": (
+    "venta": #065f46,
+    "ajuste": #92400e,
+    "gasto": #be123c,
+    "impuesto": #4338ca,
+  ),
+  "dark": (
+    "venta": #34d399,
+    "ajuste": #fbbf24,
+    "gasto": #fb7185,
+    "impuesto": #a5b4fc,
+  ),
+);
+
 // Estados de contactos y tareas (datos demo de CRM y Planning): cada color llega a 4,5:1 sobre la superficie y sobre el fondo de los editores de su modo.
 $cc-status: (
   "light": (

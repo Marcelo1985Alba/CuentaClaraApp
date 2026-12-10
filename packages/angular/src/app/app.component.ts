@@ -4,6 +4,7 @@ import config from "devextreme/core/config";
 import { licenseKey } from '../devextreme-license';
 import { AnalyticsService } from './core/analytics/analytics.service';
 import { prefersReducedMotion } from './core/motion/reduced-motion';
+import { configurarPopups } from './core/motion/popups';
 
 @Component({
   selector: 'app-root',
@@ -24,6 +25,8 @@ export class AppComponent implements OnDestroy {
               public appInfo: AppInfoService,
               analytics: AnalyticsService) {
     config({ licenseKey });
+    // Animación común de los popups y de los diálogos de confirm() (SPEC 07, C7).
+    configurarPopups();
     themeService.setAppTheme();
     // GA4 espera al consentimiento del cartel de cookies (SPEC 02, P4).
     analytics.init();

@@ -1,11 +1,11 @@
 <div class="cc-liq-page">
   <div class="cc-liq-inner cc-wizard" [attr.data-direccion]="direccion">
-    <header class="cc-liq-header">
-      <h1 class="cc-liq-heading" i18n>Importar liquidación</h1>
-      <p class="cc-liq-subheading" i18n>
-        Leé una liquidación de Mercado Pago, Payway o Getnet, revisá la clasificación de cada concepto y guardala en el historial.
-      </p>
-    </header>
+    <cc-encabezado-pagina
+      titulo="Importar liquidación"
+      i18n-titulo
+      descripcion="Leé una liquidación de Mercado Pago, Payway o Getnet, revisá la clasificación de cada concepto y guardala en el historial."
+      i18n-descripcion
+    ></cc-encabezado-pagina>
 
     <wizard-steps [pasos]="pasos" [actual]="paso"></wizard-steps>
 
@@ -20,7 +20,8 @@
         <div class="cc-procesadoras cc-stagger" role="group" [attr.aria-label]="textos.gruposProcesadora">
           <div
             *ngFor="let tarjeta of tarjetas"
-            class="cc-procesadora-card"
+            class="cc-procesadora-card cc-spot-brillo"
+            ccSpotlight
             [class.is-selected]="tarjeta.codigo === procesadora"
           >
             <button
@@ -78,7 +79,8 @@
           PDF, Excel (.xlsx) o CSV de hasta 10 MB. El formato se toma de la extensión del archivo.
         </p>
 
-        <div class="cc-dropzone" [class.is-dragging]="arrastrando" [class.is-busy]="leyendo">
+        <!-- La ficha del archivo aceptado reemplaza a la zona de arrastre; "Cambiar archivo" la trae de vuelta. -->
+        <div *ngIf="!(preview && archivo)" class="cc-dropzone" [class.is-dragging]="arrastrando" [class.is-busy]="leyendo">
           <dx-file-uploader
             uploadMode="useForm"
             accept=".pdf,.xlsx,.csv"
@@ -131,14 +133,30 @@
           </div>
         </div>
 
-        <div *ngIf="preview && archivo" class="cc-alerta cc-alerta-ok cc-lectura-ok" role="status">
-          <i class="dx-icon-check" aria-hidden="true"></i>
-          <div>
-            <p class="cc-alerta-titulo" i18n>Archivo leído: {{ archivo.name }}</p>
-            <p class="cc-alerta-texto" i18n>
+        <!-- Ficha del archivo aceptado (SPEC 07, I1): formato, nombre, tamaño y "Cambiar archivo". Entra con resorte. -->
+        <div *ngIf="preview && archivo" class="cc-ficha-archivo cc-lectura-ok" [attr.data-formato]="preview.formato">
+          <span class="cc-ficha-icono" aria-hidden="true">
+            <span class="cc-ficha-icono-etiqueta">{{ etiquetaFormato }}</span>
+          </span>
+          <div class="cc-ficha-cuerpo" role="status">
+            <p class="cc-ficha-titulo" i18n>Archivo leído: {{ archivo.name }}</p>
+            <p class="cc-ficha-meta">
+              <span class="cc-ficha-formato">{{ preview.formato | ccFormatoArchivo }}</span>
+              <span aria-hidden="true"> · </span>
+              <span class="cc-ficha-tamano">{{ tamanoArchivo }}</span>
+            </p>
+            <p class="cc-ficha-texto" i18n>
               {{ preview.conceptos.length }} conceptos, {{ sinClasificar }} sin clasificar. Seguí para revisarlos.
             </p>
           </div>
+          <dx-button
+            class="cc-ficha-cambiar"
+            text="Cambiar archivo"
+            i18n-text
+            stylingMode="outlined"
+            icon="refresh"
+            (onClick)="cambiarArchivo()"
+          ></dx-button>
         </div>
 
         <div class="cc-wizard-acciones">
@@ -168,28 +186,29 @@
         <h2 class="cc-wizard-title" tabindex="-1" i18n>Revisá los conceptos</h2>
 
         <ng-container *ngIf="preview && totales">
-          <dl class="cc-cabecera">
-            <div class="cc-cabecera-item">
+          <!-- La cabecera entra en cascada (.cc-cascada de _motion.scss, --dur-base y --stagger-step). -->
+          <dl class="cc-cabecera cc-cabecera-cascada">
+            <div class="cc-cabecera-item cc-cascada" style="--cc-cascada-i: 0">
               <dt i18n>Procesadora</dt>
               <dd>{{ preview.procesadora | ccProcesadora }}</dd>
             </div>
-            <div class="cc-cabecera-item">
+            <div class="cc-cabecera-item cc-cascada" style="--cc-cascada-i: 1">
               <dt i18n>N.º de liquidación</dt>
               <dd>{{ preview.numeroLiquidacion }}</dd>
             </div>
-            <div class="cc-cabecera-item">
+            <div class="cc-cabecera-item cc-cascada" style="--cc-cascada-i: 2">
               <dt i18n>Fecha de liquidación</dt>
               <dd>{{ preview.fechaLiquidacion | ccFecha }}</dd>
             </div>
-            <div class="cc-cabecera-item">
+            <div class="cc-cabecera-item cc-cascada" style="--cc-cascada-i: 3">
               <dt i18n>N.º de comercio</dt>
               <dd>{{ preview.numeroComercio || '—' }}</dd>
             </div>
-            <div class="cc-cabecera-item">
+            <div class="cc-cabecera-item cc-cascada" style="--cc-cascada-i: 4">
               <dt i18n>Período</dt>
               <dd>{{ (preview.periodoDesde | ccFecha) || '—' }}<ng-container *ngIf="preview.periodoHasta"> – {{ preview.periodoHasta | ccFecha }}</ng-container></dd>
             </div>
-            <div class="cc-cabecera-item">
+            <div class="cc-cabecera-item cc-cascada" style="--cc-cascada-i: 5">
               <dt i18n>Archivo</dt>
               <dd>{{ archivo?.name }} <span class="cc-formato">{{ preview.formato | ccFormatoArchivo }}</span></dd>
             </div>
@@ -345,29 +364,34 @@
             [disabled]="guardando"
             (onClick)="volver()"
           ></dx-button>
-          <dx-button
-            text="Confirmar y guardar"
-            i18n-text
-            type="default"
-            stylingMode="contained"
-            icon="save"
-            [disabled]="guardando || !preview"
-            (onClick)="confirmar()"
-          ></dx-button>
+          <!-- cc-boton-estado (SPEC 07, C4): anillo girando mientras guarda y cerrado con el check al terminar. -->
+          <cc-boton-estado
+            class="cc-borde-vivo cc-confirmar"
+            texto="Confirmar y guardar"
+            i18n-texto
+            icono="save"
+            tipo="default"
+            [estado]="estadoGuardar"
+            [deshabilitado]="!preview"
+            (pulsar)="confirmar()"
+          ></cc-boton-estado>
         </div>
       </section>
 
       <!-- Paso 4: listo -->
       <section *ngSwitchCase="3" class="cc-wizard-panel" data-paso="listo">
         <div class="cc-exito">
-          <svg class="cc-exito-check" viewBox="0 0 52 52" aria-hidden="true" focusable="false">
-            <circle class="cc-exito-circulo" cx="26" cy="26" r="24" fill="none"></circle>
-            <path class="cc-exito-trazo" fill="none" d="M15 27 l7 7 l15 -15"></path>
-          </svg>
+          <!-- "La cuenta que cierra" (SPEC 07, C9): el sello entra (.cc-exito-check), el anillo de la marca se cierra con
+               el check (.cc-exito-trazo) y el halo se asienta detrás (.cc-exito-circulo). -->
+          <div class="cc-exito-check" aria-hidden="true">
+            <span class="cc-exito-circulo"></span>
+            <cc-anillo class="cc-exito-trazo" estado="cerrado" [tamano]="64"></cc-anillo>
+          </div>
           <h2 class="cc-wizard-title" tabindex="-1" i18n>Liquidación guardada</h2>
           <p *ngIf="preview" class="cc-exito-texto" i18n>
             La liquidación {{ preview.numeroLiquidacion }} de {{ nombreProcesadora(preview.procesadora) }} ya está en el historial, con {{ preview.conceptos.length }} conceptos.
           </p>
+          <!-- Los 3 botones entran en cascada cuando el anillo termina de cerrarse (_liquidaciones.scss). -->
           <div class="cc-exito-acciones">
             <dx-button
               text="Descargar Excel"

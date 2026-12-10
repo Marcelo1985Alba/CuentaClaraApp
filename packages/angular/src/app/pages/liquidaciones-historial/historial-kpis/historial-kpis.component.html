@@ -1,0 +1,100 @@
+<section class="cc-kpis" aria-labelledby="cc-kpis-titulo" [attr.aria-busy]="cargando">
+  <h2 id="cc-kpis-titulo" class="cc-sr-only" i18n>Resumen del período</h2>
+
+  <div class="cc-kpis-fila">
+    <!-- Liquidaciones -->
+    <div class="cc-kpi cc-tarjeta cc-spot-brillo" ccSpotlight data-kpi="cantidad">
+      <span class="cc-kpi-etiqueta" i18n>Liquidaciones</span>
+      <span class="cc-kpi-valor">
+        <span *ngIf="resumen; else sinValor" [ccContador]="resumen.cantidad" ccContadorFormato="entero"></span>
+      </span>
+      <span class="cc-kpi-pie">{{ contexto }}</span>
+      <div *ccSalida="sinDatos && cargando" class="cc-kpi-skeleton" aria-hidden="true"><span></span><span></span></div>
+    </div>
+
+    <!-- Neto acreditado, con la mini curva mensual -->
+    <div class="cc-kpi cc-tarjeta cc-spot-brillo" ccSpotlight data-kpi="neto">
+      <span class="cc-kpi-etiqueta" i18n>Neto acreditado</span>
+      <span class="cc-kpi-valor">
+        <span *ngIf="resumen; else sinValor" [ccContador]="resumen.importeNeto"></span>
+      </span>
+      <svg
+        *ngIf="curva"
+        class="cc-kpi-curva"
+        viewBox="0 0 120 36"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        focusable="false"
+        [style.--cc-kpi-curva-color]="colorCurva"
+      >
+        <path *ngIf="curva.area" class="cc-kpi-curva-area" [attr.d]="curva.area"></path>
+        <path *ngIf="curva.linea" class="cc-kpi-curva-linea" [attr.d]="curva.linea"></path>
+        <circle *ngIf="curva.punto" class="cc-kpi-curva-punto" [attr.cx]="curva.punto.x" [attr.cy]="curva.punto.y" r="3"></circle>
+      </svg>
+      <div *ccSalida="sinDatos && cargando" class="cc-kpi-skeleton" aria-hidden="true"><span></span><span></span></div>
+    </div>
+
+    <!-- Con conceptos sin clasificar: el clic activa "Solo con pendientes" -->
+    <button
+      type="button"
+      class="cc-kpi cc-kpi-accion cc-tarjeta cc-spot-brillo cc-hover-lift"
+      ccSpotlight
+      data-kpi="pendientes"
+      [class.is-alerta]="(resumen?.conPendientes ?? 0) > 0"
+      [class.is-activo]="soloPendientes"
+      [attr.aria-pressed]="soloPendientes"
+      (click)="alternarPendientes()"
+    >
+      <span class="cc-kpi-etiqueta" i18n>Con conceptos sin clasificar</span>
+      <span class="cc-kpi-valor">
+        <span *ngIf="resumen; else sinValor" [ccContador]="resumen.conPendientes" ccContadorFormato="entero"></span>
+      </span>
+      <span class="cc-kpi-pie cc-kpi-pie-accion">{{ soloPendientes ? textos.mostrandoPendientes : textos.verPendientes }}</span>
+      <span *ccSalida="sinDatos && cargando" class="cc-kpi-skeleton" aria-hidden="true"><span></span><span></span></span>
+    </button>
+
+    <!-- Por procesadora: 3 mini barras; el clic en una filtra por esa procesadora -->
+    <div
+      class="cc-kpi cc-kpi-procesadoras cc-tarjeta cc-spot-brillo"
+      ccSpotlight
+      data-kpi="procesadoras"
+      role="group"
+      aria-labelledby="cc-kpi-procesadoras-titulo"
+    >
+      <span id="cc-kpi-procesadoras-titulo" class="cc-kpi-etiqueta" i18n>Por procesadora</span>
+      <ul class="cc-kpi-barras">
+        <li *ngFor="let barra of barras; trackBy: porCodigo">
+          <button
+            type="button"
+            class="cc-kpi-barra"
+            [attr.data-procesadora]="barra.codigo"
+            [class.is-activa]="procesadora === barra.codigo"
+            [attr.aria-pressed]="procesadora === barra.codigo"
+            [style.--cc-kpi-barra-color]="barra.color"
+            (click)="elegirProcesadora(barra.codigo)"
+          >
+            <span class="cc-kpi-barra-nombre">{{ barra.nombre }}</span>
+            <span class="cc-kpi-barra-valor">
+              <span *ngIf="resumen; else sinValor" [ccContador]="barra.neto"></span>
+            </span>
+            <span class="cc-kpi-barra-pista" aria-hidden="true">
+              <span class="cc-kpi-barra-relleno" [style.transform]="'scaleX(' + barra.escala + ')'"></span>
+            </span>
+          </button>
+        </li>
+      </ul>
+      <div *ccSalida="sinDatos && cargando" class="cc-kpi-skeleton cc-kpi-skeleton-barras" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  </div>
+
+  <p *ngIf="error && !cargando" class="cc-kpis-error" role="status">
+    <span i18n>No pudimos calcular el resumen.</span>
+    <dx-button text="Reintentar" i18n-text icon="refresh" stylingMode="text" (onClick)="reintentar.emit()"></dx-button>
+  </p>
+</section>
+
+<ng-template #sinValor>
+  <span class="cc-kpi-sin-valor" aria-hidden="true">—</span><span class="cc-sr-only" i18n>Sin datos</span>
+</ng-template>

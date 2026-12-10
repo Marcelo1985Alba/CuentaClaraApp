@@ -1,124 +1,254 @@
-<div class="view-wrapper list-page grid-host">
-  <grid-skeleton *ngIf="loading" [columns]="6"></grid-skeleton>
-  <dx-data-grid class="grid theme-dependent" noDataText="" height="100%" [dataSource]="dataSource"
-    [allowColumnReordering]="true"
-    [focusedRowEnabled]="true"
-    [showBorders]="true"
-    [(focusedRowKey)]="userId"
-    [customizeColumns]="customizeColumns"
-    (onRowClick)="rowClick($event)"
-    (onExporting)="onExporting($event)">
-    <!-- Mientras carga se muestra el skeleton (SPEC 02, M7) en lugar del load panel. -->
-    <dxo-load-panel [enabled]="false"></dxo-load-panel>
-    <dxo-scrolling mode="virtual"></dxo-scrolling>
-    <dxo-selection
-      selectAllMode="allPages"
-      showCheckBoxesMode="always"
-      mode="multiple"
-    ></dxo-selection>
-    <dxo-sorting mode="multiple"></dxo-sorting>
-    <dxo-header-filter [visible]="true"></dxo-header-filter>
-    <dxo-column-chooser [enabled]="true"></dxo-column-chooser>
-    <dxi-item location="before">
-      <span class="toolbar-header" i18n>Usuarios</span>
-    </dxi-item>
-
-    <dxi-item location="after" locateInMenu="auto">
-      <dx-button
-        icon="plus"
-        text="Agregar usuario"
-        i18n-text
-        type="default"
-        stylingMode="contained"
-        (onClick)="addUser($event)"
-      ></dx-button>
-    </dxi-item>
-    <dxo-search-panel
-      [visible]="true"
-      placeholder="Buscar usuario"
-      i18n-placeholder
-    ></dxo-search-panel>
-    <dxo-export
-      [enabled]="true"
-      [allowExportSelectedData]="true"
-      [formats]="['xlsx', 'pdf']"
-    >
-    </dxo-export>
-
-    <dxo-toolbar>
-      <dxi-item location="before">
-        <div class="grid-header" i18n>Usuarios</div>
-      </dxi-item>
-      <dxi-item location="before" locateInMenu="auto">
-        <!-- <dx-drop-down-button
-          stylingMode="text"
-          [useSelectMode]="true"
-          [items]="filterStatusList"
-          [dropDownOptions]="{ width: 'auto' }"
-          [selectedItemKey]="filterStatusList[0]"
-          (onSelectionChanged)="filterByStatus($event)"
-        ></dx-drop-down-button> -->
-      </dxi-item>
-      <dxi-item location="after" locateInMenu="auto">
-        <dx-button
-          text="Agregar usuario"
-          i18n-text
-          icon="plus"
-          type="default"
-          stylingMode="contained"
-          (onClick)="addUser($event)"
-        ></dx-button>
-      </dxi-item>
-      <dxi-item
-        location="after"
-        locateInMenu="auto"
-        showText="inMenu"
-        widget="dxButton"
-        [options]="{
-          text: refreshText,
-          icon: 'refresh',
-          onClick: refreshData,
-          stylingMode: 'text'
-        }"
-      ></dxi-item>
-      <dxi-item location="after" locateInMenu="auto">
-        <div class="separator"></div>
-      </dxi-item>
-      <dxi-item name="exportButton"></dxi-item>
-      <dxi-item location="after" locateInMenu="auto">
-        <div class="separator"></div>
-      </dxi-item>
-      <dxi-item name="columnChooserButton" locateInMenu="auto"></dxi-item>
-      <dxi-item name="searchPanel" locateInMenu="auto"></dxi-item>
-    </dxo-toolbar>
-  </dx-data-grid>
-
-  <!-- "Agregar usuario" todavía no existe: el botón se transforma en este aviso (SPEC 02, M4 c). -->
-  <dx-popup
-    [(visible)]="isComingSoonOpened"
-    [width]="360"
-    height="auto"
-    [showTitle]="true"
-    title="Agregar usuario"
-    i18n-title
-    [hideOnOutsideClick]="true"
-    [wrapperAttr]="{ class: 'cc-coming-soon-popup' }"
+<div class="view-wrapper list-page grid-host cc-admin-lista cc-pantalla-grilla cc-usuarios" [attr.data-vista]="vista">
+  <cc-encabezado-pagina
+    titulo="Usuarios"
+    i18n-titulo
+    descripcion="Las personas que pueden entrar a CuentaClara y los roles que tiene cada una."
+    i18n-descripcion
   >
-    <div *dxTemplate="let data of 'content'" class="coming-soon">
-      <p i18n>El alta de usuarios estará disponible próximamente.</p>
-      <dx-button
-        text="Entendido"
-        i18n-text
-        type="default"
-        stylingMode="contained"
-        (onClick)="isComingSoonOpened = false"
-      ></dx-button>
+    <dx-button
+      acciones
+      text="Agregar usuario"
+      i18n-text
+      icon="plus"
+      type="default"
+      stylingMode="contained"
+      [elementAttr]="{ class: 'cc-borde-vivo cc-usuarios-agregar' }"
+      (onClick)="agregarUsuario($event)"
+    ></dx-button>
+    <dx-button
+      acciones
+      icon="refresh"
+      stylingMode="text"
+      [text]="textos.actualizar"
+      [elementAttr]="{ class: cargando ? 'cc-actualizar cc-girando' : 'cc-actualizar' }"
+      (onClick)="actualizar()"
+    ></dx-button>
+
+    <div filtros class="cc-usuarios-filtros">
+      <dx-text-box
+        class="cc-usuarios-busqueda"
+        mode="search"
+        stylingMode="outlined"
+        valueChangeEvent="input"
+        placeholder="Buscar por nombre, usuario o email"
+        i18n-placeholder
+        [value]="textoBusqueda"
+        [showClearButton]="true"
+        [inputAttr]="{ 'aria-label': textos.buscar }"
+        (onValueChanged)="alEscribirBusqueda($event)"
+        (onEnterKey)="aplicarBusqueda()"
+      ></dx-text-box>
+      <dx-select-box
+        class="cc-usuarios-rol"
+        stylingMode="outlined"
+        valueExpr="valor"
+        displayExpr="texto"
+        [items]="opcionesRol"
+        [value]="rol"
+        [inputAttr]="{ 'aria-label': textos.filtroRol }"
+        (onValueChanged)="alCambiarRol($event)"
+      ></dx-select-box>
+      <div class="cc-vista-selector" role="group" [attr.aria-label]="textos.vista">
+        <dx-button
+          text="Grilla"
+          i18n-text
+          icon="detailslayout"
+          stylingMode="text"
+          [elementAttr]="{ class: vista === 'grilla' ? 'cc-vista-boton is-activo' : 'cc-vista-boton', 'aria-pressed': vista === 'grilla' ? 'true' : 'false', 'data-vista': 'grilla' }"
+          (onClick)="elegirVista('grilla')"
+        ></dx-button>
+        <dx-button
+          text="Tarjetas"
+          i18n-text
+          icon="smalliconslayout"
+          stylingMode="text"
+          [elementAttr]="{ class: vista === 'tarjetas' ? 'cc-vista-boton is-activo' : 'cc-vista-boton', 'aria-pressed': vista === 'tarjetas' ? 'true' : 'false', 'data-vista': 'tarjetas' }"
+          (onClick)="elegirVista('tarjetas')"
+        ></dx-button>
+      </div>
     </div>
-  </dx-popup>
+  </cc-encabezado-pagina>
 
-  <user-panel-edit
-        [userId]="user?.id" [(isOpened)]="isPanelOpened" (isOpenedChange)="onOpenedChange($event)"
-        (pinnedChange)="onPinnedChange()"
- ></user-panel-edit>
+  <!-- La lista (grilla o tarjetas) y el panel de usuario, que se abre encima por la derecha. -->
+  <div class="cc-usuarios-cuerpo">
+    <!-- Grilla: paginada en el servidor con scroll virtual (SPEC 07, U1). -->
+    <div *ngIf="vista === 'grilla'" class="cc-grilla-zona">
+      <grid-skeleton *ccSalida="cargando" [columns]="4"></grid-skeleton>
+      <!-- Con un estado que la tapa entera (error o vacío), la grilla queda inert: ni el teclado ni los lectores de pantalla
+           llegan a lo que no se ve (Impeccable, SPEC 07). -->
+      <dx-data-grid
+        class="grid theme-dependent cc-grilla-encabezado cc-usuarios-grilla"
+        noDataText=""
+        height="100%"
+        [dataSource]="fuenteGrilla"
+        [remoteOperations]="{ paging: true, sorting: true }"
+        [showBorders]="true"
+        [hoverStateEnabled]="true"
+        [columnHidingEnabled]="true"
+        [errorRowEnabled]="false"
+        [wordWrapEnabled]="false"
+        [attr.inert]="error !== null || estado === 'vacio' ? '' : null"
+        (onRowClick)="alClicFila($event)"
+        (onKeyDown)="alTeclaGrilla($event)"
+        (onRowPrepared)="onRowPrepared($event)"
+        (onContentReady)="onContentReady()"
+      >
+        <!-- Mientras carga se muestra el skeleton (SPEC 02, M7) en lugar del load panel. -->
+        <dxo-load-panel [enabled]="false"></dxo-load-panel>
+        <dxo-scrolling mode="virtual" rowRenderingMode="virtual"></dxo-scrolling>
+        <dxo-paging [pageSize]="tamanoPaginaGrilla"></dxo-paging>
+        <dxo-sorting mode="single"></dxo-sorting>
+
+        <dxi-column
+          dataField="firstName"
+          caption="Usuario"
+          i18n-caption
+          cellTemplate="celdaUsuario"
+          sortOrder="asc"
+          [allowSorting]="true"
+          [width]="anchoUsuario"
+          [minWidth]="220"
+        ></dxi-column>
+        <dxi-column
+          dataField="userName"
+          caption="Nombre de usuario"
+          i18n-caption
+          [allowSorting]="true"
+          [hidingPriority]="1"
+          [minWidth]="140"
+        ></dxi-column>
+        <dxi-column
+          dataField="phoneNumber"
+          caption="Teléfono"
+          i18n-caption
+          [allowSorting]="false"
+          [hidingPriority]="0"
+          [minWidth]="120"
+        ></dxi-column>
+        <dxi-column
+          dataField="roles"
+          caption="Roles"
+          i18n-caption
+          cellTemplate="celdaRoles"
+          [allowSorting]="false"
+          [hidingPriority]="2"
+          [minWidth]="140"
+        ></dxi-column>
+
+        <div *dxTemplate="let celda of 'celdaUsuario'" class="cc-usuario-celda">
+          <user-avatar [usuario]="celda.data" [tamano]="32"></user-avatar>
+          <span class="cc-usuario-celda-texto">
+            <span class="cc-usuario-celda-nombre">{{ nombre(celda.data) }}</span>
+            <span class="cc-usuario-celda-email" [attr.title]="celda.data.email">{{ celda.data.email }}</span>
+          </span>
+        </div>
+        <div *dxTemplate="let celda of 'celdaRoles'">
+          <ul *ngIf="celda.data.roles?.length; else sinRolCelda" class="cc-chips-rol">
+            <li *ngFor="let r of celda.data.roles" class="cc-chip-rol" [attr.data-rol]="r">{{ etiqueta(r) }}</li>
+          </ul>
+          <ng-template #sinRolCelda><span class="cc-chip-rol cc-chip-rol-vacio">{{ textos.sinRol }}</span></ng-template>
+        </div>
+      </dx-data-grid>
+
+      <div *ngIf="error !== null" class="cc-grilla-estado">
+        <cc-estado-vacio tipo="error" titulo="No pudimos cargar la lista de usuarios." i18n-titulo [texto]="error">
+          <dx-button text="Reintentar" i18n-text icon="refresh" type="default" stylingMode="contained" (onClick)="actualizar()"></dx-button>
+        </cc-estado-vacio>
+      </div>
+      <div *ngIf="estado === 'vacio'" class="cc-grilla-estado">
+        <cc-estado-vacio tipo="vacio" titulo="Todavía no hay usuarios." i18n-titulo></cc-estado-vacio>
+      </div>
+      <div *ngIf="estado === 'sin-resultados'" class="cc-grilla-estado cc-grilla-estado-filas">
+        <cc-estado-vacio
+          tipo="sin-resultados"
+          titulo="Ningún usuario coincide con los filtros."
+          i18n-titulo
+          texto="Probá con otro texto o limpiá los filtros."
+          i18n-texto
+        >
+          <dx-button text="Limpiar filtros" i18n-text icon="clear" stylingMode="outlined" (onClick)="limpiarFiltros()"></dx-button>
+        </cc-estado-vacio>
+      </div>
+    </div>
+
+    <!-- Tarjetas: páginas de 48, la siguiente cuando el centinela llega a la vista (SPEC 07, U1). -->
+    <div *ngIf="vista === 'tarjetas'" class="cc-grilla-zona cc-usuarios-tarjetas-zona">
+      <div #zonaTarjetas class="cc-usuarios-tarjetas-scroll" [attr.aria-busy]="cargando || cargandoMas">
+        <div *ccSalida="cargando" class="cc-usuarios-tarjetas cc-usuarios-skeleton" role="status" [attr.aria-label]="textos.cargando">
+          <div *ngFor="let i of esqueleto" class="cc-usuario-tarjeta cc-tarjeta cc-tarjeta-esqueleto" aria-hidden="true">
+            <span class="cc-esqueleto cc-esqueleto-avatar"></span>
+            <span class="cc-esqueleto cc-esqueleto-linea"></span>
+            <span class="cc-esqueleto cc-esqueleto-linea is-corta"></span>
+            <span class="cc-esqueleto cc-esqueleto-chip"></span>
+          </div>
+        </div>
+
+        <ul *ngIf="!cargando && tarjetas.length" class="cc-usuarios-tarjetas" [attr.aria-label]="textos.lista">
+          <li *ngFor="let usuario of tarjetas; trackBy: porId" class="cc-usuarios-tarjetas-item">
+            <button
+              #tarjeta
+              type="button"
+              class="cc-usuario-tarjeta cc-tarjeta cc-spot-brillo cc-hover-lift"
+              ccSpotlight
+              [attr.data-usuario-id]="usuario.id"
+              (click)="alClicTarjeta(usuario, $event)"
+            >
+              <user-avatar [usuario]="usuario" [tamano]="64"></user-avatar>
+              <span class="cc-usuario-tarjeta-nombre">{{ nombre(usuario) }}</span>
+              <span class="cc-usuario-tarjeta-email" [attr.title]="usuario.email">{{ usuario.email }}</span>
+              <span *ngIf="usuario.roles?.length; else sinRolTarjeta" class="cc-chips-rol">
+                <span *ngFor="let r of usuario.roles" class="cc-chip-rol" [attr.data-rol]="r">{{ etiqueta(r) }}</span>
+              </span>
+              <ng-template #sinRolTarjeta><span class="cc-chip-rol cc-chip-rol-vacio">{{ textos.sinRol }}</span></ng-template>
+            </button>
+          </li>
+          <ng-container *ngIf="cargandoMas">
+            <li *ngFor="let i of esqueletoMas" class="cc-usuarios-tarjetas-item" aria-hidden="true">
+              <div class="cc-usuario-tarjeta cc-tarjeta cc-tarjeta-esqueleto">
+                <span class="cc-esqueleto cc-esqueleto-avatar"></span>
+                <span class="cc-esqueleto cc-esqueleto-linea"></span>
+                <span class="cc-esqueleto cc-esqueleto-linea is-corta"></span>
+              </div>
+            </li>
+          </ng-container>
+        </ul>
+
+        <div *ngIf="errorMas" class="cc-usuarios-mas-error" role="alert">
+          <span i18n>No se pudieron cargar más usuarios.</span>
+          <dx-button text="Reintentar" i18n-text icon="refresh" stylingMode="outlined" (onClick)="cargarMasTarjetas()"></dx-button>
+        </div>
+
+        <div #centinela class="cc-usuarios-centinela" aria-hidden="true"></div>
+      </div>
+
+      <div *ngIf="error !== null" class="cc-grilla-estado">
+        <cc-estado-vacio tipo="error" titulo="No pudimos cargar la lista de usuarios." i18n-titulo [texto]="error">
+          <dx-button text="Reintentar" i18n-text icon="refresh" type="default" stylingMode="contained" (onClick)="actualizar()"></dx-button>
+        </cc-estado-vacio>
+      </div>
+      <div *ngIf="estado === 'vacio'" class="cc-grilla-estado">
+        <cc-estado-vacio tipo="vacio" titulo="Todavía no hay usuarios." i18n-titulo></cc-estado-vacio>
+      </div>
+      <div *ngIf="estado === 'sin-resultados'" class="cc-grilla-estado">
+        <cc-estado-vacio
+          tipo="sin-resultados"
+          titulo="Ningún usuario coincide con los filtros."
+          i18n-titulo
+          texto="Probá con otro texto o limpiá los filtros."
+          i18n-texto
+        >
+          <dx-button text="Limpiar filtros" i18n-text icon="clear" stylingMode="outlined" (onClick)="limpiarFiltros()"></dx-button>
+        </cc-estado-vacio>
+      </div>
+    </div>
+
+    <usuario-panel
+      [abierto]="panelAbierto"
+      [(modo)]="modoPanel"
+      [usuario]="usuarioPanel"
+      (abiertoChange)="alCambiarPanel($event)"
+      (guardado)="alGuardarUsuario($event)"
+      (borrado)="alBorrarUsuario($event)"
+    ></usuario-panel>
+  </div>
 </div>
-

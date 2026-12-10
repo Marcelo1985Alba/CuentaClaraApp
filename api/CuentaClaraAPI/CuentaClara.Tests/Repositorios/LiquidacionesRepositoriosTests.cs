@@ -1,4 +1,5 @@
 ﻿using CuentaClara.Application.Liquidaciones;
+using CuentaClara.Domain.Consultas;
 using CuentaClara.Domain.Entities.Liquidaciones;
 using CuentaClara.Infrastructure.Data;
 using CuentaClara.Infrastructure.Repositories;
@@ -64,18 +65,38 @@ namespace CuentaClara.Tests.Repositorios
             Assert.Null(await repo.ObtenerIdPorNumeroAsync(Procesadora.Getnet, "LIQ-0001"));
         }
 
+        private static readonly CriterioPagina<CampoOrdenLiquidaciones> PrimeraPagina =
+            new(0, 50, CampoOrdenLiquidaciones.FechaCarga, Descendente: true);
+
         [Fact]
-        public async Task Listar_CalculaDeduccionesYSinClasificarSinCargarConceptos()
+        public async Task Listar_LeeLasColumnasGuardadasSinCargarConceptos()
         {
+            var liquidacion = LiquidacionDeEjemplo();
+            TotalesLiquidacion.Recalcular(liquidacion);
             using (var contexto = NuevoContexto())
-                await new LiquidacionRepository(contexto).AgregarAsync(LiquidacionDeEjemplo());
+                await new LiquidacionRepository(contexto).AgregarAsync(liquidacion);
 
             using var lectura = NuevoContexto();
-            var fila = Assert.Single(await new LiquidacionRepository(lectura).ListarAsync());
+            var (items, total) = await new LiquidacionRepository(lectura).ListarAsync(new FiltroLiquidaciones(), PrimeraPagina);
+            Assert.Equal(1, total);
+            var fila = Assert.Single(items);
             Assert.Equal(-180m, fila.TotalDeducciones);
             Assert.Equal(1, fila.SinClasificar);
             Assert.Equal(820m, fila.ImporteNeto);
             Assert.Equal("Usuaria de Prueba", fila.SubidoPorNombre);
+        }
+
+        [Fact]
+        public async Task Listar_NoRecalculaLasColumnasGuardadas()
+        {
+            // El historial lee lo guardado: si nadie las calculó, quedan en 0 aunque haya conceptos.
+            using (var contexto = NuevoContexto())
+                await new LiquidacionRepository(contexto).AgregarAsync(LiquidacionDeEjemplo());
+
+            using var lectura = NuevoContexto();
+            var fila = Assert.Single((await new LiquidacionRepository(lectura).ListarAsync(new FiltroLiquidaciones(), PrimeraPagina)).Items);
+            Assert.Equal(0m, fila.TotalDeducciones);
+            Assert.Equal(0, fila.SinClasificar);
         }
 
         [Fact]
@@ -111,9 +132,10 @@ namespace CuentaClara.Tests.Repositorios
         }
 
         [Fact]
-        public async Task ActualizarCategoria_MarcaComoManualYValidaLaLiquidacion()
+        public async Task ObtenerParaEditar_GuardaLosCambiosDelConceptoYDeLaCabeceraJuntos()
         {
             var liquidacion = LiquidacionDeEjemplo();
+            TotalesLiquidacion.Recalcular(liquidacion);
             var sinClasificar = liquidacion.Conceptos.Single(c => c.Orden == 3);
             using (var contexto = NuevoContexto())
                 await new LiquidacionRepository(contexto).AgregarAsync(liquidacion);
@@ -121,17 +143,25 @@ namespace CuentaClara.Tests.Repositorios
             using (var contexto = NuevoContexto())
             {
                 var repo = new LiquidacionRepository(contexto);
-                Assert.Null(await repo.ActualizarCategoriaConceptoAsync(Guid.NewGuid(), sinClasificar.Id, CategoriaConcepto.OtrosCargos));
+                Assert.Null(await repo.ObtenerParaEditarAsync(Guid.NewGuid()));
 
-                var actualizado = await repo.ActualizarCategoriaConceptoAsync(liquidacion.Id, sinClasificar.Id, CategoriaConcepto.OtrosCargos);
-                Assert.NotNull(actualizado);
-                Assert.Equal(CategoriaConcepto.OtrosCargos, actualizado.Categoria);
-                Assert.True(actualizado.ClasificadoManual);
+                var editable = await repo.ObtenerParaEditarAsync(liquidacion.Id);
+                Assert.NotNull(editable);
+                Assert.Equal(3, editable.Conceptos.Count);
+                var concepto = editable.Conceptos.Single(c => c.Id == sinClasificar.Id);
+                concepto.Categoria = CategoriaConcepto.OtrosCargos;
+                concepto.ClasificadoManual = true;
+                TotalesLiquidacion.Recalcular(editable);
+                await repo.GuardarCambiosAsync();
             }
 
             using var lectura = NuevoContexto();
-            var fila = Assert.Single(await new LiquidacionRepository(lectura).ListarAsync());
+            var fila = Assert.Single((await new LiquidacionRepository(lectura).ListarAsync(new FiltroLiquidaciones(), PrimeraPagina)).Items);
             Assert.Equal(0, fila.SinClasificar);
+            Assert.Equal(-180m, fila.TotalDeducciones);
+            var guardado = lectura.LiquidacionConceptos.Single(c => c.Id == sinClasificar.Id);
+            Assert.Equal(CategoriaConcepto.OtrosCargos, guardado.Categoria);
+            Assert.True(guardado.ClasificadoManual);
         }
 
         [Fact]

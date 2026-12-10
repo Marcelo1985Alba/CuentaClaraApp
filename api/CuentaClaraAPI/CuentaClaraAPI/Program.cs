@@ -57,7 +57,9 @@ builder.Services.AddIdentity<AppUser, AppUserRole>(options =>
 
 })
 .AddEntityFrameworkStores<ApplicationDbContext>()
-.AddDefaultTokenProviders();
+.AddDefaultTokenProviders()
+// Errores de Identity en español (SPEC 07, B6): alta, edición y roles.
+.AddErrorDescriber<DescriptorErroresIdentity>();
 
 // Configurar JWT
 var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));

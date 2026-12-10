@@ -87,9 +87,21 @@ $theme-mode: null !default;
   --cc-danger-text: #{palette.cc($theme-mode, "danger-text")};
   --cc-glass-mix: #{palette.cc($theme-mode, "glass")};
 
+  // Borde vivo (.cc-borde-vivo, SPEC 07, C8): los mismos colores que el botón del login en cada tema.
+  --cc-borde-vivo-1: #{palette.cc($theme-mode, "accent")};
+  --cc-borde-vivo-2: #{if($theme-mode == dark, #a7f3d0, palette.$cc-primary-dark)};
+
   @each $name, $value in map.get(palette.$cc-status, $theme-mode) {
     --cc-status-#{$name}: #{$value};
   }
+
+  // Chips de tipo del plan de cuentas (SPEC 07, P1): --cc-tipo-venta, --cc-tipo-ajuste, --cc-tipo-gasto e --cc-tipo-impuesto.
+  @each $name, $value in map.get(palette.$cc-tipos, $theme-mode) {
+    --cc-tipo-#{$name}: #{$value};
+  }
+
+  // Texto ámbar de alerta (KPI "Con conceptos sin clasificar", SPEC 07, H1): 5,70:1 en claro y 8,08:1 en oscuro sobre su tinte.
+  --cc-alerta-text: #{if($theme-mode == dark, #fbbf24, #92400e)};
 }
 
 @include accesibilidad.reglas($theme-mode);

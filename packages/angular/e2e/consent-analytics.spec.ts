@@ -128,8 +128,10 @@ test.describe('Cartel de cookies y analítica', () => {
   });
 
   test('error de API: api_error con el endpoint normalizado (sin GUID)', async ({ page }) => {
+    // SPEC 07: el panel de usuario muestra los datos de la lista y ya no pide GET /api/Users/{id}; la ruta con el GUID
+    // se pide al guardar (PUT /api/Users/{id}).
     await setupPage(page, {
-      [`GET /api/Users/${USER_ID}`]: (route) => fulfillJson(route, 500, {
+      [`PUT /api/Users/${USER_ID}`]: (route) => fulfillJson(route, 500, {
         success: false, message: 'Error interno', errors: null, data: null,
       }),
     });
@@ -140,13 +142,18 @@ test.describe('Cartel de cookies y analítica', () => {
     await page.goto('/#/admin-users-list');
     await page.reload();
 
-    const detail = page.waitForResponse((response) => response.url() === `${API}/api/Users/${USER_ID}`);
     await page.locator('.dx-data-row').first().click();
-    await detail;
+    const panel = page.locator('usuario-panel .cc-usuario-panel.is-abierto');
+    await panel.locator('.cc-usuario-editar').click();
+    await panel.locator('input[name="phoneNumber"]').fill('1155559999');
+    const update = page.waitForResponse((response) => response.url() === `${API}/api/Users/${USER_ID}`
+      && response.request().method() === 'PUT');
+    await panel.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await update;
 
     await expect.poll(async () => events(await readDataLayer(page), 'api_error').length).toBeGreaterThan(0);
     const layer = await readDataLayer(page);
-    expect(events(layer, 'api_error')).toContainEqual({ endpoint: '/api/Users/:id', method: 'GET', status: 500 });
+    expect(events(layer, 'api_error')).toContainEqual({ endpoint: '/api/Users/:id', method: 'PUT', status: 500 });
     expect(JSON.stringify(layer)).not.toContain(USER_ID);
   });
 

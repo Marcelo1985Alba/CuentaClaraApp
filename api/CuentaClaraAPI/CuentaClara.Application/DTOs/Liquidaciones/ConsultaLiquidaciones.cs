@@ -21,6 +21,7 @@ namespace CuentaClara.Application.DTOs.Liquidaciones
                 ["totalDeducciones"] = CampoOrdenLiquidaciones.TotalDeducciones,
                 ["importeNeto"] = CampoOrdenLiquidaciones.ImporteNeto,
                 ["sinClasificar"] = CampoOrdenLiquidaciones.SinClasificar,
+                ["cliente"] = CampoOrdenLiquidaciones.Cliente,
             };
 
         public DateOnly? Desde { get; set; }
@@ -31,7 +32,8 @@ namespace CuentaClara.Application.DTOs.Liquidaciones
         /// <summary>Valida el paginado, el orden y el período. Lanza ArgumentException si algo no es válido.</summary>
         public CriterioPagina<CampoOrdenLiquidaciones> Criterio() => Criterio(CamposOrden, OrdenPorDefecto);
 
-        public FiltroLiquidaciones Filtro()
+        /// <summary>busquedaIncluyeCliente: con "Todos los clientes" la búsqueda también mira el nombre del cliente (SPEC 09, A3).</summary>
+        public FiltroLiquidaciones Filtro(bool busquedaIncluyeCliente = false)
         {
             ValidarPeriodo(Desde, Hasta, Procesadora);
             return new FiltroLiquidaciones
@@ -40,7 +42,8 @@ namespace CuentaClara.Application.DTOs.Liquidaciones
                 Hasta = Hasta,
                 Procesadora = Procesadora,
                 ConPendientes = ConPendientes,
-                Busqueda = BusquedaNormalizada()
+                Busqueda = BusquedaNormalizada(),
+                BusquedaIncluyeCliente = busquedaIncluyeCliente
             };
         }
 

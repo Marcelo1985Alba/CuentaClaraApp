@@ -30,6 +30,8 @@ export const ORDENES_LIQUIDACIONES = [
   'totalDeducciones',
   'importeNeto',
   'sinClasificar',
+  // Nombre del cliente (SPEC 09, A3): solo tiene sentido con el administrador en "Todos".
+  'cliente',
 ] as const;
 
 export type CampoOrdenLiquidaciones = typeof ORDENES_LIQUIDACIONES[number];

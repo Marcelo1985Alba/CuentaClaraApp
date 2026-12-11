@@ -118,6 +118,12 @@ namespace CuentaClara.API.Extensions
             return controller.Unauthorized(ApiResult.Fail(message));
         }
 
+        /// <summary>403 con el mensaje y un código en errors (por ejemplo "cliente-suspendido", SPEC 09, A4).</summary>
+        public static ActionResult ForbiddenResult(this ControllerBase controller, string mensaje, string codigo)
+        {
+            return controller.StatusCode(StatusCodes.Status403Forbidden, new ApiResult(false, mensaje) { Errors = [codigo] });
+        }
+
         /// <summary>409 con success = false, el mensaje y datos (por ejemplo { liquidacionId }).</summary>
         public static ActionResult ConflictResult<T>(this ControllerBase controller, T data, string mensaje)
         {

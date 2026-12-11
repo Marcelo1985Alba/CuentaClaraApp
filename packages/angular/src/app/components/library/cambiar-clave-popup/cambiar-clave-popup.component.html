@@ -1,0 +1,122 @@
+<dx-popup
+  height="auto"
+  maxHeight="90vh"
+  [width]="ancho"
+  [visible]="visible"
+  [showTitle]="true"
+  [title]="textos.titulo"
+  [showCloseButton]="true"
+  [dragEnabled]="false"
+  [hideOnOutsideClick]="!ocupado"
+  [wrapperAttr]="{ class: claseWrapper }"
+  (visibleChange)="alCambiarVisible($event)"
+  (onShown)="alMostrar()"
+  (onHidden)="alOcultar()"
+>
+  <div *dxTemplate="let datos of 'content'" #formulario class="cc-clave-form">
+    <dx-validation-group *ngFor="let k of [claveFormulario]">
+      <div *ngIf="error?.length" class="cc-admin-alerta" role="alert">
+        <i class="dx-icon-errorcircle" aria-hidden="true"></i>
+        <div>
+          <p *ngFor="let linea of error" class="cc-admin-alerta-texto">{{ linea }}</p>
+        </div>
+      </div>
+
+      <dx-text-box
+        #editorActual
+        label="Contraseña actual"
+        i18n-label
+        labelMode="floating"
+        stylingMode="outlined"
+        name="claveActual"
+        valueChangeEvent="input"
+        [mode]="visibles.actual ? 'text' : 'password'"
+        [(value)]="claveActual"
+        [readOnly]="ocupado"
+        [buttons]="botones.actual"
+        [inputAttr]="{ autocomplete: 'current-password', spellcheck: 'false' }"
+      >
+        <dx-validator>
+          <dxi-validation-rule type="required" message="Escribí tu contraseña actual." i18n-message></dxi-validation-rule>
+        </dx-validator>
+      </dx-text-box>
+
+      <dx-text-box
+        #editorNueva
+        label="Contraseña nueva"
+        i18n-label
+        labelMode="floating"
+        stylingMode="outlined"
+        name="claveNueva"
+        valueChangeEvent="input"
+        [mode]="visibles.nueva ? 'text' : 'password'"
+        [(value)]="claveNueva"
+        [readOnly]="ocupado"
+        [buttons]="botones.nueva"
+        [inputAttr]="{ autocomplete: 'new-password', spellcheck: 'false', 'aria-describedby': 'cc-clave-popup-reglas' }"
+      >
+        <dx-validator>
+          <dxi-validation-rule type="required" message="Escribí la contraseña nueva." i18n-message></dxi-validation-rule>
+          <dxi-validation-rule
+            type="custom"
+            [validationCallback]="validarNueva"
+            message="La contraseña no cumple las reglas."
+            i18n-message
+          ></dxi-validation-rule>
+        </dx-validator>
+      </dx-text-box>
+
+      <ul id="cc-clave-popup-reglas" class="cc-clave-reglas">
+        <li
+          *ngFor="let regla of reglas"
+          class="cc-clave-regla"
+          [class.is-cumplida]="cumple(regla)"
+          [attr.data-regla]="regla.id"
+          [attr.data-cumple]="cumple(regla)"
+        >
+          <i class="cc-clave-regla-icono" [class.dx-icon-check]="cumple(regla)" [class.dx-icon-minus]="!cumple(regla)" aria-hidden="true"></i>
+          <span>{{ regla.texto }}</span>
+          <span class="cc-sr-only">({{ cumple(regla) ? textos.cumplida : textos.pendiente }})</span>
+        </li>
+      </ul>
+
+      <dx-text-box
+        #editorRepetida
+        label="Repetí la contraseña nueva"
+        i18n-label
+        labelMode="floating"
+        stylingMode="outlined"
+        name="claveRepetida"
+        valueChangeEvent="input"
+        [mode]="visibles.repetida ? 'text' : 'password'"
+        [(value)]="claveRepetida"
+        [readOnly]="ocupado"
+        [buttons]="botones.repetida"
+        [inputAttr]="{ autocomplete: 'new-password', spellcheck: 'false' }"
+        (onEnterKey)="guardar()"
+      >
+        <dx-validator>
+          <dxi-validation-rule type="required" message="Repetí la contraseña nueva." i18n-message></dxi-validation-rule>
+          <dxi-validation-rule
+            type="compare"
+            [comparisonTarget]="claveAComparar"
+            message="Las contraseñas no coinciden."
+            i18n-message
+          ></dxi-validation-rule>
+        </dx-validator>
+      </dx-text-box>
+
+      <div class="cc-clave-form-acciones">
+        <dx-button text="Cancelar" i18n-text stylingMode="outlined" [disabled]="ocupado" (onClick)="cerrar()"></dx-button>
+        <cc-boton-estado
+          [texto]="textos.guardar"
+          icono="key"
+          tipo="default"
+          [estado]="estado"
+          (estadoChange)="alTerminar($event)"
+          (pulsar)="guardar()"
+        ></cc-boton-estado>
+      </div>
+    </dx-validation-group>
+  </div>
+</dx-popup>

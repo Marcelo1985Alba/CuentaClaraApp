@@ -22,7 +22,9 @@ namespace CuentaClara.Domain.Interfaces
         /// </summary>
         Task<(bool Succeeded, IReadOnlyList<ErrorUsuario> Errores)> CreateAsync(ApplicationUser user, string password);
 
-        /// <summary>Actualiza nombre, apellido, email, teléfono e imagen, y deja exactamente los roles de user.Roles.</summary>
+        /// <summary>
+        /// Actualiza nombre, apellido, email, teléfono, imagen y cliente, y deja exactamente los roles de user.Roles.
+        /// </summary>
         Task<(bool Succeeded, IReadOnlyList<ErrorUsuario> Errores)> UpdateAsync(ApplicationUser user);
 
         Task<bool> DeleteAsync(string id);
@@ -30,5 +32,11 @@ namespace CuentaClara.Domain.Interfaces
 
         /// <summary>Cantidad de usuarios que tienen el rol (por nombre).</summary>
         Task<int> ContarEnRolAsync(string rol);
+
+        /// <summary>Cambia la contraseña verificando la actual (SPEC 09, K1).</summary>
+        Task<(bool Succeeded, IReadOnlyList<ErrorUsuario> Errores)> CambiarClaveAsync(string id, string claveActual, string claveNueva);
+
+        /// <summary>Pone una contraseña nueva sin pedir la actual, con un token de restablecimiento (SPEC 09, K2).</summary>
+        Task<(bool Succeeded, IReadOnlyList<ErrorUsuario> Errores)> RestablecerClaveAsync(string id, string claveNueva);
     }
 }

@@ -21,6 +21,7 @@ import { Subscription } from 'rxjs';
 import { AppInfoService } from '../../services';
 import { ConsentService } from '../../core/consent/consent.service';
 import { SesionService } from '../../core/auth/sesion.service';
+import { esAdmin } from '../../core/auth/roles';
 import { navegacionPara, ubicacion } from '../../app-navigation';
 import {
   SideNavigationMenuModule, AppHeaderModule, AppFooterModule, AppHeaderComponent,
@@ -78,6 +79,9 @@ export class SideNavOuterToolbarComponent implements OnInit, AfterViewInit, OnDe
 
   items: ItemMenu[] = [];
 
+  /** El usuario es administrador: en el cajón, el selector de cliente va en el sidebar (SPEC 09, F2). */
+  admin = false;
+
   ubicacionActual: { seccion: string; pantalla: string } | null = null;
 
   /** El contenido de la pantalla está desplazado (borde del toolbar, T3). */
@@ -134,6 +138,7 @@ export class SideNavOuterToolbarComponent implements OnInit, AfterViewInit, OnDe
   ngOnInit(): void {
     this.subs.add(this.sesion.usuario$.subscribe((usuario) => {
       this.items = navegacionPara(usuario);
+      this.admin = esAdmin(usuario);
     }));
     this.subs.add(this.sesion.refrescar().subscribe());
     this.subs.add(this.breakpoints.observe(MEDIA_ESCRITORIO).subscribe(({ matches }) => {

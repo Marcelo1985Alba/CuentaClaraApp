@@ -30,9 +30,11 @@ namespace CuentaClara.Tests.Administracion
             LastName = "Usuario",
             PhoneNumber = "",
             ImageUrl = null,
-            Roles = roles.ToList()
+            Roles = roles.ToList(),
+            ClienteId = roles.Contains(Admin) ? null : ClientePruebas
         };
 
+        /// <summary>Edición con los datos de prueba; si no es Admin, el usuario sigue en "Cliente de pruebas" (SPEC 09).</summary>
         private static UpdateUserDto Edicion(string[]? roles, string? email = null) => new()
         {
             FirstName = "Editado",
@@ -40,7 +42,8 @@ namespace CuentaClara.Tests.Administracion
             PhoneNumber = "011 4444-5555",
             ImageUrl = "",
             Email = email,
-            Roles = roles
+            Roles = roles,
+            ClienteId = roles?.Contains(Admin) == true ? null : ClientePruebas
         };
 
         // ---------- Lista paginada (B5) ----------

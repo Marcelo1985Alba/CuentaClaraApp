@@ -11,5 +11,11 @@
 
         /// <summary>Solo los usuarios sin ningún rol. Excluye a Rol.</summary>
         public bool SinRol { get; init; }
+
+        /// <summary>Solo los usuarios de este cliente (SPEC 09, A6). Null: sin filtro de cliente.</summary>
+        public Guid? ClienteId { get; init; }
+
+        /// <summary>Solo los usuarios sin cliente (los administradores). Excluye a ClienteId.</summary>
+        public bool SinCliente { get; init; }
     }
 }

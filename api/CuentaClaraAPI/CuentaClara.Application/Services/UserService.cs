@@ -2,11 +2,18 @@
 using CuentaClara.Application.DTOs;
 using CuentaClara.Application.DTOs.Comun;
 using CuentaClara.Application.Interfaces;
+using CuentaClara.Application.Registro;
 using CuentaClara.Domain.Entities;
+using CuentaClara.Domain.Entities.Registro;
 using CuentaClara.Domain.Interfaces;
 
 namespace CuentaClara.Application.Services
 {
+    /// <summary>
+    /// Usuarios, login y contraseñas. Cada usuario que no es Admin pertenece a un cliente y los administradores a
+    /// ninguno (SPEC 09, A6); el login corta a los usuarios de un cliente suspendido o sin cliente (A4). Las
+    /// modificaciones quedan en el registro de acciones (R1) después de que Identity las guarda.
+    /// </summary>
     public class UserService : IUserService
     {
         private static readonly IReadOnlyList<string> SinErrores = [];
@@ -14,12 +21,18 @@ namespace CuentaClara.Application.Services
         private readonly IUserRepository _userRepository;
         private readonly IRoleRepository _roleRepository;
         private readonly IJwtGenerator _jwtGenerator;
+        private readonly IClienteRepository _clientes;
+        private readonly IRegistroAcciones _registro;
 
-        public UserService(IUserRepository userRepository, IRoleRepository roleRepository, IJwtGenerator jwtGenerator)
+        public UserService(
+            IUserRepository userRepository, IRoleRepository roleRepository, IJwtGenerator jwtGenerator,
+            IClienteRepository clientes, IRegistroAcciones registro)
         {
             _userRepository = userRepository;
             _roleRepository = roleRepository;
             _jwtGenerator = jwtGenerator;
+            _clientes = clientes;
+            _registro = registro;
         }
 
         public async Task<(bool Success, UserDto? User, string? ErrorMessage)> GetByIdAsync(string id)
@@ -68,6 +81,10 @@ namespace CuentaClara.Application.Services
             if (errorRoles != null)
                 return (false, null, TipoError.Validacion, errorRoles, [errorRoles]);
 
+            var (clienteNombre, errorCliente) = await ValidarClienteAsync(roles, userDto.ClienteId);
+            if (errorCliente != null)
+                return (false, null, TipoError.Validacion, errorCliente, [errorCliente]);
+
             var userName = userDto.UserName?.Trim() ?? "";
             var email = userDto.Email?.Trim() ?? "";
             if ((userName.Length > 0 && await _userRepository.GetByUsernameAsync(userName) != null)
@@ -84,7 +101,9 @@ namespace CuentaClara.Application.Services
                 LastName = userDto.LastName?.Trim() ?? "",
                 PhoneNumber = userDto.PhoneNumber?.Trim() ?? "",
                 ImageUrl = userDto.ImageUrl?.Trim() ?? "",
-                Roles = roles
+                Roles = roles,
+                ClienteId = userDto.ClienteId,
+                ClienteNombre = clienteNombre
             };
 
             var (creado, errores) = await _userRepository.CreateAsync(user, userDto.Password ?? "");
@@ -98,6 +117,8 @@ namespace CuentaClara.Application.Services
                     errores.Select(e => e.Descripcion).ToList());
             }
 
+            await _registro.RegistrarAsync(TipoAccion.UsuarioCreado, user.Id,
+                $"Usuario {user.UserName} ({NombreCompleto(user)}) creado{ConRoles(user.Roles)}.", ClienteDe(user));
             return (true, MapToDto(user), TipoError.Ninguno, null, SinErrores);
         }
 
@@ -130,6 +151,18 @@ namespace CuentaClara.Application.Services
                     return Conflicto(MensajesAdministracion.TieneQueQuedarUnAdmin);
             }
 
+            // El cliente siempre se aplica (SPEC 09, A6): Admin sin cliente y el resto con uno.
+            var (clienteNombre, errorCliente) = await ValidarClienteAsync(rolesNuevos, userDto.ClienteId);
+            if (errorCliente != null)
+                return (false, null, TipoError.Validacion, errorCliente, [errorCliente]);
+
+            var cambios = new List<string>();
+            if (user.ClienteId != userDto.ClienteId)
+                cambios.Add($"cliente: {user.ClienteNombre ?? "(sin cliente)"} → {clienteNombre ?? "(sin cliente)"}");
+            if (!rolesActuales.OrderBy(r => r).SequenceEqual(rolesNuevos.OrderBy(r => r), StringComparer.OrdinalIgnoreCase))
+                cambios.Add($"roles: {Lista(rolesActuales)} → {Lista(rolesNuevos)}");
+            var clienteAnterior = ClienteDe(user);
+
             user.FirstName = userDto.FirstName?.Trim() ?? "";
             user.LastName = userDto.LastName?.Trim() ?? "";
             user.PhoneNumber = userDto.PhoneNumber?.Trim() ?? "";
@@ -137,6 +170,8 @@ namespace CuentaClara.Application.Services
             if (!string.IsNullOrWhiteSpace(userDto.Email))
                 user.Email = userDto.Email.Trim();
             user.Roles = rolesNuevos;
+            user.ClienteId = userDto.ClienteId;
+            user.ClienteNombre = clienteNombre;
 
             var (actualizado, errores) = await _userRepository.UpdateAsync(user);
             if (!actualizado)
@@ -148,6 +183,10 @@ namespace CuentaClara.Application.Services
                     errores.Select(e => e.Descripcion).ToList());
             }
 
+            // Si se lo cambió de cliente, la acción queda en el cliente nuevo (o en el anterior si quedó sin cliente).
+            await _registro.RegistrarAsync(TipoAccion.UsuarioEditado, user.Id,
+                $"Usuario {user.UserName} editado" + (cambios.Count > 0 ? $" ({string.Join("; ", cambios)})." : "."),
+                user.ClienteId != null ? ClienteDe(user) : clienteAnterior);
             return (true, MapToDto(user), TipoError.Ninguno, null, SinErrores);
 
             static (bool, UserDto?, TipoError, string?, IReadOnlyList<string>) Conflicto(string mensaje) =>
@@ -169,23 +208,70 @@ namespace CuentaClara.Application.Services
             if (!await _userRepository.DeleteAsync(user.Id))
                 return (false, TipoError.Validacion, MensajesAdministracion.UsuarioNoBorrado);
 
+            await _registro.RegistrarAsync(TipoAccion.UsuarioBorrado, user.Id,
+                $"Usuario {user.UserName} ({NombreCompleto(user)}) borrado.", ClienteDe(user));
             return (true, TipoError.Ninguno, null);
         }
 
-        public async Task<((bool Success, UserDto? User, string? ErrorMessage) result, string? Token)> LoginAsync(LoginDto loginDto)
+        public async Task<((bool Success, UserDto? User, string? ErrorMessage, string? Codigo) result, string? Token)> LoginAsync(LoginDto loginDto)
         {
             var user = await _userRepository.GetByUsernameAsync(loginDto.UserName);
             if (user == null)
-                return ((false, null, "Usuario no encontrado"), null);
+                return ((false, null, "Usuario no encontrado", null), null);
 
             var isPasswordValid = await _userRepository.CheckPasswordAsync(user, loginDto.Password);
             if (!isPasswordValid)
-                return ((false, null, "Contraseña incorrecta"), null);
+                return ((false, null, "Contraseña incorrecta", null), null);
+
+            // SPEC 09, A4: con la contraseña correcta, el cliente decide si entra (Admin no tiene cliente).
+            if (!EsAdmin(user.Roles))
+            {
+                if (user.ClienteId == null)
+                    return ((false, null, MensajesClientes.SinCliente, MensajesClientes.CodigoSinCliente), null);
+                if (!user.ClienteActivo)
+                    return ((false, null, MensajesClientes.Suspendido(user.ClienteNombre), MensajesClientes.CodigoClienteSuspendido), null);
+            }
 
             var token = _jwtGenerator.CreateToken(user);
 
             var userDto= MapToDto(user);
-            return ((true, userDto, null), token);
+            return ((true, userDto, null, null), token);
+        }
+
+        public async Task<(bool Success, TipoError Error, string? ErrorMessage, IReadOnlyList<string> Errores)> CambiarClaveAsync(
+            string idUsuario, CambiarClaveDto dto)
+        {
+            var user = string.IsNullOrEmpty(idUsuario) ? null : await _userRepository.GetByIdAsync(idUsuario);
+            if (user == null)
+                return (false, TipoError.NoEncontrado, MensajesAdministracion.UsuarioNoEncontrado, SinErrores);
+            if (string.IsNullOrEmpty(dto?.ClaveNueva))
+                return (false, TipoError.Validacion, MensajesClientes.ClaveNuevaObligatoria, [MensajesClientes.ClaveNuevaObligatoria]);
+            if (!await _userRepository.CheckPasswordAsync(user, dto.ClaveActual ?? ""))
+                return (false, TipoError.Validacion, MensajesClientes.ClaveActualIncorrecta, [MensajesClientes.ClaveActualIncorrecta]);
+
+            var (cambiada, errores) = await _userRepository.CambiarClaveAsync(user.Id, dto.ClaveActual ?? "", dto.ClaveNueva);
+            if (!cambiada)
+                return (false, TipoError.Validacion, MensajesClientes.ClaveNoCambiada, errores.Select(e => e.Descripcion).ToList());
+
+            await _registro.RegistrarAsync(TipoAccion.ClaveCambiada, user.Id, $"{user.UserName} cambió su contraseña.", ClienteDe(user));
+            return (true, TipoError.Ninguno, null, SinErrores);
+        }
+
+        public async Task<(bool Success, TipoError Error, string? ErrorMessage, IReadOnlyList<string> Errores)> RestablecerClaveAsync(
+            string id, RestablecerClaveDto dto)
+        {
+            var user = string.IsNullOrEmpty(id) ? null : await _userRepository.GetByIdAsync(id);
+            if (user == null)
+                return (false, TipoError.NoEncontrado, MensajesAdministracion.UsuarioNoEncontrado, SinErrores);
+            if (string.IsNullOrEmpty(dto?.ClaveNueva))
+                return (false, TipoError.Validacion, MensajesClientes.ClaveNuevaObligatoria, [MensajesClientes.ClaveNuevaObligatoria]);
+
+            var (restablecida, errores) = await _userRepository.RestablecerClaveAsync(user.Id, dto.ClaveNueva);
+            if (!restablecida)
+                return (false, TipoError.Validacion, MensajesClientes.ClaveNoCambiada, errores.Select(e => e.Descripcion).ToList());
+
+            await _registro.RegistrarAsync(TipoAccion.ClaveRestablecida, user.Id, $"Contraseña de {user.UserName} restablecida.", ClienteDe(user));
+            return (true, TipoError.Ninguno, null, SinErrores);
         }
 
         // Login, /me, listado y detalle devuelven el mismo UserDto, con la imagen y los roles (SPEC 06).
@@ -201,6 +287,8 @@ namespace CuentaClara.Application.Services
                 PhoneNumber = user.PhoneNumber,
                 ImageUrl = user.ImageUrl,
                 Roles = user.Roles?.ToList() ?? new List<string>(),
+                ClienteId = user.ClienteId,
+                ClienteNombre = user.ClienteNombre,
             };
         }
 
@@ -248,6 +336,37 @@ namespace CuentaClara.Application.Services
             }
             return (roles, null);
         }
+
+        /// <summary>
+        /// Regla de SPEC 09, A6: con Admin no hay cliente; sin Admin el cliente es obligatorio y tiene que existir.
+        /// Devuelve el nombre del cliente o el mensaje del error (400).
+        /// </summary>
+        private async Task<(string? ClienteNombre, string? Error)> ValidarClienteAsync(IEnumerable<string> roles, Guid? clienteId)
+        {
+            if (EsAdmin(roles))
+                return clienteId == null ? (null, null) : (null, MensajesClientes.AdminSinCliente);
+            if (clienteId is not { } id)
+                return (null, MensajesClientes.ElegiClienteDelUsuario);
+
+            var nombre = await _clientes.ObtenerNombreAsync(id);
+            return nombre == null ? (null, MensajesClientes.ClienteElegidoInexistente) : (nombre, null);
+        }
+
+        private static ClienteAfectado ClienteDe(ApplicationUser user) =>
+            user.ClienteId == null ? ClienteAfectado.Ninguno : new ClienteAfectado(user.ClienteId, user.ClienteNombre);
+
+        private static string NombreCompleto(ApplicationUser user) => $"{user.FirstName} {user.LastName}".Trim();
+
+        private static string ConRoles(IEnumerable<string>? roles) =>
+            roles?.Count() switch
+            {
+                null or 0 => " sin roles",
+                1 => $" con el rol {Lista(roles)}",
+                _ => $" con los roles {Lista(roles)}"
+            };
+
+        private static string Lista(IEnumerable<string> roles) =>
+            roles.Any() ? string.Join(", ", roles.OrderBy(r => r)) : "(sin roles)";
 
         private static bool EsAdmin(IEnumerable<string>? roles) =>
             roles?.Any(r => string.Equals(r, NombresRoles.Admin, StringComparison.OrdinalIgnoreCase)) == true;

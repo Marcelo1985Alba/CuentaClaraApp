@@ -26,6 +26,16 @@
   color: var(--base-text-color);
 }
 
+.user-empresa {
+  max-width: 220px;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--base-text-color);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .user-email {
   max-width: 220px;
   overflow: hidden;

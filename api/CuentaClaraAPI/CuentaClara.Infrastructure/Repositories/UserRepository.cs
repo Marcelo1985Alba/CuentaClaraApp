@@ -66,6 +66,8 @@ namespace CuentaClara.Infrastructure.Repositories
                     u.FirstName,
                     u.LastName,
                     u.ImageUrl,
+                    u.ClienteId,
+                    ClienteNombre = _context.Clientes.Where(c => c.Id == u.ClienteId).Select(c => c.Nombre).FirstOrDefault(),
                     Roles = _context.UserRoles
                         .Where(ur => ur.UserId == u.Id)
                         .Join(_context.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => r.Name!)
@@ -88,6 +90,8 @@ namespace CuentaClara.Infrastructure.Repositories
                 FirstName = u.FirstName,
                 LastName = u.LastName,
                 ImageUrl = u.ImageUrl,
+                ClienteId = u.ClienteId,
+                ClienteNombre = u.ClienteNombre,
                 Roles = u.Roles
             }).ToList();
 
@@ -103,7 +107,8 @@ namespace CuentaClara.Infrastructure.Repositories
                 FirstName = user.FirstName,
                 LastName = user.LastName,
                 PhoneNumber = user.PhoneNumber,
-                ImageUrl = user.ImageUrl ?? string.Empty
+                ImageUrl = user.ImageUrl ?? string.Empty,
+                ClienteId = user.ClienteId
             };
 
             var result = await _userManager.CreateAsync(appUser, password);
@@ -138,6 +143,7 @@ namespace CuentaClara.Infrastructure.Repositories
             appUser.PhoneNumber = user.PhoneNumber;
             appUser.ImageUrl = user.ImageUrl ?? string.Empty;
             appUser.Email = user.Email;
+            appUser.ClienteId = user.ClienteId;
 
             // UpdateAsync valida el email (único) y actualiza NormalizedEmail.
             var result = await _userManager.UpdateAsync(appUser);
@@ -182,6 +188,29 @@ namespace CuentaClara.Infrastructure.Repositories
             return await _userManager.CheckPasswordAsync(appUser, password);
         }
 
+        public async Task<(bool Succeeded, IReadOnlyList<ErrorUsuario> Errores)> CambiarClaveAsync(
+            string id, string claveActual, string claveNueva)
+        {
+            var appUser = await _userManager.FindByIdAsync(id);
+            if (appUser == null)
+                return (false, [new ErrorUsuario("UsuarioNoEncontrado", "Usuario no encontrado.")]);
+
+            var result = await _userManager.ChangePasswordAsync(appUser, claveActual, claveNueva);
+            return result.Succeeded ? (true, []) : (false, Errores(result));
+        }
+
+        public async Task<(bool Succeeded, IReadOnlyList<ErrorUsuario> Errores)> RestablecerClaveAsync(string id, string claveNueva)
+        {
+            var appUser = await _userManager.FindByIdAsync(id);
+            if (appUser == null)
+                return (false, [new ErrorUsuario("UsuarioNoEncontrado", "Usuario no encontrado.")]);
+
+            // Con el token, Identity valida la clave nueva antes de cambiarla: si no cumple, la anterior queda.
+            var token = await _userManager.GeneratePasswordResetTokenAsync(appUser);
+            var result = await _userManager.ResetPasswordAsync(appUser, token, claveNueva);
+            return result.Succeeded ? (true, []) : (false, Errores(result));
+        }
+
         public async Task<int> ContarEnRolAsync(string rol)
         {
             var normalizado = _userManager.NormalizeName(rol);
@@ -192,9 +221,14 @@ namespace CuentaClara.Infrastructure.Repositories
 
         // ---------- Consultas de la lista (SPEC 07, B5) ----------
 
-        /// <summary>Búsqueda con LIKE en usuario, nombre, apellido y email, y filtro por rol o sin rol.</summary>
+        /// <summary>Búsqueda con LIKE en usuario, nombre, apellido y email, y filtros por rol (o sin rol) y por cliente (o sin cliente).</summary>
         private IQueryable<AppUser> Filtrar(IQueryable<AppUser> consulta, FiltroUsuarios filtro)
         {
+            if (filtro.SinCliente)
+                consulta = consulta.Where(u => u.ClienteId == null);
+            else if (filtro.ClienteId is { } clienteId)
+                consulta = consulta.Where(u => u.ClienteId == clienteId);
+
             if (!string.IsNullOrEmpty(filtro.Busqueda))
             {
                 var patron = PatronLike.Contiene(filtro.Busqueda);
@@ -248,6 +282,9 @@ namespace CuentaClara.Infrastructure.Repositories
         private async Task<ApplicationUser> MapToDomainModel(AppUser appUser)
         {
             var roles = await _userManager.GetRolesAsync(appUser);
+            var cliente = appUser.ClienteId is { } clienteId
+                ? await _context.Clientes.AsNoTracking().Where(c => c.Id == clienteId).Select(c => new { c.Nombre, c.Activo }).FirstOrDefaultAsync()
+                : null;
             return new ApplicationUser
             {
                 Id = appUser.Id,
@@ -262,6 +299,9 @@ namespace CuentaClara.Infrastructure.Repositories
                 FirstName = appUser.FirstName,
                 LastName = appUser.LastName,
                 ImageUrl = appUser.ImageUrl,
+                ClienteId = appUser.ClienteId,
+                ClienteNombre = cliente?.Nombre,
+                ClienteActivo = cliente?.Activo ?? false,
                 Roles = roles
             };
         }

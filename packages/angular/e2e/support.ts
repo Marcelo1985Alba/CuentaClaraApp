@@ -4,6 +4,10 @@ import { Locator, Page, Request, Route } from '@playwright/test';
 
 export const API = 'https://localhost:7062';
 export const USER_ID = '3f2b8c1e-9a4d-4e6b-8f21-7c5d9e0a1b2c';
+
+/** Cliente (empresa) del usuario demo (SPEC 09). */
+export const CLIENTE_DEMO = { id: 'c0000000-0000-4000-8000-000000000001', nombre: 'Comercio Demo SA' };
+
 export const DEMO_USER = {
   id: USER_ID,
   userName: 'demo.user',
@@ -13,10 +17,15 @@ export const DEMO_USER = {
   phoneNumber: '1155550000',
   imageUrl: '',
   roles: ['Cliente'],
+  clienteId: CLIENTE_DEMO.id as string | null,
+  clienteNombre: CLIENTE_DEMO.nombre as string | null,
 };
 
-/** Mismo usuario con el rol Admin (SPEC 06): ve la sección Administración. */
-export const DEMO_ADMIN = { ...DEMO_USER, roles: ['Admin'] };
+/** Mismo usuario con el rol Admin (SPEC 06): ve la sección Administración. Un administrador no tiene cliente (SPEC 09). */
+export const DEMO_ADMIN = { ...DEMO_USER, roles: ['Admin'], clienteId: null, clienteNombre: null };
+
+/** Cliente elegido en el selector del administrador (`localStorage['cc-admin-cliente']`, SPEC 09 F2). */
+export const CLAVE_ADMIN_CLIENTE = 'cc-admin-cliente';
 
 const GOOGLE = /googletagmanager\.com|google-analytics\.com|doubleclick\.net|googleapis\.com|gstatic\.com|google\.[a-z.]+\//;
 
@@ -32,7 +41,7 @@ function corsHeaders(origin: string): Record<string, string> {
   return {
     'access-control-allow-origin': origin,
     'access-control-allow-credentials': 'true',
-    'access-control-allow-headers': 'content-type, authorization',
+    'access-control-allow-headers': 'content-type, authorization, x-cliente-id',
     'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS',
   };
 }
@@ -120,6 +129,8 @@ export interface LiquidacionMock {
   sinClasificar: number;
   subidoPor: string;
   fechaCarga: string;
+  /** Cliente de la liquidación (SPEC 09): la grilla lo muestra con el administrador en "Todos". */
+  clienteNombre?: string;
 }
 
 /** Usuario de `GET /api/Users` (UserDto). */
@@ -132,6 +143,8 @@ export interface UsuarioMock {
   phoneNumber: string;
   imageUrl: string | null;
   roles: string[];
+  clienteId?: string | null;
+  clienteNombre?: string | null;
 }
 
 const PROCESADORAS_MOCK = ['MercadoPago', 'Payway', 'Getnet'] as const;
@@ -160,6 +173,7 @@ export function liquidacionSintetica(i: number): LiquidacionMock {
     sinClasificar: i % 20 === 0 ? 1 : 0,
     subidoPor: 'Demo User',
     fechaCarga: '2026-12-01T10:00:00Z',
+    clienteNombre: CLIENTE_DEMO.nombre,
   };
 }
 
@@ -234,6 +248,8 @@ export function usuarioSintetico(i: number): UsuarioMock {
     phoneNumber: '',
     imageUrl: '',
     roles: i % 3 === 0 ? [] : ['Cliente'],
+    clienteId: CLIENTE_DEMO.id,
+    clienteNombre: CLIENTE_DEMO.nombre,
   };
 }
 
@@ -246,7 +262,8 @@ export interface OpcionesListaUsuarios {
 
 /**
  * `GET /api/Users` como la API paginada (SPEC 07, B1 y B5): `{ items, total }`, con la página de `skip` / `take`,
- * 400 si están fuera de rango y, con una lista fija, el filtro de `rol` (`Admin`, `Cliente`, `sin-rol`) y `busqueda`.
+ * 400 si están fuera de rango y, con una lista fija, el filtro de `rol` (`Admin`, `Cliente`, `sin-rol`), el de
+ * `cliente` (`<id>` o `sin-cliente`, SPEC 09) y `busqueda`.
  */
 export function mockUsuarios(opciones: OpcionesListaUsuarios = {}): (route: Route) => Promise<void> {
   return async (route) => {
@@ -266,14 +283,209 @@ export function mockUsuarios(opciones: OpcionesListaUsuarios = {}): (route: Rout
       return;
     }
     const rol = consulta.get('rol');
+    const cliente = consulta.get('cliente');
     const busqueda = (consulta.get('busqueda') ?? '').toLowerCase();
     const filtrados = fijos
       .filter((u) => !rol || (rol === 'sin-rol' ? !u.roles.length : u.roles.includes(rol)))
+      .filter((u) => !cliente || (cliente === 'sin-cliente' ? !u.clienteId : u.clienteId === cliente))
       .filter((u) => !busqueda || [u.userName, u.firstName, u.lastName, u.email].some((c) => c.toLowerCase().includes(busqueda)));
     await fulfillJson(route, 200, ok({
       items: filtrados.slice(pagina.skip, pagina.skip + pagina.take),
       total: filtrados.length,
     }));
+  };
+}
+
+// ---------- Mocks del SPEC 09: clientes y registro de acciones ----------
+
+/** Cliente de `GET /api/Clientes` (ClienteResumen) y del detalle (`notas`, `fechaSuspensionUtc`). */
+export interface ClienteMock {
+  id: string;
+  nombre: string;
+  cuit: string | null;
+  emailContacto: string | null;
+  activo: boolean;
+  fechaAltaUtc: string;
+  cantidadUsuarios: number;
+  cantidadLiquidaciones: number;
+  ultimaCargaUtc: string | null;
+  notas?: string | null;
+  fechaSuspensionUtc?: string | null;
+}
+
+/** Tres clientes: el del usuario demo, uno suspendido y uno sin usuarios ni liquidaciones (se puede borrar). */
+export function clientesDemo(): ClienteMock[] {
+  return [
+    {
+      id: CLIENTE_DEMO.id,
+      nombre: CLIENTE_DEMO.nombre,
+      cuit: '30712345671',
+      emailContacto: 'administracion@comerciodemo.com.ar',
+      activo: true,
+      fechaAltaUtc: '2026-10-01T12:00:00Z',
+      cantidadUsuarios: 3,
+      cantidadLiquidaciones: 42,
+      ultimaCargaUtc: '2026-12-01T10:00:00Z',
+      notas: 'Paga por transferencia.',
+      fechaSuspensionUtc: null,
+    },
+    {
+      id: 'c0000000-0000-4000-8000-000000000002',
+      nombre: 'Distribuidora Norte SRL',
+      cuit: '30698765433',
+      emailContacto: null,
+      activo: false,
+      fechaAltaUtc: '2026-09-15T12:00:00Z',
+      cantidadUsuarios: 1,
+      cantidadLiquidaciones: 5,
+      ultimaCargaUtc: '2026-11-10T09:30:00Z',
+      notas: null,
+      fechaSuspensionUtc: '2026-11-20T15:00:00Z',
+    },
+    {
+      id: 'c0000000-0000-4000-8000-000000000003',
+      nombre: 'Kiosco Sur',
+      cuit: null,
+      emailContacto: 'kiosco.sur@example.com',
+      activo: true,
+      fechaAltaUtc: '2026-12-05T12:00:00Z',
+      cantidadUsuarios: 0,
+      cantidadLiquidaciones: 0,
+      ultimaCargaUtc: null,
+      notas: null,
+      fechaSuspensionUtc: null,
+    },
+  ];
+}
+
+/** Sin `notas` ni `fechaSuspensionUtc`: así responde el listado. */
+function resumenCliente(cliente: ClienteMock): ClienteMock {
+  const { notas: _notas, fechaSuspensionUtc: _suspension, ...resumen } = cliente;
+  return resumen;
+}
+
+/**
+ * `GET /api/Clientes` como la API (SPEC 09, A5): `{ items, total }` con `skip` / `take`, `busqueda` (nombre, CUIT y
+ * email), `estado` y `orden` (`nombre`, `-nombre`, `alta`, `-alta`).
+ */
+export function mockClientes(lista: ClienteMock[] = clientesDemo()): (route: Route) => Promise<void> {
+  return async (route) => {
+    const consulta = new URL(route.request().url()).searchParams;
+    const pagina = paginado(consulta);
+    if (!pagina) {
+      await fulfillJson(route, 400, fail('El paginado no es válido.'));
+      return;
+    }
+    const busqueda = (consulta.get('busqueda') ?? '').toLowerCase();
+    const estado = consulta.get('estado');
+    const orden = consulta.get('orden') ?? 'nombre';
+    const campo = orden.replace(/^-/, '') === 'alta' ? 'fechaAltaUtc' : 'nombre';
+    const filtrados = lista
+      .filter((c) => !busqueda || [c.nombre, c.cuit ?? '', c.emailContacto ?? ''].some((v) => v.toLowerCase().includes(busqueda)))
+      .filter((c) => !estado || (estado === 'activo') === c.activo)
+      .sort((a, b) => a[campo].localeCompare(b[campo]) * (orden.startsWith('-') ? -1 : 1));
+    await fulfillJson(route, 200, ok({
+      items: filtrados.slice(pagina.skip, pagina.skip + pagina.take).map(resumenCliente),
+      total: filtrados.length,
+    }));
+  };
+}
+
+/** GET, PUT, suspender, reactivar y DELETE de cada cliente de la lista, como la API: modifican la lista. */
+export function clientesApi(lista: ClienteMock[]): ApiOverrides {
+  const overrides: ApiOverrides = { 'GET /api/Clientes': mockClientes(lista) };
+  for (const cliente of lista) {
+    const base = `/api/Clientes/${cliente.id}`;
+    overrides[`GET ${base}`] = (route) => fulfillJson(route, 200, ok(cliente));
+    overrides[`PUT ${base}`] = async (route) => {
+      const { cuit, ...datos } = route.request().postDataJSON();
+      Object.assign(cliente, datos, { cuit: cuit ? String(cuit).replace(/\D/g, '') : null });
+      await fulfillJson(route, 200, ok(cliente));
+    };
+    overrides[`PUT ${base}/suspender`] = async (route) => {
+      Object.assign(cliente, { activo: false, fechaSuspensionUtc: '2026-12-11T12:00:00Z' });
+      await fulfillJson(route, 200, ok(cliente));
+    };
+    overrides[`PUT ${base}/reactivar`] = async (route) => {
+      Object.assign(cliente, { activo: true, fechaSuspensionUtc: null });
+      await fulfillJson(route, 200, ok(cliente));
+    };
+    overrides[`DELETE ${base}`] = async (route) => {
+      lista.splice(lista.indexOf(cliente), 1);
+      await fulfillJson(route, 200, ok(null));
+    };
+  }
+  return overrides;
+}
+
+/** Fila de `GET /api/Registro` (SPEC 09, R2). */
+export interface RegistroMock {
+  id: number;
+  fechaUtc: string;
+  usuarioNombre: string;
+  porAdmin: boolean;
+  clienteId: string | null;
+  clienteNombre: string | null;
+  accion: string;
+  entidadId: string | null;
+  detalle: string;
+}
+
+export function registroDemo(): RegistroMock[] {
+  return [
+    {
+      id: 3,
+      fechaUtc: '2026-12-10T18:30:00Z',
+      usuarioNombre: 'Demo User (demo.user)',
+      porAdmin: false,
+      clienteId: CLIENTE_DEMO.id,
+      clienteNombre: CLIENTE_DEMO.nombre,
+      accion: 'LiquidacionGuardada',
+      entidadId: '00000000-0000-4000-8000-000000000000',
+      detalle: 'Mercado Pago 12345678',
+    },
+    {
+      id: 2,
+      fechaUtc: '2026-12-09T14:00:00Z',
+      usuarioNombre: 'Demo User (demo.user)',
+      porAdmin: true,
+      clienteId: 'c0000000-0000-4000-8000-000000000002',
+      clienteNombre: 'Distribuidora Norte SRL',
+      accion: 'ClienteSuspendido',
+      entidadId: 'c0000000-0000-4000-8000-000000000002',
+      detalle: 'Distribuidora Norte SRL',
+    },
+    {
+      id: 1,
+      fechaUtc: '2026-12-08T11:15:00Z',
+      usuarioNombre: 'Demo User (demo.user)',
+      porAdmin: true,
+      clienteId: null,
+      clienteNombre: null,
+      accion: 'ClienteCreado',
+      entidadId: CLIENTE_DEMO.id,
+      detalle: CLIENTE_DEMO.nombre,
+    },
+  ];
+}
+
+/** `GET /api/Registro` (SPEC 09, R2): `{ items, total }`, con los filtros `cliente`, `accion` y `busqueda`. */
+export function mockRegistro(lista: RegistroMock[] = registroDemo()): (route: Route) => Promise<void> {
+  return async (route) => {
+    const consulta = new URL(route.request().url()).searchParams;
+    const pagina = paginado(consulta);
+    if (!pagina) {
+      await fulfillJson(route, 400, fail('El paginado no es válido.'));
+      return;
+    }
+    const cliente = consulta.get('cliente');
+    const accion = consulta.get('accion');
+    const busqueda = (consulta.get('busqueda') ?? '').toLowerCase();
+    const filtrados = lista
+      .filter((r) => !cliente || r.clienteId === cliente)
+      .filter((r) => !accion || r.accion === accion)
+      .filter((r) => !busqueda || [r.usuarioNombre, r.detalle].some((v) => v.toLowerCase().includes(busqueda)));
+    await fulfillJson(route, 200, ok({ items: filtrados.slice(pagina.skip, pagina.skip + pagina.take), total: filtrados.length }));
   };
 }
 
@@ -359,7 +571,16 @@ export async function setupPage(page: Page, overrides: ApiOverrides = {}) {
     } else if (key === 'GET /api/Users') {
       await mockUsuarios({ usuarios: [DEMO_USER] })(route);
     } else if (key === `GET /api/Users/${USER_ID}`) {
-      await fulfillJson(route, 200, ok({ ...DEMO_USER, roles: ['Admin'] }));
+      await fulfillJson(route, 200, ok(DEMO_ADMIN));
+    } else if (key === 'GET /api/Clientes') {
+      await mockClientes()(route);
+    } else if (key.startsWith('GET /api/Clientes/')) {
+      const cliente = clientesDemo().find((c) => key.endsWith(`/${c.id}`));
+      await (cliente
+        ? fulfillJson(route, 200, ok(cliente))
+        : fulfillJson(route, 404, { success: false, message: 'El cliente no existe.', errors: null, data: null }));
+    } else if (key === 'GET /api/Registro') {
+      await mockRegistro()(route);
     } else if (key === 'GET /api/Roles') {
       await fulfillJson(route, 200, ok(ROLES_MOCK));
     } else if (key === 'GET /api/Liquidaciones') {

@@ -5,16 +5,22 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subscription, finalize } from 'rxjs';
 import { DxButtonModule } from 'devextreme-angular/ui/button';
+import { DxSelectBoxModule, DxSelectBoxTypes } from 'devextreme-angular/ui/select-box';
 import { DxTagBoxModule, DxTagBoxTypes } from 'devextreme-angular/ui/tag-box';
 import { DxTextBoxComponent, DxTextBoxModule } from 'devextreme-angular/ui/text-box';
 import { DxValidatorModule } from 'devextreme-angular/ui/validator';
 import { DxValidationGroupComponent, DxValidationGroupModule } from 'devextreme-angular/ui/validation-group';
 import { confirm } from 'devextreme/ui/dialog';
 import type { TextEditorButton } from 'devextreme/common';
+import DataSource from 'devextreme/data/data_source';
 import { IUserDto } from 'src/app/core/models/user/user-dto';
 import { etiquetaRol, nombreCompleto } from 'src/app/core/models/user/usuarios';
 import { ROL_ADMIN, ROL_CLIENTE } from 'src/app/core/auth/roles';
 import { SesionService } from 'src/app/core/auth/sesion.service';
+import { ClavesService } from 'src/app/core/auth/claves.service';
+import { IClienteElegido } from 'src/app/core/clientes/cliente';
+import { ClientesService } from 'src/app/core/clientes/clientes.service';
+import { OpcionCliente, crearFuenteClientes, textoOpcionCliente } from 'src/app/core/clientes/fuente-clientes';
 import { avisar } from 'src/app/core/avisos/avisos';
 import { AnalyticsService } from 'src/app/core/analytics/analytics.service';
 import { mensajeApi } from 'src/app/core/liquidaciones/liquidaciones.service';
@@ -25,7 +31,8 @@ import { FormPhotoComponent, FormPhotoModule } from '../../utils/form-photo/form
 import { UserAvatarModule } from '../user-avatar/user-avatar.component';
 import { ReglaClave, generarClave, reglasClave } from './clave';
 
-export type ModoUsuarioPanel = 'ver' | 'editar' | 'alta';
+/** `clave`: restablecer la contraseña del usuario (SPEC 09, K2). */
+export type ModoUsuarioPanel = 'ver' | 'editar' | 'alta' | 'clave';
 
 /** Lo que la lista necesita después de guardar: el usuario como quedó y si es nuevo. */
 export interface UsuarioGuardado {
@@ -49,9 +56,12 @@ interface FormularioUsuario {
   imageUrl: string | null;
   roles: string[];
   password: string;
+  /** Cliente del usuario (SPEC 09, A6); se ignora si tiene Admin. */
+  clienteId: string | null;
+  clienteNombre: string | null;
 }
 
-type AccionUsuario = 'alta' | 'editar' | 'borrar';
+type AccionUsuario = 'alta' | 'editar' | 'borrar' | 'clave';
 
 /** Caracteres que acepta Identity en el nombre de usuario (AllowedUserNameCharacters por defecto). */
 const PATRON_USUARIO = /^[A-Za-z0-9._@+-]+$/;
@@ -68,6 +78,12 @@ function escaparHtml(texto: string): string {
  * - `editar`: foto, nombre, apellido, email, teléfono y roles (el nombre de usuario no se cambia).
  * - `alta`: lo mismo con el nombre de usuario editable y la contraseña inicial (5 reglas visibles que se tildan
  *   mientras se escribe, "Generar" y "Copiar").
+ *
+ * - `clave` (SPEC 09, K2): "Restablecer contraseña" con las mismas reglas, "Generar" y "Copiar". Al terminar, la
+ *   contraseña queda a la vista (solo lectura) para copiarla y pasársela al usuario; "Listo" vuelve a `ver`.
+ *
+ * Cliente (SPEC 09, F3): en `editar` y `alta`, el campo "Cliente" (con búsqueda) es obligatorio si no está marcado
+ * Admin y se oculta si lo está (un administrador no pertenece a un cliente). El PUT siempre manda `clienteId`.
  *
  * Protecciones (también están en la API, que responde 409): sobre el propio usuario "Borrar usuario" queda
  * deshabilitado y el chip Admin no se puede quitar, cada uno con su explicación visible.
@@ -95,6 +111,9 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
   /** El usuario de la fila o tarjeta (en `alta`, se ignora). */
   @Input() usuario: IUserDto | null = null;
 
+  /** Cliente ya elegido en el alta (por ejemplo, "Agregar usuario" desde Clientes). */
+  @Input() clienteInicial: IClienteElegido | null = null;
+
   @Output() abiertoChange = new EventEmitter<boolean>();
 
   @Output() modoChange = new EventEmitter<ModoUsuarioPanel>();
@@ -121,7 +140,16 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
     sinRol: $localize`Sin rol`,
     noBorrarPropio: $localize`No podés borrar tu propio usuario.`,
     noQuitarAdmin: $localize`No podés quitarte el rol de administrador.`,
+    restablecer: $localize`Restablecer contraseña`,
+    sinClienteAdmin: $localize`Ninguno: es administrador`,
+    buscarCliente: $localize`Buscar cliente`,
+    sinClientes: $localize`Ningún cliente coincide.`,
   };
+
+  readonly textoCliente = textoOpcionCliente;
+
+  /** Lista remota de clientes del campo "Cliente". */
+  readonly fuenteClientes: DataSource<OpcionCliente, string>;
 
   readonly botonesClave: TextEditorButton[] = [{
     name: 'ver-clave',
@@ -161,6 +189,12 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
   /** Cambia para volver a crear `form-photo` (solo lee su `link` al iniciarse). */
   claveFoto = 0;
 
+  /** En `clave`: la contraseña ya se restableció y queda a la vista para copiarla. */
+  claveRestablecida = false;
+
+  /** Clientes conocidos (el del usuario y el inicial): el campo los muestra sin pedirlos. */
+  private readonly clientesConocidos = new Map<string, OpcionCliente>();
+
   /** Id del usuario de la sesión: decide las protecciones. */
   private idSesion: string | null = null;
 
@@ -172,13 +206,19 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
 
   private enfoque = 0;
 
+  /** Sube con cada formulario nuevo: la respuesta de un guardado anterior ya no toca el panel. */
+  private versionGuardado = 0;
+
   constructor(
     private usuarios: UsersService,
     private roles: RolesService,
+    private claves: ClavesService,
     private analytics: AnalyticsService,
     sesion: SesionService,
+    clientes: ClientesService,
   ) {
     this.suscripciones.push(sesion.usuario$.subscribe((usuario) => this.idSesion = usuario?.id ?? null));
+    this.fuenteClientes = crearFuenteClientes(clientes, { conocidos: this.clientesConocidos });
   }
 
   /** Sobre el propio usuario no se puede borrar ni quitar Admin. */
@@ -196,9 +236,26 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
     return this.estadoGuardar !== 'inicial' || this.borrando;
   }
 
+  /** Con Admin marcado el usuario no tiene cliente: el campo se oculta. */
+  get conAdmin(): boolean {
+    return this.formulario.roles.includes(ROL_ADMIN);
+  }
+
+  /** En `ver`: el nombre del cliente del usuario, o vacío. */
+  get clienteVisible(): string {
+    return this.usuario?.clienteNombre ?? '';
+  }
+
+  get esAdminVisible(): boolean {
+    return !!this.usuario?.roles?.includes(ROL_ADMIN);
+  }
+
   get textoModo(): string {
     if (this.modo === 'alta') {
       return this.textos.nuevo;
+    }
+    if (this.modo === 'clave') {
+      return this.textos.restablecer;
     }
     return this.modo === 'editar' ? this.textos.editar : this.textos.ver;
   }
@@ -221,6 +278,8 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
       imageUrl: null,
       roles: [ROL_CLIENTE],
       password: '',
+      clienteId: null,
+      clienteNombre: null,
     };
   }
 
@@ -229,6 +288,11 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges): void {
     const abriendo = !!changes['abierto'] && this.abierto && !changes['abierto'].previousValue;
+    // Si desde afuera cambian el modo mientras guarda o muestra el éxito (se toca otra fila, por ejemplo), el botón con
+    // estado desaparece sin volver a `inicial` y el panel quedaría ocupado: ese guardado se da por cerrado.
+    if (this.estadoGuardar !== 'inicial' && changes['modo']) {
+      this.estadoGuardar = 'inicial';
+    }
     // Mientras guarda o muestra el éxito no se pisa el formulario (la página actualiza `usuario` con la respuesta).
     // Al abrir de nuevo, en cambio, se empieza de cero aunque el éxito anterior no haya terminado.
     if (abriendo || ((changes['modo'] || changes['usuario']) && this.estadoGuardar === 'inicial')) {
@@ -247,6 +311,7 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
     window.clearTimeout(this.enfoque);
     this.pedidoRoles?.unsubscribe();
     this.suscripciones.forEach((s) => s.unsubscribe());
+    this.fuenteClientes.dispose();
   }
 
   etiqueta(rol: string): string {
@@ -287,12 +352,29 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
     this.cambiarModo('editar');
   }
 
+  /** "Restablecer contraseña" (SPEC 09, K2). */
+  restablecerClave(): void {
+    this.cambiarModo('clave');
+  }
+
+  /** "Listo" después de restablecer: vuelve a ver el usuario. */
+  terminarClave(): void {
+    this.cambiarModo('ver');
+  }
+
   cancelar(): void {
     if (this.modo === 'alta') {
       this.cerrar();
       return;
     }
     this.cambiarModo('ver');
+  }
+
+  /** El nombre del cliente elegido viaja con el usuario guardado (la lista lo muestra sin recargar). */
+  alCambiarCliente(e: DxSelectBoxTypes.ValueChangedEvent): void {
+    const opcion = e.component.option('selectedItem') as OpcionCliente | null;
+    this.formulario.clienteId = (e.value as string | null) ?? null;
+    this.formulario.clienteNombre = opcion?.nombre ?? (this.formulario.clienteId ? this.formulario.clienteNombre : null);
   }
 
   /** El chip Admin propio no se puede quitar: ni con la cruz, ni con Retroceso, ni desde la lista. */
@@ -338,7 +420,7 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
   }
 
   guardar(): void {
-    if (this.ocupado || this.modo === 'ver') {
+    if (this.ocupado || this.modo === 'ver' || this.claveRestablecida) {
       return;
     }
     const resultado = this.grupo?.instance.validate();
@@ -352,16 +434,28 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
     this.estadoGuardar = 'cargando';
     if (this.modo === 'alta') {
       this.crear();
+    } else if (this.modo === 'clave') {
+      this.restablecer();
     } else {
       this.actualizar();
     }
   }
 
-  /** El botón volvió a `inicial` después del éxito: el panel pasa a ver el usuario guardado. */
+  /**
+   * El botón volvió a `inicial` después del éxito: el panel pasa a ver el usuario guardado. Después de restablecer
+   * la contraseña se queda en `clave`, con la contraseña a la vista para copiarla.
+   */
   alTerminarGuardado(estado: EstadoBoton): void {
     this.estadoGuardar = estado;
-    if (estado === 'inicial') {
+    if (estado !== 'inicial') {
+      return;
+    }
+    if (this.modo !== 'clave') {
       this.cambiarModo('ver');
+    } else if (this.claveRestablecida) {
+      // El botón con estado deja lugar a "Listo": el foco pasa ahí.
+      window.setTimeout(() => this.titulo?.nativeElement.closest('.cc-usuario-panel')
+        ?.querySelector<HTMLElement>('.cc-usuario-clave-listo')?.focus());
     }
   }
 
@@ -388,8 +482,18 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
       });
   }
 
-  private crear(): void {
+  /** `clienteId` del formulario: `null` si tiene Admin (SPEC 09, A6). */
+  private clienteAEnviar(): { clienteId: string | null; clienteNombre: string | null } {
     const f = this.formulario;
+    return this.conAdmin || !f.clienteId
+      ? { clienteId: null, clienteNombre: null }
+      : { clienteId: f.clienteId, clienteNombre: f.clienteNombre };
+  }
+
+  private crear(): void {
+    const version = this.versionGuardado;
+    const f = this.formulario;
+    const cliente = this.clienteAEnviar();
     const datos = {
       userName: f.userName.trim(),
       email: f.email.trim(),
@@ -399,6 +503,7 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
       phoneNumber: f.phoneNumber?.trim() ?? '',
       imageUrl: f.imageUrl || null,
       roles: [...f.roles],
+      clienteId: cliente.clienteId,
     };
     this.usuarios.crear(datos).subscribe({
       next: (respuesta) => {
@@ -412,20 +517,24 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
           phoneNumber: datos.phoneNumber,
           imageUrl: datos.imageUrl,
           roles: datos.roles,
+          clienteId: cliente.clienteId,
+          clienteNombre: cliente.clienteNombre,
         };
-        this.terminarGuardado({ ...enviado, ...(respuesta?.data ?? {}) }, true);
+        this.terminarGuardado({ ...enviado, ...(respuesta?.data ?? {}) }, true, version);
       },
-      error: (error) => this.fallarGuardado(error, 'alta'),
+      error: (error) => this.fallarGuardado(error, 'alta', version),
     });
   }
 
   private actualizar(): void {
+    const version = this.versionGuardado;
     const usuario = this.usuario;
     if (!usuario?.id) {
       this.estadoGuardar = 'inicial';
       return;
     }
     const f = this.formulario;
+    const cliente = this.clienteAEnviar();
     const datos = {
       email: f.email.trim(),
       firstName: f.firstName.trim(),
@@ -433,25 +542,67 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
       phoneNumber: f.phoneNumber?.trim() ?? '',
       roles: [...f.roles],
       imageUrl: f.imageUrl || null,
+      clienteId: cliente.clienteId,
     };
     this.usuarios.actualizar(usuario.id, datos).subscribe({
       next: (respuesta) => {
         this.analytics.track('user_save', { result: 'ok' });
-        this.terminarGuardado({ ...usuario, ...datos, ...(respuesta?.data ?? {}) }, false);
+        this.terminarGuardado({
+          ...usuario, ...datos, clienteNombre: cliente.clienteNombre, ...(respuesta?.data ?? {}),
+        }, false, version);
       },
-      error: (error) => this.fallarGuardado(error, 'editar'),
+      error: (error) => this.fallarGuardado(error, 'editar', version),
     });
   }
 
-  private terminarGuardado(usuario: IUserDto, creado: boolean): void {
-    this.estadoGuardar = 'exito';
+  /** `POST /api/Users/{id}/clave` (SPEC 09, K2). */
+  private restablecer(): void {
+    const version = this.versionGuardado;
+    const usuario = this.usuario;
+    if (!usuario?.id) {
+      this.estadoGuardar = 'inicial';
+      return;
+    }
+    this.claves.restablecer(usuario.id, this.formulario.password).subscribe({
+      next: () => {
+        if (version !== this.versionGuardado) {
+          // El panel ya muestra otra cosa: la contraseña se cambió igual, pero ya no está a la vista para copiarla.
+          avisar($localize`Contraseña restablecida.`, 'exito');
+          return;
+        }
+        this.estadoGuardar = 'exito';
+        this.claveRestablecida = true;
+        avisar($localize`Contraseña restablecida. Copiala y pasásela al usuario.`, 'exito');
+      },
+      error: (error) => {
+        const mensajes = this.mensajesError(error, 'clave');
+        if (version !== this.versionGuardado) {
+          avisar(mensajes.join(' '), 'error');
+          return;
+        }
+        this.estadoGuardar = 'inicial';
+        this.error = mensajes;
+      },
+    });
+  }
+
+  /** Con el panel ya en otra cosa (versión vieja), solo se avisa a la página para que actualice la lista. */
+  private terminarGuardado(usuario: IUserDto, creado: boolean, version: number): void {
+    if (version === this.versionGuardado) {
+      this.estadoGuardar = 'exito';
+    }
     this.guardado.emit({ usuario, creado });
   }
 
-  private fallarGuardado(error: unknown, accion: AccionUsuario): void {
+  private fallarGuardado(error: unknown, accion: AccionUsuario, version: number): void {
     this.analytics.track('user_save', { result: 'error' });
+    const mensajes = this.mensajesError(error, accion);
+    if (version !== this.versionGuardado) {
+      avisar(mensajes.join(' '), 'error');
+      return;
+    }
     this.estadoGuardar = 'inicial';
-    this.error = this.mensajesError(error, accion);
+    this.error = mensajes;
   }
 
   /**
@@ -468,6 +619,7 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
       alta: $localize`No se pudo crear el usuario.`,
       editar: $localize`No se pudieron guardar los cambios.`,
       borrar: $localize`No se pudo borrar el usuario.`,
+      clave: $localize`No se pudo restablecer la contraseña.`,
     }[accion];
     if (!(error instanceof HttpErrorResponse)) {
       return [generico];
@@ -508,11 +660,13 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
   }
 
   private prepararFormulario(): void {
+    this.versionGuardado += 1;
     this.error = null;
     this.estadoGuardar = 'inicial';
     this.claveFormulario += 1;
     this.claveFoto += 1;
     this.listaAbierta = false;
+    this.claveRestablecida = false;
     this.mostrarClave(false);
     const usuario = this.modo === 'alta' ? null : this.usuario;
     this.formulario = usuario
@@ -525,8 +679,13 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
         imageUrl: usuario.imageUrl || null,
         roles: [...(usuario.roles ?? [])],
         password: '',
+        clienteId: usuario.clienteId ?? null,
+        clienteNombre: usuario.clienteNombre ?? null,
       }
-      : UsuarioPanelComponent.formularioVacio();
+      : { ...UsuarioPanelComponent.formularioVacio(), clienteId: this.clienteInicial?.id ?? null, clienteNombre: this.clienteInicial?.nombre ?? null };
+    if (this.formulario.clienteId && this.formulario.clienteNombre && !this.clientesConocidos.has(this.formulario.clienteId)) {
+      this.clientesConocidos.set(this.formulario.clienteId, { id: this.formulario.clienteId, nombre: this.formulario.clienteNombre });
+    }
     if (this.modo !== 'ver') {
       this.cargarRoles();
     }
@@ -579,7 +738,10 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
     };
   }
 
-  /** Al abrir o cambiar de modo: en el alta, el primer campo; si no, el título (así Esc y Tab siguen en el panel). */
+  /**
+   * Al abrir o cambiar de modo: en el alta y al restablecer, el primer campo; si no, el título (así Esc y Tab siguen
+   * en el panel).
+   */
   private enfocarInicio(): void {
     window.clearTimeout(this.enfoque);
     // Después del Morph (que abre el panel sin transición) y del render de los editores.
@@ -588,7 +750,7 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
         return;
       }
       const panel = this.titulo?.nativeElement.closest('.cc-usuario-panel');
-      const primerCampo = this.modo === 'alta'
+      const primerCampo = this.modo === 'alta' || this.modo === 'clave'
         ? panel?.querySelector<HTMLInputElement>('.cc-usuario-form .dx-texteditor-input:not([readonly])')
         : null;
       (primerCampo ?? this.titulo?.nativeElement)?.focus({ preventScroll: true });
@@ -600,6 +762,7 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
   imports: [
     CommonModule,
     DxButtonModule,
+    DxSelectBoxModule,
     DxTagBoxModule,
     DxTextBoxModule,
     DxValidatorModule,

@@ -1,0 +1,178 @@
+<div class="view-wrapper list-page grid-host cc-pantalla-grilla cc-registro">
+  <cc-encabezado-pagina
+    titulo="Registro de acciones"
+    i18n-titulo
+    descripcion="Quién hizo qué y cuándo: clientes, usuarios, contraseñas, liquidaciones y planes de cuentas."
+    i18n-descripcion
+  >
+    <dx-button
+      acciones
+      icon="refresh"
+      stylingMode="text"
+      [text]="textos.actualizar"
+      [elementAttr]="{ class: cargando ? 'cc-actualizar cc-girando' : 'cc-actualizar' }"
+      (onClick)="actualizar()"
+    ></dx-button>
+
+    <div filtros class="cc-usuarios-filtros cc-registro-filtros">
+      <dx-select-box
+        class="cc-registro-periodo"
+        stylingMode="outlined"
+        valueExpr="valor"
+        displayExpr="etiqueta"
+        [items]="periodos"
+        [value]="periodo"
+        [inputAttr]="{ 'aria-label': textos.periodo }"
+        (onValueChanged)="alCambiarPeriodo($event)"
+      ></dx-select-box>
+      <dx-select-box
+        class="cc-registro-cliente"
+        stylingMode="outlined"
+        valueExpr="id"
+        searchExpr="nombre"
+        searchMode="contains"
+        [dataSource]="fuenteClientes"
+        [displayExpr]="textoCliente"
+        [value]="cliente"
+        [searchEnabled]="true"
+        [searchTimeout]="300"
+        [minSearchLength]="0"
+        [noDataText]="textos.sinClientes"
+        [inputAttr]="{ 'aria-label': textos.cliente }"
+        (onValueChanged)="alCambiarCliente($event)"
+      ></dx-select-box>
+      <dx-select-box
+        class="cc-registro-accion"
+        stylingMode="outlined"
+        valueExpr="valor"
+        displayExpr="texto"
+        [items]="opcionesAccion"
+        [value]="accion"
+        [inputAttr]="{ 'aria-label': textos.accion }"
+        (onValueChanged)="alCambiarAccion($event)"
+      ></dx-select-box>
+      <dx-text-box
+        class="cc-usuarios-busqueda cc-registro-busqueda"
+        mode="search"
+        stylingMode="outlined"
+        valueChangeEvent="input"
+        placeholder="Buscar por usuario o detalle"
+        i18n-placeholder
+        [value]="textoBusqueda"
+        [showClearButton]="true"
+        [inputAttr]="{ 'aria-label': textos.buscar }"
+        (onValueChanged)="alEscribirBusqueda($event)"
+        (onEnterKey)="aplicarBusqueda()"
+      ></dx-text-box>
+    </div>
+  </cc-encabezado-pagina>
+
+  <div class="cc-grilla-zona">
+    <grid-skeleton *ccSalida="cargando" [columns]="5"></grid-skeleton>
+    <dx-data-grid
+      class="grid theme-dependent cc-grilla-encabezado cc-registro-grilla"
+      noDataText=""
+      height="100%"
+      [dataSource]="fuenteGrilla"
+      [remoteOperations]="{ paging: true, sorting: true }"
+      [showBorders]="true"
+      [hoverStateEnabled]="false"
+      [columnHidingEnabled]="true"
+      [errorRowEnabled]="false"
+      [wordWrapEnabled]="true"
+      [attr.inert]="error !== null || estado === 'vacio' ? '' : null"
+      (onRowPrepared)="onRowPrepared($event)"
+      (onContentReady)="onContentReady()"
+    >
+      <dxo-load-panel [enabled]="false"></dxo-load-panel>
+      <dxo-scrolling mode="virtual" rowRenderingMode="virtual"></dxo-scrolling>
+      <dxo-paging [pageSize]="tamanoPaginaGrilla"></dxo-paging>
+      <dxo-sorting mode="single"></dxo-sorting>
+
+      <dxi-column
+        dataField="fechaUtc"
+        caption="Fecha y hora"
+        i18n-caption
+        cellTemplate="celdaFecha"
+        sortOrder="desc"
+        [allowSorting]="true"
+        [width]="150"
+      ></dxi-column>
+      <dxi-column
+        dataField="usuarioNombre"
+        caption="Usuario"
+        i18n-caption
+        cellTemplate="celdaUsuario"
+        [allowSorting]="false"
+        [minWidth]="160"
+      ></dxi-column>
+      <dxi-column
+        dataField="clienteNombre"
+        caption="Cliente"
+        i18n-caption
+        cellTemplate="celdaCliente"
+        [allowSorting]="false"
+        [hidingPriority]="1"
+        [minWidth]="140"
+      ></dxi-column>
+      <dxi-column
+        dataField="accion"
+        caption="Acción"
+        i18n-caption
+        cellTemplate="celdaAccion"
+        [allowSorting]="false"
+        [hidingPriority]="2"
+        [width]="190"
+      ></dxi-column>
+      <dxi-column
+        dataField="detalle"
+        caption="Detalle"
+        i18n-caption
+        [allowSorting]="false"
+        [hidingPriority]="0"
+        [minWidth]="220"
+      ></dxi-column>
+
+      <div *dxTemplate="let celda of 'celdaFecha'" class="cc-registro-fecha">{{ fechaHora(celda.data.fechaUtc) }}</div>
+      <div *dxTemplate="let celda of 'celdaUsuario'" class="cc-registro-usuario">
+        <span>{{ celda.data.usuarioNombre }}</span>
+        <span *ngIf="celda.data.porAdmin" class="cc-chip-rol" data-rol="Admin" [attr.title]="textos.porAdmin">{{ textos.admin }}</span>
+      </div>
+      <div *dxTemplate="let celda of 'celdaCliente'">
+        <ng-container *ngIf="celda.data.clienteNombre; else sinCliente">{{ celda.data.clienteNombre }}</ng-container>
+        <ng-template #sinCliente><span class="cc-usuario-sin-dato">—</span></ng-template>
+      </div>
+      <div *dxTemplate="let celda of 'celdaAccion'">
+        <span class="cc-chip-accion" [attr.data-grupo]="grupo(celda.data.accion)" [attr.data-accion]="celda.data.accion">
+          {{ etiqueta(celda.data.accion) }}
+        </span>
+      </div>
+    </dx-data-grid>
+
+    <div *ngIf="error !== null" class="cc-grilla-estado">
+      <cc-estado-vacio tipo="error" titulo="No pudimos cargar el registro." i18n-titulo [texto]="error">
+        <dx-button text="Reintentar" i18n-text icon="refresh" type="default" stylingMode="contained" (onClick)="actualizar()"></dx-button>
+      </cc-estado-vacio>
+    </div>
+    <div *ngIf="estado === 'vacio'" class="cc-grilla-estado">
+      <cc-estado-vacio
+        tipo="vacio"
+        titulo="Todavía no hay acciones registradas."
+        i18n-titulo
+        texto="Cada alta, cambio o borrado va a aparecer acá."
+        i18n-texto
+      ></cc-estado-vacio>
+    </div>
+    <div *ngIf="estado === 'sin-resultados'" class="cc-grilla-estado cc-grilla-estado-filas">
+      <cc-estado-vacio
+        tipo="sin-resultados"
+        titulo="Ninguna acción coincide con los filtros."
+        i18n-titulo
+        texto="Probá con otro período o limpiá los filtros."
+        i18n-texto
+      >
+        <dx-button text="Limpiar filtros" i18n-text icon="clear" stylingMode="outlined" (onClick)="limpiarFiltros()"></dx-button>
+      </cc-estado-vacio>
+    </div>
+  </div>
+</div>

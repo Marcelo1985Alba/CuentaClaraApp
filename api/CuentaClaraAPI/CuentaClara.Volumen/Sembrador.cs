@@ -1,9 +1,13 @@
 ﻿using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
+using CuentaClara.Application.Clientes;
 using CuentaClara.Application.Liquidaciones;
 using CuentaClara.Domain.Entities;
+using CuentaClara.Domain.Entities.Clientes;
 using CuentaClara.Domain.Entities.Liquidaciones;
+using CuentaClara.Domain.Entities.Registro;
+using CuentaClara.Infrastructure.Clientes;
 using CuentaClara.Infrastructure.Data;
 using CuentaClara.Infrastructure.Models;
 using CuentaClara.Infrastructure.Security;
@@ -19,11 +23,18 @@ namespace CuentaClara.Volumen
     /// Siembra una base de volumen (SPEC 07, B11): 50.000 liquidaciones (3 procesadoras, 24 meses, 8 conceptos,
     /// el 5 % con un concepto sin clasificar y un archivo de pocos bytes) y 10.000 usuarios (10 Admin, 6.000 Cliente
     /// y el resto sin rol). Nunca toca una base cuyo nombre no termine en _Volumen.
+    /// SPEC 09, V1: 100 clientes (Volumen Grande con 20.000 liquidaciones y las otras 30.000 repartidas entre los
+    /// demás), los usuarios que no son Admin repartidos entre los clientes y 20.000 acciones de registro.
     /// </summary>
     internal static class Sembrador
     {
         public const string SufijoBase = "_Volumen";
         public const string UsuarioAdmin = "volumen.admin";
+        public const string ClienteGrande = "Volumen Grande";
+
+        private const int CantidadClientes = 100;        // incluye Volumen Grande
+        private const int LiquidacionesGrande = 20_000;
+        private const int CantidadAcciones = 20_000;
 
         private const int CantidadLiquidaciones = 50_000;
         private const int CantidadUsuarios = 10_000;     // incluye volumen.admin
@@ -91,22 +102,28 @@ namespace CuentaClara.Volumen
             using (var scope = proveedor.CreateScope())
                 await SembradorRoles.SembrarAsync(scope.ServiceProvider.GetRequiredService<RoleManager<AppUserRole>>());
 
+            var clientes = await SembrarClientesAsync(proveedor);
             var clave = await CrearAdminAsync(proveedor);
-            await SembrarUsuariosAsync(proveedor);
-            await SembrarLiquidacionesAsync(proveedor);
+            await SembrarUsuariosAsync(proveedor, clientes);
+            await SembrarLiquidacionesAsync(proveedor, clientes);
+            await SembrarRegistroAsync(proveedor, clientes);
 
             using (var scope = proveedor.CreateScope())
             {
                 var contexto = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
                 Console.WriteLine();
                 Console.WriteLine($"Listo en {reloj.Elapsed:mm\\:ss}.");
+                Console.WriteLine($"  Clientes:      {await contexto.Clientes.CountAsync():N0}");
                 Console.WriteLine($"  Liquidaciones: {await contexto.Liquidaciones.CountAsync():N0}");
+                Console.WriteLine($"    de {ClienteGrande}: {await contexto.Liquidaciones.CountAsync(l => l.ClienteId == clientes[0].Id):N0}");
                 Console.WriteLine($"  Conceptos:     {await contexto.LiquidacionConceptos.CountAsync():N0}");
                 Console.WriteLine($"  Con pendientes: {await contexto.Liquidaciones.CountAsync(l => l.ConceptosSinClasificar > 0):N0}");
                 Console.WriteLine($"  Usuarios:      {await contexto.Users.CountAsync():N0}");
                 foreach (var rol in await contexto.Roles.OrderBy(r => r.Name).ToListAsync())
                     Console.WriteLine($"    {rol.Name}: {await contexto.UserRoles.CountAsync(ur => ur.RoleId == rol.Id):N0}");
                 Console.WriteLine($"    sin rol: {await contexto.Users.CountAsync(u => !contexto.UserRoles.Any(ur => ur.UserId == u.Id)):N0}");
+                Console.WriteLine($"    sin cliente: {await contexto.Users.CountAsync(u => u.ClienteId == null):N0}");
+                Console.WriteLine($"  Registro:      {await contexto.RegistroAcciones.CountAsync():N0}");
             }
 
             Console.WriteLine();
@@ -120,6 +137,8 @@ namespace CuentaClara.Volumen
         {
             var servicios = new ServiceCollection();
             servicios.AddLogging();
+            // Un proceso sin pedido: ve todos los clientes (SPEC 09, A2).
+            servicios.AddScoped<IContextoCliente>(_ => ContextoCliente.Sistema());
             servicios.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(conexion, sql =>
             {
                 sql.CommandTimeout(600);
@@ -138,6 +157,38 @@ namespace CuentaClara.Volumen
                 .AddEntityFrameworkStores<ApplicationDbContext>()
                 .AddErrorDescriber<DescriptorErroresIdentity>();
             return servicios.BuildServiceProvider();
+        }
+
+        /// <summary>Volumen Grande y 99 clientes más, cada uno con una copia del plan modelo. Devuelve la lista (Volumen Grande primero).</summary>
+        private static async Task<List<Cliente>> SembrarClientesAsync(ServiceProvider proveedor)
+        {
+            using var scope = proveedor.CreateScope();
+            var contexto = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var modelo = await contexto.CuentasContablesModelo.AsNoTracking().ToListAsync();
+            var alta = DateTime.UtcNow.AddMonths(-Meses);
+
+            var clientes = Enumerable.Range(0, CantidadClientes).Select(n => new Cliente
+            {
+                Id = ClavesSecuenciales.Next(null!),
+                Nombre = n == 0 ? ClienteGrande : $"Volumen Cliente {n:D3}",
+                Cuit = null,
+                EmailContacto = $"contacto{n:D3}@example.com",
+                Activo = n % 25 != 24, // 4 suspendidos
+                FechaAltaUtc = alta.AddDays(n),
+                FechaSuspensionUtc = n % 25 != 24 ? null : DateTime.UtcNow.AddDays(-n)
+            }).ToList();
+            contexto.Clientes.AddRange(clientes);
+            contexto.CuentasContables.AddRange(clientes.SelectMany(c => modelo.Select(m => new CuentaContable
+            {
+                ClienteId = c.Id,
+                Categoria = m.Categoria,
+                Codigo = m.Codigo,
+                Nombre = m.Nombre
+            })));
+            await contexto.SaveChangesAsync();
+
+            Console.WriteLine($"Clientes: {clientes.Count:N0} (con su plan de cuentas).");
+            return clientes;
         }
 
         /// <summary>volumen.admin con UserManager (contraseña hasheada de verdad) y el rol Admin. Devuelve la contraseña.</summary>
@@ -171,7 +222,7 @@ namespace CuentaClara.Volumen
         /// 9.999 usuarios insertados directo, con un mismo hash precalculado (hashear 10.000 contraseñas tarda minutos):
         /// 9 Admin (más volumen.admin, 10), 6.000 Cliente y el resto sin rol.
         /// </summary>
-        private static async Task SembrarUsuariosAsync(ServiceProvider proveedor)
+        private static async Task SembrarUsuariosAsync(ServiceProvider proveedor, IReadOnlyList<Cliente> clientes)
         {
             var reloj = Stopwatch.StartNew();
             string idAdmin, idCliente, hash;
@@ -214,6 +265,8 @@ namespace CuentaClara.Volumen
                         FirstName = Nombres[aleatorio.Next(Nombres.Length)],
                         LastName = Apellidos[aleatorio.Next(Apellidos.Length)],
                         ImageUrl = i % 10 == 0 ? $"https://example.com/avatares/{i}.png" : "",
+                        // SPEC 09, A1: los Admin no tienen cliente; el resto se reparte entre los clientes.
+                        ClienteId = i <= CantidadAdmin - 1 ? null : clientes[i % clientes.Count].Id,
                     };
                     contexto.Users.Add(usuario);
 
@@ -230,8 +283,11 @@ namespace CuentaClara.Volumen
             Console.WriteLine($"Usuarios: {CantidadUsuarios:N0} en {reloj.Elapsed.TotalSeconds:N1} s.");
         }
 
-        /// <summary>50.000 liquidaciones en lotes de 1.000 con AddRange y un SaveChanges por lote.</summary>
-        private static async Task SembrarLiquidacionesAsync(ServiceProvider proveedor)
+        /// <summary>
+        /// 50.000 liquidaciones en lotes de 1.000 con AddRange y un SaveChanges por lote: las primeras 20.000 de
+        /// Volumen Grande y el resto repartidas entre los otros 99 clientes.
+        /// </summary>
+        private static async Task SembrarLiquidacionesAsync(ServiceProvider proveedor, IReadOnlyList<Cliente> clientes)
         {
             var reloj = Stopwatch.StartNew();
             var aleatorio = new Random(1210);
@@ -254,7 +310,11 @@ namespace CuentaClara.Volumen
 
                 var lote = new List<Liquidacion>(Lote);
                 for (var i = desde; i < Math.Min(desde + Lote, CantidadLiquidaciones); i++)
-                    lote.Add(Liquidacion(i, aleatorio, inicio.AddDays(aleatorio.Next(dias)), archivo));
+                {
+                    var liquidacion = Liquidacion(i, aleatorio, inicio.AddDays(aleatorio.Next(dias)), archivo);
+                    liquidacion.ClienteId = i < LiquidacionesGrande ? clientes[0].Id : clientes[1 + i % (clientes.Count - 1)].Id;
+                    lote.Add(liquidacion);
+                }
 
                 contexto.Liquidaciones.AddRange(lote);
                 await contexto.SaveChangesAsync();
@@ -269,6 +329,50 @@ namespace CuentaClara.Volumen
             using (var scope = proveedor.CreateScope())
                 await IndicesSecundariosAsync(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>(), activar: true);
             Console.WriteLine($"Índices reconstruidos en {reloj.Elapsed.TotalSeconds:N1} s.");
+        }
+
+        /// <summary>20.000 acciones de registro en los últimos 24 meses, con y sin cliente, en lotes de 1.000.</summary>
+        private static async Task SembrarRegistroAsync(ServiceProvider proveedor, IReadOnlyList<Cliente> clientes)
+        {
+            var reloj = Stopwatch.StartNew();
+            var aleatorio = new Random(909);
+            var acciones = Enum.GetValues<TipoAccion>();
+            var segundos = (int)TimeSpan.FromDays(Meses * 30).TotalSeconds;
+            var ahora = DateTime.UtcNow;
+
+            for (var desde = 0; desde < CantidadAcciones; desde += Lote)
+            {
+                using var scope = proveedor.CreateScope();
+                var contexto = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                contexto.ChangeTracker.AutoDetectChangesEnabled = false;
+
+                for (var i = desde; i < Math.Min(desde + Lote, CantidadAcciones); i++)
+                {
+                    var accion = acciones[aleatorio.Next(acciones.Length)];
+                    var porAdmin = aleatorio.Next(4) == 0;
+                    // Las acciones sobre el plan modelo no tienen cliente; Volumen Grande tiene 1 de cada 3.
+                    var cliente = accion == TipoAccion.CuentaContableEditada && porAdmin ? null
+                        : aleatorio.Next(3) == 0 ? clientes[0] : clientes[aleatorio.Next(clientes.Count)];
+                    var usuario = porAdmin ? "Volumen Admin (volumen.admin)"
+                        : $"{Nombres[aleatorio.Next(Nombres.Length)]} {Apellidos[aleatorio.Next(Apellidos.Length)]} (volumen.u{aleatorio.Next(10, 9_999):D5})";
+                    contexto.RegistroAcciones.Add(new RegistroAccion
+                    {
+                        FechaUtc = ahora.AddSeconds(-aleatorio.Next(segundos)),
+                        UsuarioId = null,
+                        UsuarioNombre = usuario,
+                        PorAdmin = porAdmin,
+                        ClienteId = cliente?.Id,
+                        ClienteNombre = cliente?.Nombre,
+                        Accion = accion,
+                        EntidadId = Guid.NewGuid().ToString(),
+                        Detalle = $"{accion} sintética {i + 1} de volumen."
+                    });
+                }
+
+                await contexto.SaveChangesAsync();
+            }
+
+            Console.WriteLine($"Registro: {CantidadAcciones:N0} acciones en {reloj.Elapsed.TotalSeconds:N1} s.");
         }
 
         /// <summary>

@@ -13,10 +13,16 @@
       [elementAttr]="{ class: loading ? 'cc-actualizar cc-girando' : 'cc-actualizar' }"
       (onClick)="cargar()"
     ></dx-button>
-    <!-- Banda de solo lectura (SPEC 07, P1): visible, con ícono, para quien no es Admin. -->
+    <!-- Banda de solo lectura (SPEC 07, P1): visible, con ícono, si la API no deja editar. Desde el SPEC 09 los usuarios
+         de un cliente editan su plan, así que casi no aparece. -->
     <div *ngIf="!loading && !puedeEditar" filtros class="cc-banda-lectura" role="note">
       <span class="cc-banda-lectura-icono" aria-hidden="true"><i class="dx-icon-lock"></i></span>
-      <span i18n>Solo un administrador puede editar el plan de cuentas.</span>
+      <span i18n>No tenés permiso para editar el plan de cuentas.</span>
+    </div>
+    <!-- Plan modelo (SPEC 09, F4): el administrador en "Todos los clientes". -->
+    <div *ngIf="!loading && esModelo" filtros class="cc-banda-lectura cc-banda-modelo" role="note">
+      <span class="cc-banda-lectura-icono" aria-hidden="true"><i class="dx-icon-copy"></i></span>
+      <span i18n>Plan modelo: lo copian los clientes nuevos. Los cambios no tocan a los clientes existentes.</span>
     </div>
   </cc-encabezado-pagina>
 

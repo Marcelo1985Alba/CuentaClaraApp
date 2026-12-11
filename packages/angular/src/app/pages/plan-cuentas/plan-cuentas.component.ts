@@ -1,6 +1,6 @@
-import { Component, NgModule, OnInit } from '@angular/core';
+import { Component, NgModule, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { finalize } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
 import { DxButtonModule } from 'devextreme-angular/ui/button';
 import { DxDataGridModule, DxDataGridTypes } from 'devextreme-angular/ui/data-grid';
 import { GridSkeletonModule } from 'src/app/components/utils/grid-skeleton/grid-skeleton.component';
@@ -19,6 +19,7 @@ import {
 import { mensajeApi } from 'src/app/core/liquidaciones/liquidaciones.service';
 import { destacarFilaGuardada } from 'src/app/core/liquidaciones/filas';
 import { PlanCuentasService } from './plan-cuentas.service';
+import { ContextoClienteService } from 'src/app/core/clientes/contexto-cliente.service';
 
 /** Orden del grupo de una cuenta (1 Ventas … 4 Impuestos; 5 si no tuviera tipo). */
 function ordenGrupo(cuenta: CuentaContableDto): number {
@@ -30,35 +31,52 @@ function ordenGrupo(cuenta: CuentaContableDto): number {
  * informa `puedeEditar` (rol Admin); para el resto es de solo lectura.
  *
  * SPEC 07 (P1): la grilla se agrupa por tipo (Ventas, Ajustes, Gastos e Impuestos), con los grupos siempre expandidos
- * y un chip de color por tipo (`--cc-tipo-*`); quien no es Admin ve una banda de solo lectura (`role="note"`). Al
+ * y un chip de color por tipo (`--cc-tipo-*`); sin `puedeEditar` se ve una banda de solo lectura (`role="note"`). Al
  * guardar una cuenta, la fila destella y se avisa con `avisar()`. Son 13 filas fijas: sin paginado.
+ *
+ * SPEC 09 (F4): cada cliente tiene su plan y sus usuarios lo editan. El administrador en "Todos los clientes" edita el
+ * plan modelo (`esModelo`), con un aviso; al cambiar de cliente en el selector, el plan se vuelve a pedir.
  */
 @Component({
   selector: 'app-plan-cuentas',
   templateUrl: './plan-cuentas.component.html',
   styleUrl: './plan-cuentas.component.scss',
 })
-export class PlanCuentasComponent implements OnInit {
+export class PlanCuentasComponent implements OnInit, OnDestroy {
   readonly refreshText = $localize`Actualizar`;
 
   cuentas: CuentaContableDto[] = [];
 
   puedeEditar = false;
 
+  /** El plan modelo (administrador en "Todos los clientes"): lo copian los clientes nuevos. */
+  esModelo = false;
+
   loading = true;
 
   /** Cuentas que la API acaba de guardar (para el feedback de la fila en onRowUpdated). */
   private guardadas = new Set<string>();
 
-  constructor(private planCuentas: PlanCuentasService) {}
+  private readonly suscripciones = new Subscription();
 
+  private pedido?: Subscription;
+
+  constructor(private planCuentas: PlanCuentasService, private contextoCliente: ContextoClienteService) {}
+
+  /** La primera emisión carga el plan; cada cambio de cliente lo vuelve a pedir. */
   ngOnInit(): void {
-    this.cargar();
+    this.suscripciones.add(this.contextoCliente.contexto$.subscribe(() => this.cargar()));
+  }
+
+  ngOnDestroy(): void {
+    this.suscripciones.unsubscribe();
+    this.pedido?.unsubscribe();
   }
 
   cargar = (): void => {
     this.loading = true;
-    this.planCuentas.obtener()
+    this.pedido?.unsubscribe();
+    this.pedido = this.planCuentas.obtener()
       .pipe(finalize(() => this.loading = false))
       .subscribe({
         next: (response) => {
@@ -66,6 +84,7 @@ export class PlanCuentasComponent implements OnInit {
             .map((c) => ({ ...c, tipo: tipoCategoria(c.categoria) }))
             .sort((a, b) => ordenCategoria(a.categoria) - ordenCategoria(b.categoria));
           this.puedeEditar = !!response.data?.puedeEditar;
+          this.esModelo = !!response.data?.esModelo;
         },
         error: (error) => avisar(mensajeApi(error) ?? $localize`No se pudo cargar el plan de cuentas.`, 'error'),
       });

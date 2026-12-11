@@ -1,4 +1,4 @@
-# Medición de volumen (SPEC 07)
+# Medición de volumen (SPEC 07 y SPEC 09)
 
 Objetivo del SPEC 07: con **50.000 liquidaciones y 10.000 usuarios**, las consultas paginadas de la API responden con un **p95 de 300 ms o menos**, medido con la API y SQL Server locales.
 
@@ -93,6 +93,49 @@ Contadas en el log de EF (`Microsoft.EntityFrameworkCore.Database.Command`) de l
 En la misma corrida se comprobó contra SQL Server:
 - la búsqueda con `[`, `%` y `_` se trata como texto literal (`LIKE ... ESCAPE N'\'`) y responde 200;
 - `orden=foo`, `take=201` y `desde` posterior a `hasta` responden 400 con el mensaje en español.
+
+## Clientes (SPEC 09)
+
+Medición del 2026-12-11, 11:37, con la misma máquina, la misma API (Debug, `Development`, log de EF en `Information`) y la base sembrada por la versión del SPEC 09:
+
+- **100 clientes:** `Volumen Grande` con 20.000 liquidaciones y las otras 30.000 repartidas entre los 99 restantes; 4 suspendidos. Cada uno con su plan de cuentas (1.300 filas).
+- **Usuarios:** los mismos 10.000; los 10 `Admin` sin cliente y el resto repartidos entre los clientes.
+- **Registro de acciones:** 20.000 filas en los últimos 24 meses, un tercio de `Volumen Grande`.
+- La siembra tardó **6 min 55 s** (17 s de usuarios, 368 s de liquidaciones, 4 s de índices y 11 s de registro).
+
+`medir` suma a las 14 consultas anteriores 6 de `Volumen Grande` (con `X-Cliente-Id`, como el selector), 3 de Clientes y 4 de Registro. Todas pasan por `ContextoClienteMiddleware`, que hace una consulta más por pedido.
+
+| Consulta | p50 (ms) | p95 (ms) | Resultado |
+| --- | ---: | ---: | --- |
+| Liquidaciones: primera página por defecto | 9,4 | 16,7 | total 50.000, 50 ítems |
+| Liquidaciones: orden=-sinClasificar | 9,5 | 12,3 | total 50.000, 50 ítems |
+| Liquidaciones: busqueda=MP-1 | 127,7 | 184,9 | total 3.707, 50 ítems |
+| Liquidaciones: conPendientes=true | 20,8 | 30,4 | total 2.500, 50 ítems |
+| Liquidaciones: skip=49900 | 158,7 | 237,8 | total 50.000, 50 ítems |
+| Liquidaciones: últimos 3 meses (Historial al abrir) | 6,9 | 11,9 | total 4.978, 50 ítems |
+| Resumen: últimos 3 meses | 16,2 | 21,2 | 4.978 liquidaciones, 3 meses |
+| Resumen: todo | 52,1 | 59,5 | 50.000 liquidaciones, 12 meses |
+| Users: primera página | 60,4 | 79,3 | total 10.000, 50 ítems |
+| Users: busqueda=perez | 90,5 | 113,2 | total 350, 50 ítems |
+| Users: rol=Admin | 15,6 | 17,0 | total 10, 10 ítems |
+| Users: rol=sin-rol | 41,9 | 54,5 | total 3.990, 50 ítems |
+| Users: skip=9900 | 73,7 | 99,9 | total 10.000, 50 ítems |
+| Roles | 65,8 | 71,8 | 2 roles |
+| Volumen Grande: primera página | 120,1 | 138,6 | total 20.000, 50 ítems |
+| Volumen Grande: busqueda=MP-1 | 47,5 | 61,1 | total 3.707, 50 ítems |
+| Volumen Grande: conPendientes=true | 13,7 | 21,4 | total 1.000, 50 ítems |
+| Volumen Grande: skip=19900 | 143,0 | 154,1 | total 20.000, 50 ítems |
+| Volumen Grande: resumen últimos 3 meses | 14,1 | 18,4 | 1.981 liquidaciones, 3 meses |
+| Volumen Grande: plan de cuentas | 2,1 | 2,5 | 13 cuentas |
+| Clientes: primera página | 5,1 | 5,9 | total 100, 50 ítems |
+| Clientes: busqueda=grande | 4,7 | 5,3 | total 1, 1 ítems |
+| Clientes: estado=suspendido | 2,3 | 2,9 | total 4, 4 ítems |
+| Registro: primera página | 4,7 | 6,4 | total 20.000, 50 ítems |
+| Registro: busqueda=perez | 190,1 | 200,3 | total 550, 50 ítems |
+| Registro: de Volumen Grande | 2,7 | 3,0 | total 6.657, 50 ítems |
+| Registro: skip=19900 | 29,7 | 32,2 | total 20.000, 50 ítems |
+
+**Todas las consultas tienen un p95 de 300 ms o menos.** La más lenta es la búsqueda en el registro (`LIKE '%perez%'` sobre usuario y detalle, sin índice que sirva), con 200 ms; si el registro crece mucho, es la primera candidata a un índice de texto o a un período obligatorio.
 
 ## Cómo repetir la medición
 

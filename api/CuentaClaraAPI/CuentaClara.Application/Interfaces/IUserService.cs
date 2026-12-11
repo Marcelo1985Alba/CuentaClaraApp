@@ -35,7 +35,19 @@ namespace CuentaClara.Application.Interfaces
         /// </summary>
         Task<(bool Success, TipoError Error, string? ErrorMessage)> DeleteAsync(string id, string? idUsuarioActual);
 
-        Task<((bool Success, UserDto? User, string? ErrorMessage) result, string? Token)> LoginAsync(LoginDto loginDto);
+        /// <summary>
+        /// Codigo (SPEC 09, A4) es "sin-cliente" o "cliente-suspendido" cuando la contraseña es correcta pero el
+        /// usuario no puede entrar por su cliente: el controlador responde 403.
+        /// </summary>
+        Task<((bool Success, UserDto? User, string? ErrorMessage, string? Codigo) result, string? Token)> LoginAsync(LoginDto loginDto);
+
+        /// <summary>Cambia la contraseña del usuario de la sesión (SPEC 09, K1).</summary>
+        Task<(bool Success, TipoError Error, string? ErrorMessage, IReadOnlyList<string> Errores)> CambiarClaveAsync(
+            string idUsuario, CambiarClaveDto dto);
+
+        /// <summary>El Admin pone una contraseña nueva a un usuario (SPEC 09, K2).</summary>
+        Task<(bool Success, TipoError Error, string? ErrorMessage, IReadOnlyList<string> Errores)> RestablecerClaveAsync(
+            string id, RestablecerClaveDto dto);
         Task<(bool Success, string? ErrorMessage)> LogOutAsync(string token);
     }
 }

@@ -16,5 +16,8 @@
 
         /// <summary>Texto (con LIKE) en el número de liquidación, el número de comercio o quién la subió. Null: sin búsqueda.</summary>
         public string? Busqueda { get; init; }
+
+        /// <summary>La búsqueda también mira el nombre del cliente (SPEC 09, A3: solo con "Todos los clientes").</summary>
+        public bool BusquedaIncluyeCliente { get; init; }
     }
 }

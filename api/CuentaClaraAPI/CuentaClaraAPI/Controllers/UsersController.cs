@@ -82,6 +82,34 @@ namespace CuentaClara.API.Controllers
             return this.OkResult(usuario, "Usuario de la sesión obtenido correctamente");
         }
 
+        /// <summary>
+        /// El usuario de la sesión cambia su contraseña (SPEC 09, K1), con cualquier rol. 400 si la actual no es
+        /// correcta o si la nueva no cumple las reglas (errores de Identity en español). La sesión sigue abierta.
+        /// </summary>
+        [HttpPost("me/clave")]
+        [Authorize]
+        public async Task<IActionResult> CambiarClave([FromBody] CambiarClaveDto dto)
+        {
+            var id = IdUsuarioActual();
+            if (string.IsNullOrEmpty(id)) return this.UnauthorizedResult("Sesión inválida");
+
+            var result = await _userService.CambiarClaveAsync(id, dto);
+            if (!result.Success) return this.ErrorResult(result.Error, result.ErrorMessage, result.Errores);
+
+            return this.OkResult("Contraseña cambiada correctamente.");
+        }
+
+        /// <summary>El Admin pone una contraseña nueva a un usuario (SPEC 09, K2). 404 si no existe; 400 si no cumple las reglas.</summary>
+        [HttpPost("{id}/clave")]
+        [Authorize(Roles = NombresRoles.Admin)]
+        public async Task<IActionResult> RestablecerClave(string id, [FromBody] RestablecerClaveDto dto)
+        {
+            var result = await _userService.RestablecerClaveAsync(id, dto);
+            if (!result.Success) return this.ErrorResult(result.Error, result.ErrorMessage, result.Errores);
+
+            return this.OkResult("Contraseña restablecida correctamente.");
+        }
+
         [HttpGet("{id}")]
         [Authorize(Roles = NombresRoles.Admin)]
         public async Task<IActionResult> GetById(string id)
@@ -113,6 +141,8 @@ namespace CuentaClara.API.Controllers
         {
                 var result = await _userService.LoginAsync(loginDto);
 
+            // SPEC 09, A4: contraseña correcta pero el cliente no lo deja entrar (suspendido o sin cliente).
+            if (result.result.Codigo is { } codigo) return this.ForbiddenResult(result.result.ErrorMessage!, codigo);
             if (!result.result.Success) return this.UnauthorizedResult("Credenciales inválidas");
 
             var cookieOptions = AuthCookieOptions();

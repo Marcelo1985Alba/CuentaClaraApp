@@ -1,0 +1,35 @@
+<div class="cc-selector-cliente">
+  <!-- El acento de "operando" (data-operando="si" en el host) marca que todo lo que se haga va a ese cliente. -->
+  <span class="cc-selector-cliente-marca" aria-hidden="true">
+    <i class="dx-icon-home"></i>
+  </span>
+  <dx-select-box
+    class="cc-selector-cliente-caja"
+    stylingMode="outlined"
+    valueExpr="id"
+    searchExpr="nombre"
+    searchMode="contains"
+    itemTemplate="opcion"
+    [dataSource]="fuente"
+    [displayExpr]="texto"
+    [value]="valor"
+    [searchEnabled]="true"
+    [searchTimeout]="300"
+    [minSearchLength]="0"
+    [showDataBeforeSearch]="true"
+    [showClearButton]="false"
+    [noDataText]="textos.sinResultados"
+    [placeholder]="textos.buscar"
+    [inputAttr]="{ 'aria-label': etiqueta }"
+    [dropDownOptions]="{ minWidth: 260, wrapperAttr: { class: 'cc-selector-cliente-lista' } }"
+    (onValueChanged)="alCambiar($event)"
+  >
+    <div
+      *dxTemplate="let opcion of 'opcion'"
+      class="cc-selector-cliente-opcion"
+      [class.is-especial]="opcion?.especial"
+      [class.is-suspendido]="opcion?.activo === false"
+      [attr.data-cliente-id]="opcion?.id"
+    >{{ texto(opcion) }}</div>
+  </dx-select-box>
+</div>

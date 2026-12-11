@@ -21,6 +21,7 @@
     [rutaActual]="rutaActual"
     [rail]="escritorio && rail"
     [conRail]="escritorio"
+    [conSelector]="!escritorio && admin"
     (navegar)="navegar($event)"
     (alternarRail)="alternarRail()"
   ></side-navigation-menu>

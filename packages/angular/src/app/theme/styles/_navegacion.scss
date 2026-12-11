@@ -522,6 +522,108 @@ app-header.layout-header[data-scroll="si"] .cc-toolbar {
   }
 }
 
+// ---------- Selector de cliente (SPEC 09, F2) ----------
+
+/* Solo para el administrador: en escritorio en el toolbar (sigue el tema) y en el cajón arriba del menú, sobre el azul
+   marino (el sidebar lleva dx-swatch-additional). Con un cliente elegido (data-operando="si") lleva el acento de
+   "operando": borde y marca esmeralda, para que nunca se olvide en qué cliente se está trabajando. */
+selector-cliente {
+  display: block;
+  min-width: 0;
+}
+
+.cc-selector-cliente {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.cc-selector-cliente-marca {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: var(--subtitle-text-color);
+  font-size: 14px;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+
+.cc-selector-cliente-caja.dx-selectbox {
+  flex: 1 1 auto;
+  min-width: 0;
+  border-radius: 10px;
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+
+  .dx-texteditor-input {
+    padding-left: 38px;
+    font-weight: 600;
+  }
+}
+
+selector-cliente[data-operando="si"] {
+  .cc-selector-cliente-marca {
+    background-color: color-mix(in srgb, var(--accent-color) 14%, transparent);
+    color: var(--accent-color);
+  }
+
+  .cc-selector-cliente-caja.dx-selectbox {
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 1px var(--accent-color) inset;
+  }
+}
+
+.cc-toolbar-selector {
+  width: clamp(200px, 22vw, 280px);
+  margin-right: 6px;
+}
+
+// En el cajón, entre el logo y el menú, con el mismo margen que los ítems.
+.cc-sidebar-selector {
+  flex: none;
+  margin: 0 16px 12px;
+
+  .cc-selector-cliente-marca {
+    color: $texto-tenue;
+  }
+
+  &[data-operando="si"] {
+    .cc-selector-cliente-marca {
+      background-color: rgba(52, 211, 153, 0.16);
+      color: $activo;
+    }
+
+    .cc-selector-cliente-caja.dx-selectbox {
+      border-color: $activo;
+      box-shadow: 0 0 0 1px $activo inset;
+    }
+  }
+}
+
+// La lista: los suspendidos en gris y las opciones fijas ("Todos los clientes") en negrita.
+.cc-selector-cliente-lista {
+  .cc-selector-cliente-opcion {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &.is-especial {
+      font-weight: 600;
+    }
+
+    &.is-suspendido {
+      color: var(--subtitle-text-color);
+    }
+  }
+}
+
 // ---------- Footer al pie del contenido (L4) ----------
 
 .layout-contenido app-footer {
@@ -605,7 +707,19 @@ app-header.layout-header[data-scroll="si"] .cc-toolbar {
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .cc-selector-cliente-marca,
+  .cc-selector-cliente-caja.dx-selectbox {
+    /* stylelint-disable-next-line declaration-no-important */
+    transition-property: none !important;
+  }
+}
+
 @media (forced-colors: active) {
+  selector-cliente[data-operando="si"] .cc-selector-cliente-caja.dx-selectbox {
+    border: 2px solid Highlight;
+  }
+
   .cc-sidebar-fondo,
   .cc-sidebar::after {
     display: none;

@@ -48,6 +48,22 @@
         [inputAttr]="{ 'aria-label': textos.filtroRol }"
         (onValueChanged)="alCambiarRol($event)"
       ></dx-select-box>
+      <dx-select-box
+        class="cc-usuarios-cliente"
+        stylingMode="outlined"
+        valueExpr="id"
+        searchExpr="nombre"
+        searchMode="contains"
+        [dataSource]="fuenteClientes"
+        [displayExpr]="textoCliente"
+        [value]="cliente"
+        [searchEnabled]="true"
+        [searchTimeout]="300"
+        [minSearchLength]="0"
+        [noDataText]="textos.sinClientes"
+        [inputAttr]="{ 'aria-label': textos.filtroCliente }"
+        (onValueChanged)="alCambiarCliente($event)"
+      ></dx-select-box>
       <div class="cc-vista-selector" role="group" [attr.aria-label]="textos.vista">
         <dx-button
           text="Grilla"
@@ -118,6 +134,15 @@
           [minWidth]="140"
         ></dxi-column>
         <dxi-column
+          dataField="clienteNombre"
+          caption="Cliente"
+          i18n-caption
+          cellTemplate="celdaCliente"
+          [allowSorting]="false"
+          [hidingPriority]="3"
+          [minWidth]="140"
+        ></dxi-column>
+        <dxi-column
           dataField="phoneNumber"
           caption="Teléfono"
           i18n-caption
@@ -141,6 +166,10 @@
             <span class="cc-usuario-celda-nombre">{{ nombre(celda.data) }}</span>
             <span class="cc-usuario-celda-email" [attr.title]="celda.data.email">{{ celda.data.email }}</span>
           </span>
+        </div>
+        <div *dxTemplate="let celda of 'celdaCliente'" class="cc-usuario-celda-cliente">
+          <span *ngIf="celda.data.clienteNombre; else sinClienteCelda" [attr.title]="celda.data.clienteNombre">{{ celda.data.clienteNombre }}</span>
+          <ng-template #sinClienteCelda><span class="cc-usuario-sin-dato">—</span></ng-template>
         </div>
         <div *dxTemplate="let celda of 'celdaRoles'">
           <ul *ngIf="celda.data.roles?.length; else sinRolCelda" class="cc-chips-rol">
@@ -196,6 +225,9 @@
               <user-avatar [usuario]="usuario" [tamano]="64"></user-avatar>
               <span class="cc-usuario-tarjeta-nombre">{{ nombre(usuario) }}</span>
               <span class="cc-usuario-tarjeta-email" [attr.title]="usuario.email">{{ usuario.email }}</span>
+              <span *ngIf="usuario.clienteNombre" class="cc-usuario-tarjeta-cliente" [attr.title]="usuario.clienteNombre">
+                <i class="dx-icon-home" aria-hidden="true"></i>{{ usuario.clienteNombre }}
+              </span>
               <span *ngIf="usuario.roles?.length; else sinRolTarjeta" class="cc-chips-rol">
                 <span *ngFor="let r of usuario.roles" class="cc-chip-rol" [attr.data-rol]="r">{{ etiqueta(r) }}</span>
               </span>
@@ -246,6 +278,7 @@
       [abierto]="panelAbierto"
       [(modo)]="modoPanel"
       [usuario]="usuarioPanel"
+      [clienteInicial]="clienteAlta"
       (abiertoChange)="alCambiarPanel($event)"
       (guardado)="alGuardarUsuario($event)"
       (borrado)="alBorrarUsuario($event)"

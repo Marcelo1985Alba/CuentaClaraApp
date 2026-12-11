@@ -24,6 +24,12 @@ namespace CuentaClara.Application.DTOs
         /// <summary>"Admin" | "Cliente" | "sin-rol" | null. Cualquier otro nombre de rol filtra por ese rol.</summary>
         public string? Rol { get; set; }
 
+        /// <summary>Valor de Cliente para pedir los usuarios sin cliente (los administradores).</summary>
+        public const string SinCliente = "sin-cliente";
+
+        /// <summary>Id de un cliente | "sin-cliente" | null (SPEC 09, A6).</summary>
+        public string? Cliente { get; set; }
+
         /// <summary>Valida el paginado y el orden. Lanza ArgumentException si algo no es válido.</summary>
         public CriterioPagina<CampoOrdenUsuarios> Criterio() => Criterio(CamposOrden, OrdenPorDefecto);
 
@@ -31,11 +37,23 @@ namespace CuentaClara.Application.DTOs
         {
             var rol = Rol?.Trim();
             var sinRol = string.Equals(rol, SinRol, StringComparison.OrdinalIgnoreCase);
+            var cliente = Cliente?.Trim();
+            var sinCliente = string.Equals(cliente, SinCliente, StringComparison.OrdinalIgnoreCase);
+            Guid? clienteId = null;
+            if (!sinCliente && !string.IsNullOrEmpty(cliente))
+            {
+                if (!Guid.TryParse(cliente, out var id))
+                    throw new ArgumentException("cliente tiene que ser el id de un cliente o sin-cliente.");
+                clienteId = id;
+            }
+
             return new FiltroUsuarios
             {
                 Busqueda = BusquedaNormalizada(),
                 SinRol = sinRol,
-                Rol = sinRol || string.IsNullOrEmpty(rol) ? null : rol
+                Rol = sinRol || string.IsNullOrEmpty(rol) ? null : rol,
+                SinCliente = sinCliente,
+                ClienteId = clienteId
             };
         }
     }

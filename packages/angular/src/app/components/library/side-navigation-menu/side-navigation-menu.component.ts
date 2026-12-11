@@ -18,6 +18,7 @@ import { RouterModule } from '@angular/router';
 import { DxTreeViewModule, DxTreeViewComponent, DxTreeViewTypes } from 'devextreme-angular/ui/tree-view';
 import { DxTooltipModule } from 'devextreme-angular/ui/tooltip';
 import { LogoModule } from 'src/app/components/utils/logo/logo.component';
+import { SelectorClienteModule } from 'src/app/components/library/selector-cliente/selector-cliente.component';
 import { SpotlightModule } from 'src/app/core/motion/spotlight.directive';
 import { prefersReducedMotion } from 'src/app/core/motion/reduced-motion';
 import { sinSplash } from 'src/app/core/brand/splash';
@@ -70,6 +71,9 @@ export class SideNavigationMenuComponent implements OnChanges, AfterViewInit, On
 
   /** true en escritorio: muestra el botón de rail al pie. */
   @Input() conRail = false;
+
+  /** Selector de cliente arriba del menú (SPEC 09, F2): administrador en el tramo cajón. */
+  @Input() conSelector = false;
 
   @Output() navegar = new EventEmitter<string>();
 
@@ -331,7 +335,7 @@ export class SideNavigationMenuComponent implements OnChanges, AfterViewInit, On
 }
 
 @NgModule({
-  imports: [CommonModule, RouterModule, DxTreeViewModule, DxTooltipModule, LogoModule, SpotlightModule],
+  imports: [CommonModule, RouterModule, DxTreeViewModule, DxTooltipModule, LogoModule, SpotlightModule, SelectorClienteModule],
   declarations: [SideNavigationMenuComponent],
   exports: [SideNavigationMenuComponent],
 })

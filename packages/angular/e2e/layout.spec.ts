@@ -1,6 +1,7 @@
 import { expect, Locator, Page, Request, Route, test } from '@playwright/test';
 import {
-  ApiOverrides, consentRecord, DEMO_ADMIN, DEMO_USER, fail, fulfillJson, LiquidacionMock, mockLiquidaciones, mockResumen,
+  ApiOverrides, CLAVE_ADMIN_CLIENTE, CLIENTE_DEMO, consentRecord, DEMO_ADMIN, DEMO_USER, fail, fulfillJson, LiquidacionMock,
+  mockLiquidaciones, mockResumen,
   ok, RESUMEN_VACIO, setupPage,
 } from './support';
 
@@ -16,7 +17,10 @@ const indicador = (page: Page) => page.locator('.cc-nav-indicador');
 const toolbar = (page: Page) => page.locator('app-header.layout-header');
 const botonMenu = (page: Page) => page.locator('.cc-toolbar-menu');
 
-const ITEMS_ADMIN = ['Liquidaciones', 'Importar', 'Historial', 'Plan de cuentas', 'Administración', 'Roles', 'Usuarios'];
+const ITEMS_ADMIN = [
+  'Liquidaciones', 'Importar', 'Historial', 'Plan de cuentas',
+  'Administración', 'Clientes', 'Roles', 'Usuarios', 'Registro de acciones',
+];
 const ITEMS_CLIENTE = ['Liquidaciones', 'Importar', 'Historial', 'Plan de cuentas'];
 
 /** PNG de 1×1 px: avatar que carga bien. */
@@ -39,13 +43,15 @@ interface Preparacion {
   sidebar?: 'expandido' | 'rail';
   /** Dónde está la sesión: localStorage ("Recordarme") o sessionStorage. */
   almacenamiento?: 'local' | 'session';
+  /** Cliente elegido en el selector del administrador (SPEC 09): sin él, Importar pide elegir uno. */
+  cliente?: { id: string; nombre: string };
 }
 
 /** Almacenamiento antes de que arranque la app: consentimiento decidido, sesión, tema y estado del sidebar. */
 async function preparar(page: Page, {
-  usuario = DEMO_USER, tema, sidebar: estado, almacenamiento = 'local',
+  usuario = DEMO_USER, tema, sidebar: estado, almacenamiento = 'local', cliente,
 }: Preparacion = {}): Promise<void> {
-  await page.addInitScript(({ usuarioJson, temaApp, estadoSidebar, enSession, consentimiento }) => {
+  await page.addInitScript(({ usuarioJson, temaApp, estadoSidebar, enSession, consentimiento, claveCliente, clienteJson }) => {
     // Solo la primera carga de la pestaña: las recargas del test conservan lo que haya cambiado la app.
     if (sessionStorage.getItem('__e2e-preparado')) {
       return;
@@ -61,12 +67,17 @@ async function preparar(page: Page, {
     if (estadoSidebar) {
       localStorage.setItem('cc-sidebar', estadoSidebar);
     }
+    if (clienteJson) {
+      localStorage.setItem(claveCliente, clienteJson);
+    }
   }, {
     usuarioJson: usuario ? JSON.stringify(usuario) : '',
     temaApp: tema ?? '',
     estadoSidebar: estado ?? '',
     enSession: almacenamiento === 'session',
     consentimiento: consentRecord('denied'),
+    claveCliente: CLAVE_ADMIN_CLIENTE,
+    clienteJson: cliente ? JSON.stringify(cliente) : '',
   });
 }
 
@@ -534,7 +545,8 @@ test.describe('SPEC 06: toolbar', () => {
 
   test('al desplazar el contenido el toolbar pasa a data-scroll="si" y vuelve a "no" arriba', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 700 });
-    await abrir(page, 'liquidaciones/importar', { usuario: DEMO_ADMIN });
+    // Operando como un cliente: en "Todos" Importar solo muestra "Elegí un cliente para importar" y no hay qué desplazar.
+    await abrir(page, 'liquidaciones/importar', { usuario: DEMO_ADMIN, cliente: CLIENTE_DEMO });
     await esperarQuieto(page);
     await expect(toolbar(page)).toHaveAttribute('data-scroll', 'no');
     const movido = await page.evaluate(() => {

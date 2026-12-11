@@ -1,6 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, NgModule, Input, ViewChild } from '@angular/core';
-import { Router, RouterModule } from '@angular/router';
+import { Component, NgModule, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { Subscription } from 'rxjs';
 
 import { DxFormComponent, DxFormModule, DxFormTypes } from 'devextreme-angular/ui/form';
 import { DxButtonModule, DxButtonTypes } from 'devextreme-angular/ui/button';
@@ -10,12 +12,21 @@ import { AnalyticsService } from 'src/app/core/analytics/analytics.service';
 import { httpFailureReason } from 'src/app/core/analytics/analytics-events';
 import { mostrarSplash, ocultarSplash } from 'src/app/core/brand/splash';
 import { ANILLO } from 'src/app/components/utils/logo/logo-paths';
+import { ERROR_CLIENTE_SUSPENDIDO, ERROR_SIN_CLIENTE, MotivoSesionCortada } from 'src/app/core/clientes/cliente';
 
 /** inicial → cargando → exito (y vuelta a inicial si falla). */
 export type EstadoLogin = 'inicial' | 'cargando' | 'exito';
 
-/** Tipos de error del login (SPEC 05, F5), según el status de la respuesta. */
-export type ErrorLogin = 'credenciales' | 'sin-conexion' | 'servidor' | 'otro' | null;
+/**
+ * Tipos de error del login (SPEC 05, F5), según el status de la respuesta. `empresa` (SPEC 09, F5): la empresa del
+ * usuario está suspendida o el usuario no tiene empresa (403 del login, o la sesión cortada por el interceptor).
+ */
+export type ErrorLogin = 'credenciales' | 'sin-conexion' | 'servidor' | 'otro' | 'empresa' | null;
+
+/** Los mensajes de la API van siempre en español: en los otros idiomas se usa el texto traducido por código. */
+function idiomaEspanol(): boolean {
+  return ($localize.locale || 'es').toLowerCase().startsWith('es');
+}
 
 interface DatosLogin {
   userName: string;
@@ -40,7 +51,7 @@ function movimientoReducido(): boolean {
   templateUrl: './login-form.component.html',
   styleUrls: ['./login-form.component.scss'],
 })
-export class LoginFormComponent {
+export class LoginFormComponent implements OnInit, OnDestroy {
   @Input() resetLink = '/auth/reset-password';
 
   @ViewChild('formComponent', { static: false }) formComponent?: DxFormComponent;
@@ -105,21 +116,51 @@ export class LoginFormComponent {
   /** Mientras se vacía la contraseña tras un 401, el cambio de datos no debe borrar el mensaje de error. */
   private limpiandoContrasena = false;
 
-  private readonly mensajes: Record<Exclude<ErrorLogin, null>, string> = {
+  private readonly mensajes: Record<Exclude<ErrorLogin, null | 'empresa'>, string> = {
     credenciales: $localize`Usuario o contraseña incorrectos.`,
     'sin-conexion': $localize`No pudimos conectar con el servidor. Revisá tu conexión e intentá de nuevo.`,
     servidor: $localize`El servidor tuvo un problema. Intentá de nuevo en unos minutos.`,
     otro: $localize`No se pudo iniciar sesión. Intentá de nuevo.`,
   };
 
+  /** Mensajes por motivo (SPEC 09, F5): la sesión cortada (`?motivo=`) o el 403 del login fuera del español. */
+  private readonly mensajesEmpresa: Record<MotivoSesionCortada, string> = {
+    [ERROR_CLIENTE_SUSPENDIDO]: $localize`La cuenta de tu empresa está suspendida. Comunicate con CuentaClara.`,
+    [ERROR_SIN_CLIENTE]: $localize`Tu usuario no tiene una empresa asignada. Comunicate con CuentaClara.`,
+  };
+
+  /** Texto del error `empresa`: el de la API (con el nombre de la empresa) o el del motivo. */
+  private mensajeEmpresa = '';
+
+  private readonly subs = new Subscription();
+
   constructor(
     private loginService: LoginService,
     private router: Router,
+    private route: ActivatedRoute,
     private analytics: AnalyticsService,
   ) { }
 
   get mensajeError(): string {
-    return this.error ? this.mensajes[this.error] : '';
+    if (!this.error) {
+      return '';
+    }
+    return this.error === 'empresa' ? this.mensajeEmpresa : this.mensajes[this.error];
+  }
+
+  /** `?motivo=cliente-suspendido|sin-cliente`: el interceptor cortó la sesión por la empresa (SPEC 09, F5). */
+  ngOnInit(): void {
+    this.subs.add(this.route.queryParamMap.subscribe((params) => {
+      const motivo = params.get('motivo');
+      if (motivo === ERROR_CLIENTE_SUSPENDIDO || motivo === ERROR_SIN_CLIENTE) {
+        this.mensajeEmpresa = this.mensajesEmpresa[motivo];
+        this.error = 'empresa';
+      }
+    }));
+  }
+
+  ngOnDestroy(): void {
+    this.subs.unsubscribe();
   }
 
   async onSubmit(e: Event): Promise<void> {
@@ -145,6 +186,10 @@ export class LoginFormComponent {
     } catch (respuestaError) {
       const status: number = (respuestaError as { status?: number })?.status ?? 0;
       this.analytics.track('login_error', { reason: httpFailureReason(status) });
+      if (status === 403 && this.prepararErrorEmpresa(respuestaError)) {
+        this.mostrarError('empresa');
+        return;
+      }
       this.mostrarError(this.tipoDeError(status));
     }
   }
@@ -205,6 +250,22 @@ export class LoginFormComponent {
     } finally {
       void ocultarSplash({ listo: navego });
     }
+  }
+
+  /**
+   * 403 del login por la empresa (SPEC 09, F5): `errors` trae `cliente-suspendido` o `sin-cliente` y `message` el
+   * texto en español con el nombre de la empresa. Devuelve si era uno de esos.
+   */
+  private prepararErrorEmpresa(error: unknown): boolean {
+    const cuerpo = error instanceof HttpErrorResponse ? error.error as { message?: unknown; errors?: unknown } | null : null;
+    const codigos = Array.isArray(cuerpo?.errors) ? cuerpo.errors : [];
+    const motivo = ([ERROR_CLIENTE_SUSPENDIDO, ERROR_SIN_CLIENTE] as MotivoSesionCortada[]).find((c) => codigos.includes(c));
+    if (!motivo) {
+      return false;
+    }
+    const mensaje = typeof cuerpo?.message === 'string' ? cuerpo.message.trim() : '';
+    this.mensajeEmpresa = mensaje && idiomaEspanol() ? mensaje : this.mensajesEmpresa[motivo];
+    return true;
   }
 
   private tipoDeError(status: number): Exclude<ErrorLogin, null> {

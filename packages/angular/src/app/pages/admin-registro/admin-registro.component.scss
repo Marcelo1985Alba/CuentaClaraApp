@@ -1,0 +1,14 @@
+/* Registro de acciones (SPEC 09, R2): encabezado común arriba y la grilla. Los estilos están en
+   theme/styles/_pantallas.scss y _clientes.scss. */
+:host {
+  width: 100%;
+  display: contents;
+}
+
+.view-wrapper {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+}

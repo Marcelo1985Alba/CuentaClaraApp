@@ -1,11 +1,16 @@
 using CuentaClara.API.Extensions;
+using CuentaClara.API.Middleware;
+using CuentaClara.Application.Clientes;
 using CuentaClara.Application.Interfaces;
+using CuentaClara.Application.Registro;
 using CuentaClara.Application.Services;
 using CuentaClara.Domain.Interfaces;
+using CuentaClara.Infrastructure.Clientes;
 using CuentaClara.Infrastructure.Data;
 using CuentaClara.Infrastructure.Liquidaciones;
 using CuentaClara.Infrastructure.Liquidaciones.Lectores;
 using CuentaClara.Infrastructure.Models;
+using CuentaClara.Infrastructure.Registro;
 using CuentaClara.Infrastructure.Repositories;
 using CuentaClara.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -164,6 +169,14 @@ builder.Services.AddAuthentication(options =>
 
 
 // Inyección de dependencias
+// Cliente de cada pedido (SPEC 09, A2): lo completa ContextoClienteMiddleware y lo leen los filtros de EF.
+builder.Services.AddScoped<ContextoCliente>();
+builder.Services.AddScoped<IContextoCliente>(sp => sp.GetRequiredService<ContextoCliente>());
+builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
+builder.Services.AddScoped<IClienteService, ClienteService>();
+builder.Services.AddScoped<IRegistroAccionRepository, RegistroAccionRepository>();
+builder.Services.AddScoped<IRegistroAcciones, RegistroAcciones>();
+builder.Services.AddScoped<IRegistroService, RegistroService>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IRoleRepository, RoleRepository>();
@@ -254,6 +267,8 @@ var app = builder.Build();
 // se registra el error y la API arranca igual; los roles se crean en el próximo arranque.
 using (var scope = app.Services.CreateScope())
 {
+    // Un proceso sin pedido: los sembradores ven todos los clientes (SPEC 09, A2).
+    scope.ServiceProvider.GetRequiredService<ContextoCliente>().VerTodosLosClientes();
     try
     {
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<AppUserRole>>();
@@ -310,6 +325,8 @@ app.UseCors("AllowAngularApp");  // Usa la política definida previamente
 app.UseHttpsRedirection();
 
 app.UseAuthentication();
+// Qué cliente ve cada pedido (SPEC 09, A2): después de autenticar y antes de autorizar.
+app.UseContextoCliente();
 app.UseAuthorization();
 app.MapControllers();
 // Configure the HTTP request pipeline.

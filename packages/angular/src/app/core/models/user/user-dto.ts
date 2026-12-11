@@ -13,6 +13,12 @@ export interface IUserDto {
    * sesión guardada antes del SPEC 06: el guard por rol espera a /me antes de decidir.
    */
   roles?: string[];
+  /**
+   * Cliente (empresa) del usuario (SPEC 09, A6): `null` en los administradores. Ausente en una sesión guardada antes
+   * del SPEC 09 (se completa con /me).
+   */
+  clienteId?: string | null;
+  clienteNombre?: string | null;
 }
 
 /**
@@ -21,9 +27,16 @@ export interface IUserDto {
  */
 export const ROL_FILTRO_SIN_ROL = 'sin-rol';
 
-/** Query de GET /api/Users (SPEC 07, B1 y B5). `orden`: `nombre` (por defecto), `usuario` o `email`, con `-` para descendente. */
+/** Filtro de cliente del listado de usuarios (SPEC 09, A6): `sin-cliente` son los administradores. */
+export const CLIENTE_FILTRO_SIN_CLIENTE = 'sin-cliente';
+
+/**
+ * Query de GET /api/Users (SPEC 07, B1 y B5; SPEC 09, A6). `orden`: `nombre` (por defecto), `usuario` o `email`, con
+ * `-` para descendente. `cliente`: el id de un cliente o `sin-cliente`.
+ */
 export interface IConsultaUsuarios extends IConsultaPagina {
   rol?: string;
+  cliente?: string;
 }
 
 /** Alta de un usuario por un administrador (POST /api/Users/register, SPEC 07, B6). */
@@ -38,6 +51,8 @@ export interface ICreateUserDto {
   imageUrl: string | null;
   /** Nombres de roles existentes (un rol inexistente responde 400). */
   roles: string[];
+  /** Cliente del usuario (SPEC 09, A6): `null` con el rol Admin; obligatorio sin él. */
+  clienteId: string | null;
 }
 
 /**
@@ -51,6 +66,8 @@ export interface IUpdateUserDto {
   phoneNumber: string;
   roles: string[];
   imageUrl: string | null;
+  /** Cómo queda el cliente del usuario (SPEC 09, A6): el panel lo manda siempre; `null` es "sin cliente". */
+  clienteId: string | null;
 }
 
 /** Usuario de un rol, para los avatares apilados de la tarjeta de Roles (hasta 5 por rol). */

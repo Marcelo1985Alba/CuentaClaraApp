@@ -18,7 +18,8 @@ async function preparar(page: Page, { tema }: { tema?: Tema } = {}): Promise<voi
   }, valores);
 }
 
-const RUTAS = ['auth/login', 'auth/create-account', 'auth/reset-password', 'auth/change-password/abc123'];
+// SPEC 09 (K3): ya no existen crear cuenta ni cambiar contraseña por link; restablecer es solo informativa.
+const RUTAS = ['auth/login', 'auth/reset-password'];
 
 const TAMANOS: [number, number][] = [
   [2560, 1440], [1920, 1080], [1440, 900], [1366, 657], [1280, 540],
@@ -103,7 +104,7 @@ function nombresAnimaciones(elemento: Locator): Promise<{ nombre: string; estado
 
 test.describe('Login: sin scroll y responsive', () => {
   for (const tema of ['light', 'dark'] as const) {
-    test(`las 4 rutas /auth/* no tienen scroll en 10 tamaños (tema ${tema})`, async ({ page }) => {
+    test(`las rutas /auth/* (login y restablecer) no tienen scroll en 10 tamaños (tema ${tema})`, async ({ page }) => {
       test.setTimeout(240_000);
       // Sin movimiento: se mide el layout final, sin los desplazamientos de las entradas.
       await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -229,7 +230,9 @@ test.describe('Login: formulario', () => {
     await expect(page.getByRole('button', { name: 'Crear una cuenta' })).toHaveCount(0);
     await expect(page.getByText(/Google|Microsoft/)).toHaveCount(0);
 
+    // SPEC 09 (K3): #/auth/create-account ya no existe y vuelve al login.
     await page.goto('/#/auth/create-account');
+    await expect(page).toHaveURL(/#\/auth\/login$/);
     await formularioListo(page);
     await expect(page.getByText(/Google|Microsoft/)).toHaveCount(0);
   });

@@ -3,6 +3,8 @@
     <user-avatar *ngIf="showAvatar" [usuario]="user" [tamano]="40"></user-avatar>
     <div class="user-datos">
       <div class="user-name">{{ nombre }}</div>
+      <!-- La empresa del usuario cliente, debajo del nombre (SPEC 09, F4). Un administrador no tiene. -->
+      <div class="user-empresa" *ngIf="empresa">{{ empresa }}</div>
       <div class="user-email" *ngIf="user?.email">{{ user?.email }}</div>
       <span class="user-rol" [attr.data-rol]="admin ? 'admin' : 'cliente'">{{ rol }}</span>
     </div>

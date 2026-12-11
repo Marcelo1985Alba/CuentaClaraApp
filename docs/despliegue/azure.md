@@ -115,11 +115,25 @@ El script:
 
 Con `-SoloArmar` solo arma el zip, en `%TEMP%\cuentaclara-publicar\cuentaclara.zip`, para probarlo en local con `CuentaClara.API.exe --urls https://localhost:7443`.
 
-Si la versión trae migraciones nuevas, hay que correrlas (punto 4) **antes** de publicar.
+Si la versión trae migraciones nuevas, hay que correrlas (punto 4) **antes** de publicar. Si además mueven datos, seguí el punto 5 bis.
 
-## 6. Usuarios del equipo
+## 5 bis. Versión con una migración que mueve datos (SPEC 09)
 
-Entrar como `admin` y, en Administración › Usuarios, crear un usuario para cada compañero (rol `Cliente` o `Admin`) y pasarle su contraseña. No hay correo: la contraseña se entrega a mano.
+Una migración como `ClientesSeparados` cambia tablas que ya tienen datos (crea "Cliente de pruebas", mueve usuarios y liquidaciones, cambia índices únicos). La app vieja no puede correr contra la base nueva, ni la nueva contra la vieja, así que se hace con la app detenida:
+
+1. **Probarla antes en la base local** (backup con `BACKUP DATABASE ... COPY_ONLY`, `dotnet ef database update`, revisar los datos y recorrer la app).
+2. **Anotar la hora UTC** de inicio. Si algo sale mal, la base se puede restaurar a ese momento (restauración a un punto en el tiempo de Azure SQL). Ojo: restaurar crea una base **nueva**; antes de hacerlo, confirmá que quede con la oferta gratis, porque si no tiene costo.
+3. **Detener la app:** `& $az webapp stop -g cuentaclara -n cuentaclara`.
+4. **Migrar** con la regla temporal de firewall, como en el punto 4 (crear la regla, `dotnet ef database update`, borrar la regla). Para ver qué SQL va a correr: `dotnet ef migrations script <anterior> <nueva> --idempotent`.
+5. **Publicar** con `publicar-azure.ps1` (punto 5).
+6. **Arrancar:** `& $az webapp start -g cuentaclara -n cuentaclara`, y recorrer la app (login de admin, Clientes, un usuario de "Cliente de pruebas", Historial, Registro de acciones).
+7. **Revisar "Cliente de pruebas"** en Administración › Clientes: tiene todos los usuarios que no eran `Admin` (los compañeros que probaban la app). Pasá cada uno a su cliente, o dale el rol `Admin` si es del equipo de CuentaClara.
+
+Si la regla de firewall quedó creada por un error a mitad de camino, borrala igual: `& $az sql server firewall-rule delete -g cuentaclara -s cuentaclara-westus3 -n PcMigraciones`.
+
+## 6. Clientes y usuarios
+
+Desde el SPEC 09 cada empresa es un cliente con sus propios datos. Entrar como `admin` y seguir `docs/operacion/clientes.md`: crear el cliente en Administración › Clientes y, desde su panel, sus usuarios. Los compañeros de CuentaClara son usuarios con el rol `Admin` y sin cliente. No hay correo: la contraseña se entrega a mano.
 
 ## Límites y qué hacer si algo falla
 

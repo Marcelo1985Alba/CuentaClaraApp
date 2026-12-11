@@ -22,25 +22,20 @@ export class UnauthenticatedContentComponent {
   constructor(private router: Router) { }
 
   get description() {
-    const path = this.ruta;
-    switch (path) {
-      case 'reset-password': return $localize`Ingresá el correo electrónico con el que te registraste y te enviaremos por correo un enlace para restablecer tu contraseña.`;
-      default: return '';
-    }
+    return '';
   }
 
   get title() {
     const path = this.ruta;
     switch (path) {
       case 'login': return $localize`Iniciar sesión`;
-      case 'reset-password': return $localize`Restablecer contraseña`;
-      case 'create-account': return $localize`Crear una cuenta`;
-      case 'change-password': return $localize`Cambiar contraseña`;
+      // Informativa (SPEC 09, K3): las claves las da y las restablece el administrador.
+      case 'reset-password': return $localize`¿Olvidaste tu contraseña?`;
       default: return '';
     }
   }
 
-  /** Segmento que sigue a /auth (change-password lleva además el código de recuperación al final). */
+  /** Segmento que sigue a /auth. */
   private get ruta(): string {
     return this.router.url.split(/[?#]/)[0].split('/')[2] ?? '';
   }

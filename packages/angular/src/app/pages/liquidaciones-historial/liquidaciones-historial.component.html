@@ -148,6 +148,17 @@
           [calculateCellValue]="procesadoraTexto"
           [hidingPriority]="7"
         ></dxi-column>
+        <!-- Cliente (SPEC 09, F4): solo con el administrador en "Todos los clientes". -->
+        <dxi-column
+          dataField="clienteNombre"
+          caption="Cliente"
+          i18n-caption
+          calculateSortValue="cliente"
+          cssClass="cc-col-cliente"
+          [visible]="conCliente"
+          [showInColumnChooser]="conCliente"
+          [hidingPriority]="9"
+        ></dxi-column>
         <dxi-column dataField="numeroLiquidacion" caption="N.º de liquidación" i18n-caption></dxi-column>
         <dxi-column
           dataField="numeroComercio"

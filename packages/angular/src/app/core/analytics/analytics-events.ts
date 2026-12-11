@@ -6,7 +6,7 @@ export interface AnalyticsEvents {
   api_error: { endpoint: string; method: string; status: number };
   user_save: { result: 'ok' | 'error' };
   role_create: { result: 'ok' | 'error' };
-  form_validation_error: { form: 'login' | 'user' | 'role'; field: string };
+  form_validation_error: { form: 'login' | 'user' | 'role' | 'cliente' | 'clave'; field: string };
   photo_upload: { result: 'ok' | 'error'; reason?: 'server' | 'network' };
 }
 

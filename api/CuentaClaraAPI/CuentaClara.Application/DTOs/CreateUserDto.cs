@@ -15,6 +15,9 @@
         /// <summary>Opcional.</summary>
         public string? ImageUrl { get; set; }
 
+        /// <summary>Cliente del usuario (SPEC 09, A6): obligatorio sin el rol Admin y prohibido con Admin.</summary>
+        public Guid? ClienteId { get; set; }
+
         /// <summary>Nombres de roles existentes. Un rol inexistente responde 400.</summary>
         public List<string> Roles { get; set; } = [];
     }

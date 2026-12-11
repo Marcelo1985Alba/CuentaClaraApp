@@ -22,6 +22,10 @@
         public int SinClasificar { get; set; }
 
         public string SubidoPorNombre { get; set; } = null!;
+
+        /// <summary>Nombre del cliente dueño (SPEC 09, A3): el historial lo muestra con "Todos los clientes".</summary>
+        public string? ClienteNombre { get; set; }
+
         public DateTime FechaCargaUtc { get; set; }
     }
 }

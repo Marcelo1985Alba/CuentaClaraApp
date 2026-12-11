@@ -1,10 +1,14 @@
 ﻿using System.Globalization;
 using System.Security.Cryptography;
+using CuentaClara.Application.Clientes;
+using CuentaClara.Application.Comun;
 using CuentaClara.Application.DTOs.Comun;
 using CuentaClara.Application.DTOs.Liquidaciones;
 using CuentaClara.Application.Interfaces;
 using CuentaClara.Application.Liquidaciones;
+using CuentaClara.Application.Registro;
 using CuentaClara.Domain.Entities.Liquidaciones;
+using CuentaClara.Domain.Entities.Registro;
 using CuentaClara.Domain.Interfaces;
 
 namespace CuentaClara.Application.Services
@@ -12,6 +16,8 @@ namespace CuentaClara.Application.Services
     /// <summary>
     /// Lectura, control de cuadre, duplicados, guardado con correcciones, recategorización, borrado y descargas
     /// de las liquidaciones (SPEC 03). Los errores de negocio vuelven en la tupla, sin excepciones.
+    /// Cada liquidación es de un cliente (SPEC 09): se guarda en el cliente del contexto, los filtros globales de EF
+    /// esconden las de otros clientes y cada modificación (y cada descarga de un Admin) queda en el registro.
     /// </summary>
     public class LiquidacionService : ILiquidacionService
     {
@@ -33,33 +39,44 @@ namespace CuentaClara.Application.Services
         private readonly IEnumerable<ILectorLiquidacion> _lectores;
         private readonly IExportadorLiquidacionExcel _exportador;
         private readonly IGeneradorEjemplos _generador;
+        private readonly IContextoCliente _contexto;
+        private readonly IRegistroAcciones _registro;
 
         public LiquidacionService(
             ILiquidacionRepository liquidaciones,
             ICuentaContableRepository cuentas,
             IEnumerable<ILectorLiquidacion> lectores,
             IExportadorLiquidacionExcel exportador,
-            IGeneradorEjemplos generador)
+            IGeneradorEjemplos generador,
+            IContextoCliente contexto,
+            IRegistroAcciones registro)
         {
             _liquidaciones = liquidaciones;
             _cuentas = cuentas;
             _lectores = lectores;
             _exportador = exportador;
             _generador = generador;
+            _contexto = contexto;
+            _registro = registro;
         }
 
         public async Task<(bool Success, LiquidacionPreviewDto? Preview, string? ErrorMessage, Guid? LiquidacionExistenteId)> LeerAsync(
             Procesadora procesadora, string nombreArchivo, byte[] contenido)
         {
+            // Con "Todos los clientes" no se sabe en qué cliente se importaría (SPEC 09, A3).
+            if (_contexto.ClienteElegido() is not { } clienteId)
+                return (false, null, MensajesClientes.ElegiClienteParaImportar, null);
+
             var (liquidacion, error) = Construir(procesadora, nombreArchivo, contenido, null);
             if (liquidacion == null)
                 return (false, null, error, null);
 
+            liquidacion.ClienteId = clienteId;
             var existente = await BuscarDuplicadaAsync(liquidacion);
             if (existente != null)
                 return (false, null, MensajesLiquidacion.Duplicada, existente);
 
-            var cuentas = await CuentasPorCategoriaAsync();
+            var cuentas = await CuentasPorCategoriaAsync(clienteId);
             var preview = new LiquidacionPreviewDto();
             CompletarPreview(preview, liquidacion, cuentas);
             return (true, preview, null, null);
@@ -69,10 +86,14 @@ namespace CuentaClara.Application.Services
             Procesadora procesadora, string nombreArchivo, byte[] contenido,
             IReadOnlyList<CorreccionDto> correcciones, UsuarioActual usuario)
         {
+            if (_contexto.ClienteElegido() is not { } clienteId)
+                return (false, null, MensajesClientes.ElegiClienteParaImportar, null);
+
             var (liquidacion, error) = Construir(procesadora, nombreArchivo, contenido, correcciones);
             if (liquidacion == null)
                 return (false, null, error, null);
 
+            liquidacion.ClienteId = clienteId;
             var existente = await BuscarDuplicadaAsync(liquidacion);
             if (existente != null)
                 return (false, null, MensajesLiquidacion.Duplicada, existente);
@@ -88,6 +109,9 @@ namespace CuentaClara.Application.Services
                 ContentType = FormatosLiquidacion.ContentType(liquidacion.Formato)
             };
 
+            // El registro va en el mismo SaveChanges: si la liquidación no se guarda, tampoco el registro.
+            await _registro.AgregarAsync(TipoAccion.LiquidacionGuardada, liquidacion.Id.ToString(),
+                $"{Describir(liquidacion)} ({liquidacion.Conceptos.Count} conceptos).");
             if (!await _liquidaciones.AgregarAsync(liquidacion))
             {
                 // Otra petición la guardó entre el control de duplicados y el guardado.
@@ -107,7 +131,7 @@ namespace CuentaClara.Application.Services
 
             // Lanzan ArgumentException (400 en ErrorHandlerMiddleware) si el paginado, el orden o el período no son válidos.
             var criterio = consulta.Criterio();
-            var filtro = consulta.Filtro();
+            var filtro = consulta.Filtro(busquedaIncluyeCliente: _contexto.VerTodos);
 
             var (filas, total) = await _liquidaciones.ListarAsync(filtro, criterio);
             var items = filas.Select(l => new LiquidacionResumenDto
@@ -122,6 +146,7 @@ namespace CuentaClara.Application.Services
                 ImporteNeto = l.ImporteNeto,
                 SinClasificar = l.SinClasificar,
                 SubidoPor = l.SubidoPorNombre,
+                ClienteNombre = l.ClienteNombre,
                 FechaCarga = DateTime.SpecifyKind(l.FechaCargaUtc, DateTimeKind.Utc)
             }).ToList();
 
@@ -197,7 +222,7 @@ namespace CuentaClara.Application.Services
             if (liquidacion == null)
                 return (false, null, NoEncontrada);
 
-            var cuentas = await CuentasPorCategoriaAsync();
+            var cuentas = await CuentasPorCategoriaAsync(liquidacion.ClienteId);
             var dto = new LiquidacionDto
             {
                 Id = liquidacion.Id,
@@ -220,13 +245,18 @@ namespace CuentaClara.Application.Services
             if (liquidacion == null || concepto == null)
                 return (false, null, "Concepto no encontrado.", true);
 
+            var anterior = concepto.Categoria;
             concepto.Categoria = categoria;
             concepto.ClasificadoManual = true;
-            // Las columnas guardadas se recalculan y se guardan en la misma transacción que el concepto (SPEC 07, B4).
+            // Las columnas guardadas se recalculan y se guardan en la misma transacción que el concepto (SPEC 07, B4),
+            // junto con el registro de la acción (SPEC 09, R1).
             TotalesLiquidacion.Recalcular(liquidacion);
+            await _registro.AgregarAsync(TipoAccion.ConceptoRecategorizado, liquidacion.Id.ToString(),
+                $"{Describir(liquidacion)}, concepto {concepto.Orden}: {Categorias.Nombre(anterior)} → {Categorias.Nombre(categoria)}.",
+                new ClienteAfectado(liquidacion.ClienteId, null));
             await _liquidaciones.GuardarCambiosAsync();
 
-            var cuentas = await CuentasPorCategoriaAsync();
+            var cuentas = await CuentasPorCategoriaAsync(liquidacion.ClienteId);
             var dto = MapearConcepto<ConceptoActualizadoDto>(concepto, cuentas, conId: true);
             dto.TotalDeducciones = liquidacion.TotalDeducciones;
             dto.SinClasificar = liquidacion.ConceptosSinClasificar;
@@ -235,6 +265,12 @@ namespace CuentaClara.Application.Services
 
         public async Task<(bool Success, string? ErrorMessage)> BorrarAsync(Guid id)
         {
+            var liquidacion = await _liquidaciones.ObtenerParaEditarAsync(id);
+            if (liquidacion == null)
+                return (false, NoEncontrada);
+
+            await _registro.AgregarAsync(TipoAccion.LiquidacionBorrada, liquidacion.Id.ToString(),
+                $"{Describir(liquidacion)}.", new ClienteAfectado(liquidacion.ClienteId, null));
             return await _liquidaciones.BorrarAsync(id)
                 ? (true, null)
                 : (false, NoEncontrada);
@@ -246,7 +282,8 @@ namespace CuentaClara.Application.Services
             if (liquidacion == null)
                 return (false, null, NoEncontrada);
 
-            var cuentas = await _cuentas.ListarAsync();
+            var cuentas = await PlanDeCuentas.DelClienteAsync(_cuentas, liquidacion.ClienteId);
+            await RegistrarDescargaAsync(liquidacion, $"Excel de {Describir(liquidacion)}.");
             return (true, _exportador.Exportar(liquidacion, cuentas), null);
         }
 
@@ -256,6 +293,7 @@ namespace CuentaClara.Application.Services
             if (liquidacion?.Archivo == null)
                 return (false, null, NoEncontrada);
 
+            await RegistrarDescargaAsync(liquidacion, $"Original de {Describir(liquidacion)} ({liquidacion.NombreArchivo}).");
             return (true, new ArchivoDescarga(liquidacion.Archivo.Contenido, liquidacion.Archivo.ContentType, liquidacion.NombreArchivo), null);
         }
 
@@ -362,18 +400,35 @@ namespace CuentaClara.Application.Services
             return (liquidacion, null);
         }
 
-        /// <summary>Id de la liquidación guardada con el mismo hash, o con la misma procesadora y número.</summary>
+        /// <summary>
+        /// Id de la liquidación del mismo cliente guardada con el mismo hash, o con la misma procesadora y número
+        /// (los duplicados son por cliente, SPEC 09, A3).
+        /// </summary>
         private async Task<Guid?> BuscarDuplicadaAsync(Liquidacion liquidacion)
         {
-            return await _liquidaciones.ObtenerIdPorHashAsync(liquidacion.HashSha256)
-                ?? await _liquidaciones.ObtenerIdPorNumeroAsync(liquidacion.Procesadora, liquidacion.NumeroLiquidacion);
+            return await _liquidaciones.ObtenerIdPorHashAsync(liquidacion.ClienteId, liquidacion.HashSha256)
+                ?? await _liquidaciones.ObtenerIdPorNumeroAsync(liquidacion.ClienteId, liquidacion.Procesadora, liquidacion.NumeroLiquidacion);
         }
 
-        private async Task<Dictionary<CategoriaConcepto, CuentaContable>> CuentasPorCategoriaAsync()
+        /// <summary>El plan de cuentas del cliente de la liquidación, con el modelo para las categorías que le falten.</summary>
+        private async Task<Dictionary<CategoriaConcepto, CuentaContable>> CuentasPorCategoriaAsync(Guid clienteId)
         {
-            var cuentas = await _cuentas.ListarAsync();
+            var cuentas = await PlanDeCuentas.DelClienteAsync(_cuentas, clienteId);
             return cuentas.ToDictionary(c => c.Categoria);
         }
+
+        /// <summary>Las descargas de un Admin de la liquidación de un cliente quedan en el registro (SPEC 09, R1).</summary>
+        private async Task RegistrarDescargaAsync(Liquidacion liquidacion, string detalle)
+        {
+            if (_contexto.EsAdmin)
+                await _registro.RegistrarAsync(TipoAccion.ArchivoDescargado, liquidacion.Id.ToString(), detalle,
+                    new ClienteAfectado(liquidacion.ClienteId, null));
+        }
+
+        /// <summary>"Mercado Pago N° 123 del 05/11/2026", para el registro.</summary>
+        private static string Describir(Liquidacion liquidacion) =>
+            $"{Procesadoras.Nombre(liquidacion.Procesadora)} N° {liquidacion.NumeroLiquidacion} del " +
+            liquidacion.FechaLiquidacion.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
         /// <summary>Cabecera, conceptos y valores derivados (formatos.md 1.6): neto calculado, diferencia y deducciones.</summary>
         private static void CompletarPreview(

@@ -40,6 +40,11 @@ export class UserMenuSectionComponent {
     return esAdmin(this.user);
   }
 
+  /** Nombre de la empresa del usuario cliente (SPEC 09, F4); vacío para un administrador. */
+  get empresa(): string {
+    return this.admin ? '' : (this.user?.clienteNombre ?? '');
+  }
+
 }
 
 @NgModule({

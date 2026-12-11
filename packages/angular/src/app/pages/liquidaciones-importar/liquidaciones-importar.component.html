@@ -7,6 +7,25 @@
       i18n-descripcion
     ></cc-encabezado-pagina>
 
+    <!-- El administrador en "Todos los clientes" no puede importar: primero elige el cliente (SPEC 09, F4). -->
+    <div *ngIf="contexto?.todos; else asistente" class="cc-importar-sin-cliente">
+      <cc-estado-vacio
+        tipo="vacio"
+        titulo="Elegí un cliente para importar"
+        i18n-titulo
+        texto="Cada liquidación se guarda en un cliente, con su plan de cuentas. Elegilo acá o en el selector de clientes."
+        i18n-texto
+      >
+        <selector-cliente class="cc-importar-selector" variante="toolbar"></selector-cliente>
+      </cc-estado-vacio>
+    </div>
+
+    <ng-template #asistente>
+    <p *ngIf="contexto?.cliente as cliente" class="cc-importar-para" role="note">
+      <i class="dx-icon-home" aria-hidden="true"></i>
+      <span i18n>Vas a importar para <strong>{{ cliente.nombre }}</strong>.</span>
+    </p>
+
     <wizard-steps [pasos]="pasos" [actual]="paso"></wizard-steps>
 
     <ng-container [ngSwitch]="paso">
@@ -420,5 +439,6 @@
         </div>
       </section>
     </ng-container>
+    </ng-template>
   </div>
 </div>

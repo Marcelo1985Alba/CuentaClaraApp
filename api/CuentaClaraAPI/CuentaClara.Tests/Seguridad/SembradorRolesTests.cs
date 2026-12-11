@@ -1,4 +1,6 @@
-﻿using CuentaClara.Domain.Entities;
+﻿using CuentaClara.Application.Clientes;
+using CuentaClara.Domain.Entities;
+using CuentaClara.Infrastructure.Clientes;
 using CuentaClara.Infrastructure.Data;
 using CuentaClara.Infrastructure.Models;
 using CuentaClara.Infrastructure.Security;
@@ -22,6 +24,7 @@ namespace CuentaClara.Tests.Seguridad
             var nombreBase = $"roles-{Guid.NewGuid()}";
             var servicios = new ServiceCollection();
             servicios.AddLogging();
+            servicios.AddScoped<IContextoCliente>(_ => ContextoCliente.Sistema());
             servicios.AddDbContext<ApplicationDbContext>(o => o.UseInMemoryDatabase(nombreBase));
             servicios.AddIdentityCore<AppUser>()
                 .AddRoles<AppUserRole>()

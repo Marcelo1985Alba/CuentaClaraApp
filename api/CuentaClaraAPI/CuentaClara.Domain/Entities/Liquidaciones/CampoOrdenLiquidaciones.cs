@@ -10,6 +10,9 @@
         ImporteBruto,
         TotalDeducciones,
         ImporteNeto,
-        SinClasificar
+        SinClasificar,
+
+        /// <summary>Nombre del cliente (SPEC 09, A3).</summary>
+        Cliente
     }
 }

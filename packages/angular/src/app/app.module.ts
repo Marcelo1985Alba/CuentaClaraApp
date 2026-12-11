@@ -9,8 +9,6 @@ import { SideNavOuterToolbarModule, SingleCardModule } from './layouts';
 import {
   AppFooterModule,
   ResetPasswordFormModule,
-  CreateAccountFormModule,
-  ChangePasswordFormModule,
   LoginFormModule,
 } from './components';
 
@@ -42,8 +40,6 @@ import { PlanCuentasModule } from './pages/plan-cuentas/plan-cuentas.component';
     SingleCardModule,
     AppFooterModule,
     ResetPasswordFormModule,
-    CreateAccountFormModule,
-    ChangePasswordFormModule,
     LoginFormModule,
     UnauthenticatedContentModule,
 

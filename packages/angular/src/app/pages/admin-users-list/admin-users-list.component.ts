@@ -9,9 +9,13 @@ import { DxDataGridComponent, DxDataGridModule, DxDataGridTypes } from 'devextre
 import { DxSelectBoxModule, DxSelectBoxTypes } from 'devextreme-angular/ui/select-box';
 import { DxTextBoxModule, DxTextBoxTypes } from 'devextreme-angular/ui/text-box';
 import CustomStore from 'devextreme/data/custom_store';
+import DataSource from 'devextreme/data/data_source';
 import type { LoadOptions } from 'devextreme/common/data';
 import { UsersService, TAKE_MAXIMO_USUARIOS } from './users.service';
-import { IUserDto, ROL_FILTRO_SIN_ROL } from 'src/app/core/models/user/user-dto';
+import { CLIENTE_FILTRO_SIN_CLIENTE, IUserDto, ROL_FILTRO_SIN_ROL } from 'src/app/core/models/user/user-dto';
+import { IClienteElegido } from 'src/app/core/clientes/cliente';
+import { ClientesService } from 'src/app/core/clientes/clientes.service';
+import { OpcionCliente, crearFuenteClientes, textoOpcionCliente } from 'src/app/core/clientes/fuente-clientes';
 import { etiquetaRol, nombreCompleto } from 'src/app/core/models/user/usuarios';
 import { ROL_ADMIN, ROL_CLIENTE } from 'src/app/core/auth/roles';
 import { SesionService } from 'src/app/core/auth/sesion.service';
@@ -56,6 +60,9 @@ const ESPERA_BUSQUEDA_MS = 300;
 /** Valor del filtro de rol que no filtra (el select no acepta `null` como valor elegido). */
 const ROL_TODOS = 'todos';
 
+/** Lo mismo para el filtro de cliente (SPEC 09, F3). */
+const CLIENTE_TODOS = 'todos';
+
 interface OpcionRol {
   valor: string;
   texto: string;
@@ -98,6 +105,10 @@ function vistaInicial(): VistaUsuarios {
  *   (IntersectionObserver) llega a la vista.
  * La vista se recuerda en `localStorage['cc-usuarios-vista']`; `?rol=<nombre>` preselecciona el filtro (lo usa
  * "Ver usuarios" de Roles). El detalle, la edición, el alta y el borrado van en `usuario-panel` (U2).
+ *
+ * SPEC 09, F3: columna "Cliente", el cliente en las tarjetas y el filtro "Cliente" (con "Administradores (sin
+ * cliente)"); `?cliente=<id>|sin-cliente` lo preselecciona (lo usa "Ver usuarios" de Clientes). Con un cliente en el
+ * filtro, "Agregar usuario" lo trae elegido.
  * Estilos en theme/styles/_admin.scss.
  */
 @Component({
@@ -118,6 +129,8 @@ export class AdminUsersListComponent implements OnInit, AfterViewInit, OnDestroy
     actualizar: $localize`Actualizar`,
     buscar: $localize`Buscar usuarios`,
     filtroRol: $localize`Filtrar por rol`,
+    filtroCliente: $localize`Filtrar por cliente`,
+    sinClientes: $localize`Ningún cliente coincide.`,
     vista: $localize`Vista de la lista`,
     lista: $localize`Usuarios`,
     cargando: $localize`Cargando…`,
@@ -143,6 +156,17 @@ export class AdminUsersListComponent implements OnInit, AfterViewInit, OnDestroy
   rol = ROL_TODOS;
 
   opcionesRol: OpcionRol[] = AdminUsersListComponent.opcionesBase();
+
+  /** Filtro de cliente: `todos`, `sin-cliente` o el id de un cliente. */
+  cliente = CLIENTE_TODOS;
+
+  readonly textoCliente = textoOpcionCliente;
+
+  /** Opciones del filtro de cliente: las dos fijas y los clientes, con búsqueda remota. */
+  readonly fuenteClientes: DataSource<OpcionCliente, string>;
+
+  /** Cliente que trae elegido el alta (el del filtro, si es uno). */
+  clienteAlta: IClienteElegido | null = null;
 
   /** Orden de la última carga de la grilla; las tarjetas lo reusan (por defecto, `nombre`). */
   orden: string | undefined;
@@ -196,6 +220,9 @@ export class AdminUsersListComponent implements OnInit, AfterViewInit, OnDestroy
   /** Quien abrió el panel: recibe el foco al cerrarlo. */
   private disparador: HTMLElement | null = null;
 
+  /** Nombre del cliente del filtro (para el alta). */
+  private nombreClienteFiltro = '';
+
   constructor(
     private usuarios: UsersService,
     private morph: MorphService,
@@ -204,7 +231,15 @@ export class AdminUsersListComponent implements OnInit, AfterViewInit, OnDestroy
     private router: Router,
     private location: Location,
     private zone: NgZone,
-  ) { }
+    clientes: ClientesService,
+  ) {
+    this.fuenteClientes = crearFuenteClientes(clientes, {
+      extras: [
+        { id: CLIENTE_TODOS, nombre: $localize`Todos los clientes`, especial: true },
+        { id: CLIENTE_FILTRO_SIN_CLIENTE, nombre: $localize`Administradores (sin cliente)`, especial: true },
+      ],
+    });
+  }
 
   /** Estado de la lista (el de error va aparte, con su mensaje). */
   get estado(): 'vacio' | 'sin-resultados' | null {
@@ -215,7 +250,7 @@ export class AdminUsersListComponent implements OnInit, AfterViewInit, OnDestroy
   }
 
   get hayFiltros(): boolean {
-    return !!this.busqueda || this.rol !== ROL_TODOS;
+    return !!this.busqueda || this.rol !== ROL_TODOS || this.cliente !== CLIENTE_TODOS;
   }
 
   private static opcionesBase(): OpcionRol[] {
@@ -238,11 +273,17 @@ export class AdminUsersListComponent implements OnInit, AfterViewInit, OnDestroy
     }
     this.suscripciones.push(
       this.busquedas.pipe(debounceTime(ESPERA_BUSQUEDA_MS)).subscribe(() => this.aplicarBusqueda()),
-      // `?rol=<nombre>` (desde "Ver usuarios" de Roles). La primera emisión es síncrona: arranca la primera carga.
+      // `?rol=<nombre>` (desde "Ver usuarios" de Roles) y `?cliente=<id>|sin-cliente` (desde Clientes). La primera
+      // emisión es síncrona: arranca la primera carga.
       this.route.queryParamMap.subscribe((parametros) => {
         const rol = this.rolDeParametro(parametros.get('rol'));
-        if (rol !== this.rol || this.turno === 0) {
+        const cliente = parametros.get('cliente')?.trim() || CLIENTE_TODOS;
+        if (rol !== this.rol || cliente !== this.cliente || this.turno === 0) {
           this.rol = rol;
+          if (cliente !== this.cliente) {
+            this.nombreClienteFiltro = '';
+          }
+          this.cliente = cliente;
           this.recargar();
         }
       }),
@@ -261,6 +302,7 @@ export class AdminUsersListComponent implements OnInit, AfterViewInit, OnDestroy
     this.suscripciones.forEach((s) => s.unsubscribe());
     this.pedidoTarjetas?.unsubscribe();
     this.observador?.disconnect();
+    this.fuenteClientes.dispose();
   }
 
   nombre(usuario: IUserDto): string {
@@ -302,10 +344,24 @@ export class AdminUsersListComponent implements OnInit, AfterViewInit, OnDestroy
     this.recargar();
   }
 
+  alCambiarCliente(e: DxSelectBoxTypes.ValueChangedEvent): void {
+    const cliente = (e.value as string | null) ?? CLIENTE_TODOS;
+    const opcion = e.component.option('selectedItem') as OpcionCliente | null;
+    this.nombreClienteFiltro = opcion && !opcion.especial ? opcion.nombre : '';
+    if (cliente === this.cliente) {
+      return;
+    }
+    this.cliente = cliente;
+    this.sincronizarUrl();
+    this.recargar();
+  }
+
   limpiarFiltros(): void {
     this.textoBusqueda = '';
     this.busqueda = '';
     this.rol = ROL_TODOS;
+    this.cliente = CLIENTE_TODOS;
+    this.nombreClienteFiltro = '';
     this.sincronizarUrl();
     this.recargar();
   }
@@ -383,6 +439,7 @@ export class AdminUsersListComponent implements OnInit, AfterViewInit, OnDestroy
     this.disparador = boton;
     const abrir = () => {
       this.usuarioPanel = null;
+      this.clienteAlta = this.clienteDelFiltro();
       this.modoPanel = 'alta';
       this.panelAbierto = true;
     };
@@ -496,6 +553,7 @@ export class AdminUsersListComponent implements OnInit, AfterViewInit, OnDestroy
           orden,
           busqueda: this.busqueda,
           rol: this.rolConsulta(),
+          cliente: this.clienteConsulta(),
         })).then(
           (pagina) => {
             if (turno === this.turno) {
@@ -537,6 +595,17 @@ export class AdminUsersListComponent implements OnInit, AfterViewInit, OnDestroy
     return this.rol === ROL_TODOS ? undefined : this.rol;
   }
 
+  private clienteConsulta(): string | undefined {
+    return this.cliente === CLIENTE_TODOS ? undefined : this.cliente;
+  }
+
+  /** El cliente del filtro, si es uno (no "Todos" ni "Administradores"). */
+  private clienteDelFiltro(): IClienteElegido | null {
+    return this.cliente === CLIENTE_TODOS || this.cliente === CLIENTE_FILTRO_SIN_CLIENTE
+      ? null
+      : { id: this.cliente, nombre: this.nombreClienteFiltro };
+  }
+
   /** `Admin`, `Cliente`, `sin-rol` u otro rol (que se suma a las opciones con su nombre). */
   private rolDeParametro(valor: string | null): string {
     const rol = valor?.trim();
@@ -553,12 +622,12 @@ export class AdminUsersListComponent implements OnInit, AfterViewInit, OnDestroy
     return rol;
   }
 
-  /** La URL refleja el filtro de rol sin navegar (así no se repite la transición de página). */
+  /** La URL refleja los filtros de rol y cliente sin navegar (así no se repite la transición de página). */
   private sincronizarUrl(): void {
     const rol = this.rolConsulta();
     const url = this.router.serializeUrl(this.router.createUrlTree([], {
       relativeTo: this.route,
-      queryParams: { rol: rol ?? null },
+      queryParams: { rol: rol ?? null, cliente: this.clienteConsulta() ?? null },
       queryParamsHandling: 'merge',
     }));
     this.location.replaceState(url);
@@ -581,6 +650,7 @@ export class AdminUsersListComponent implements OnInit, AfterViewInit, OnDestroy
       orden: this.orden,
       busqueda: this.busqueda,
       rol: this.rolConsulta(),
+      cliente: this.clienteConsulta(),
     }).subscribe({
       next: (pagina) => {
         if (turno !== this.turno) {
@@ -622,6 +692,7 @@ export class AdminUsersListComponent implements OnInit, AfterViewInit, OnDestroy
       orden: this.orden,
       busqueda: this.busqueda,
       rol: this.rolConsulta(),
+      cliente: this.clienteConsulta(),
     }));
     this.pedidoTarjetas = forkJoin(consultas).subscribe({
       next: (resultado) => {

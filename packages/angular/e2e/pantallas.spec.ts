@@ -1,6 +1,6 @@
 import { expect, Locator, Page, Route, test } from '@playwright/test';
 import {
-  API, ApiOverrides, consentRecord, contraste, DEMO_ADMIN, DEMO_USER, fail, fulfillJson, fulfillVacio,
+  API, ApiOverrides, CLAVE_ADMIN_CLIENTE, CLIENTE_DEMO, consentRecord, contraste, DEMO_ADMIN, DEMO_USER, fail, fulfillJson, fulfillVacio,
   liquidacionSintetica, LiquidacionMock, mockLiquidaciones, mockResumen, mockUsuarios, ok, OpcionesListaLiquidaciones,
   RESUMEN_LIQUIDACIONES, ROLES_MOCK, setupPage, UsuarioMock,
 } from './support';
@@ -120,6 +120,8 @@ const ANA: UsuarioMock = {
   phoneNumber: '1155551111',
   imageUrl: '',
   roles: ['Cliente'],
+  clienteId: CLIENTE_DEMO.id,
+  clienteNombre: CLIENTE_DEMO.nombre,
 };
 const BRUNO: UsuarioMock = {
   id: '20000000-0000-4000-8000-000000000002',
@@ -130,6 +132,8 @@ const BRUNO: UsuarioMock = {
   phoneNumber: '',
   imageUrl: null,
   roles: [],
+  clienteId: CLIENTE_DEMO.id,
+  clienteNombre: CLIENTE_DEMO.nombre,
 };
 const CARLA: UsuarioMock = {
   id: '20000000-0000-4000-8000-000000000003',
@@ -140,6 +144,8 @@ const CARLA: UsuarioMock = {
   phoneNumber: '1155553333',
   imageUrl: '',
   roles: ['Admin', 'Cliente'],
+  clienteId: null,
+  clienteNombre: null,
 };
 
 /** Copia nueva de los usuarios (los mocks de PUT y DELETE la modifican). */
@@ -227,9 +233,18 @@ interface Preparacion {
   almacenamiento?: Record<string, string>;
 }
 
-/** Almacenamiento antes de que arranque la app, solo en la primera carga de la pestaña (las recargas lo conservan). */
+/**
+ * Almacenamiento antes de que arranque la app, solo en la primera carga de la pestaña (las recargas lo conservan).
+ * Con un administrador, las pantallas del SPEC 07 se prueban operando como un cliente (SPEC 09, F2): en "Todos" Importar
+ * pide elegir uno antes del asistente, y esa vista la cubre clientes.spec.ts.
+ */
 async function preparar(page: Page, { usuario = DEMO_ADMIN, tema, almacenamiento = {} }: Preparacion = {}): Promise<void> {
-  const valores: Record<string, string> = { 'cc-consent': consentRecord('denied'), ...almacenamiento };
+  const admin = Array.isArray(usuario?.['roles']) && (usuario?.['roles'] as string[]).includes('Admin');
+  const valores: Record<string, string> = {
+    'cc-consent': consentRecord('denied'),
+    ...(admin ? { [CLAVE_ADMIN_CLIENTE]: JSON.stringify(CLIENTE_DEMO) } : {}),
+    ...almacenamiento,
+  };
   if (usuario) {
     valores.currentUser = JSON.stringify(usuario);
   }
@@ -815,7 +830,7 @@ test.describe('SPEC 07: capa compartida', () => {
     await panel.getByRole('button', { name: 'Guardar', exact: true }).click();
     const pedido = await put;
     expect(pedido.url()).toBe(`${API}/api/Users/${ANA.id}`);
-    expect(pedido.postDataJSON()).toMatchObject({ phoneNumber: '1144443333', roles: ['Cliente'] });
+    expect(pedido.postDataJSON()).toMatchObject({ phoneNumber: '1144443333', roles: ['Cliente'], clienteId: CLIENTE_DEMO.id });
     await verificarAviso(page, 'Usuario actualizado.', 'exito');
     await expect.poll(async () => (await animacionesDe(page, 'cc-fila-guardada', (a) => a.enFila && a.texto.includes('Ana Pérez'))).length)
       .toBeGreaterThan(0);
@@ -1371,7 +1386,7 @@ test.describe('SPEC 07: Plan de cuentas', () => {
     await listo(page, 'liquidaciones/plan-cuentas');
     const banda = page.locator('div.cc-banda-lectura[role="note"]');
     await expect(banda).toBeVisible();
-    await expect(banda).toHaveText(/Solo un administrador puede editar el plan de cuentas\./);
+    await expect(banda).toHaveText(/No tenés permiso para editar el plan de cuentas\./);
     await expect(banda.locator('.cc-banda-lectura-icono')).toHaveAttribute('aria-hidden', 'true');
     const fila = page.locator('.cc-plan-cuentas .dx-data-row').filter({ hasText: 'Arancel / comisión' });
     await fila.locator('td.cc-col-editable').first().click();
@@ -1549,6 +1564,9 @@ test.describe('SPEC 07: Usuarios', () => {
     await panel.locator('input[name="firstName"]').fill('Nuevo');
     await panel.locator('input[name="lastName"]').fill('Usuario');
     await panel.locator('input[name="email"]').fill('nuevo.usuario@example.com');
+    // SPEC 09 (F3): sin Admin, el cliente es obligatorio.
+    await panel.locator('.cc-usuario-cliente-campo .dx-texteditor-input').click();
+    await page.locator('.dx-selectbox-popup-wrapper .dx-list-item').filter({ hasText: CLIENTE_DEMO.nombre }).click();
     const post = page.waitForRequest((r) => r.method() === 'POST' && r.url() === `${API}/api/Users/register`);
     await panel.getByRole('button', { name: 'Crear usuario', exact: true }).click();
     expect((await post).postDataJSON()).toEqual({
@@ -1560,6 +1578,7 @@ test.describe('SPEC 07: Usuarios', () => {
       phoneNumber: '',
       imageUrl: null,
       roles: ['Cliente'],
+      clienteId: CLIENTE_DEMO.id,
     });
     await verificarAviso(page, 'Usuario creado.', 'exito');
   });
@@ -1576,6 +1595,8 @@ test.describe('SPEC 07: Usuarios', () => {
     await panel.locator('input[name="firstName"]').fill('Ana');
     await panel.locator('input[name="lastName"]').fill('Pérez');
     await panel.locator('input[name="email"]').fill('ana.perez@example.com');
+    await panel.locator('.cc-usuario-cliente-campo .dx-texteditor-input').click();
+    await page.locator('.dx-selectbox-popup-wrapper .dx-list-item').filter({ hasText: CLIENTE_DEMO.nombre }).click();
     await panel.locator('.cc-clave-generar').click();
     await panel.getByRole('button', { name: 'Crear usuario', exact: true }).click();
     const alerta = panel.locator('.cc-admin-alerta[role="alert"]');

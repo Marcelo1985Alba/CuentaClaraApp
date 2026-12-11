@@ -4,6 +4,10 @@
     public class Liquidacion
     {
         public Guid Id { get; set; }
+
+        /// <summary>Cliente dueño de la liquidación (SPEC 09, A1). FK a Clientes (ON DELETE NO ACTION).</summary>
+        public Guid ClienteId { get; set; }
+
         public Procesadora Procesadora { get; set; }
         public FormatoArchivo Formato { get; set; }
 

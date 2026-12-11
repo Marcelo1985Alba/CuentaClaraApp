@@ -17,6 +17,11 @@ import { DUR_BASE_MS } from 'src/app/core/motion/animations';
 import { avisar } from 'src/app/core/avisos/avisos';
 import { SpotlightModule } from 'src/app/core/motion/spotlight.directive';
 import { GridSkeletonModule } from 'src/app/components/utils/grid-skeleton/grid-skeleton.component';
+import { EstadoVacioModule } from 'src/app/components/utils/estado-vacio/estado-vacio.component';
+import { SelectorClienteModule } from 'src/app/components/library/selector-cliente/selector-cliente.component';
+import { ClienteSeleccionadoService } from 'src/app/core/clientes/cliente-seleccionado.service';
+import { ContextoCliente, ContextoClienteService } from 'src/app/core/clientes/contexto-cliente.service';
+import { confirm } from 'devextreme/ui/dialog';
 import {
   CategoriaConcepto,
   ConceptoDto,
@@ -168,17 +173,32 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
   /** Descarga en curso (para deshabilitar su botón): `<procesadora>-<formato>` o `excel`. */
   descargando: string | null = null;
 
+  /**
+   * Con qué cliente se importa (SPEC 09, F4): el administrador en "Todos los clientes" no puede importar y ve un
+   * estado vacío; con un cliente elegido, el asistente dice para quién importa. `null` hasta la primera emisión.
+   */
+  contexto: ContextoCliente | null = null;
+
   private cuentas = new Map<CategoriaConcepto, CuentaContableDto>();
 
   private lectura?: Subscription;
 
+  private pedidoPlan?: Subscription;
+
   private pausaExito = 0;
+
+  private readonly suscripciones = new Subscription();
+
+  /** Quita la guardia del selector de cliente al salir de la pantalla. */
+  private quitarGuardia?: () => void;
 
   constructor(
     private liquidaciones: LiquidacionesService,
     private planCuentas: PlanCuentasService,
     private router: Router,
     private host: ElementRef<HTMLElement>,
+    private contextoCliente: ContextoClienteService,
+    private seleccion: ClienteSeleccionadoService,
   ) {}
 
   get puedeAvanzar(): boolean {
@@ -195,19 +215,23 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    // La cuenta de cada categoría viene del plan de cuentas: se usa al cambiar una categoría en la revisión.
-    this.planCuentas.obtener().subscribe({
-      next: (response) => {
-        this.cuentas = new Map((response.data?.cuentas ?? []).map((c) => [c.categoria, c]));
-      },
-      error: () => {
-        this.cuentas.clear();
-      },
-    });
+    // Cada cambio de cliente (SPEC 09, F2) empieza de cero, con el plan de cuentas de ese cliente.
+    this.suscripciones.add(this.contextoCliente.contexto$.subscribe((contexto) => {
+      const primero = this.contexto === null;
+      this.contexto = contexto;
+      if (!primero) {
+        this.reiniciar();
+      }
+      this.cargarPlan();
+    }));
+    this.quitarGuardia = this.seleccion.registrarGuardia(() => this.confirmarCambioCliente());
   }
 
   ngOnDestroy(): void {
     this.lectura?.unsubscribe();
+    this.pedidoPlan?.unsubscribe();
+    this.suscripciones.unsubscribe();
+    this.quitarGuardia?.();
     window.clearTimeout(this.pausaExito);
   }
 
@@ -408,6 +432,50 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
     return nombreProcesadora(procesadora);
   }
 
+  /** La cuenta de cada categoría viene del plan de cuentas: se usa al cambiar una categoría en la revisión. */
+  private cargarPlan(): void {
+    this.pedidoPlan?.unsubscribe();
+    if (this.contexto?.todos) {
+      this.cuentas.clear();
+      return;
+    }
+    this.pedidoPlan = this.planCuentas.obtener().subscribe({
+      next: (response) => {
+        this.cuentas = new Map((response.data?.cuentas ?? []).map((c) => [c.categoria, c]));
+      },
+      error: () => {
+        this.cuentas.clear();
+      },
+    });
+  }
+
+  /**
+   * Guardia del selector de cliente (SPEC 09, F2): con una liquidación leída y sin guardar, confirma antes de
+   * cambiar de cliente.
+   */
+  private async confirmarCambioCliente(): Promise<boolean> {
+    if (!this.preview || this.liquidacionId || this.estadoGuardar !== 'inicial') {
+      return true;
+    }
+    return confirm(
+      $localize`Vas a perder la liquidación leída. ¿Cambiar de cliente igual?`,
+      $localize`Cambiar de cliente`,
+    );
+  }
+
+  /** Otro cliente: el asistente vuelve al primer paso sin animar (es otra pantalla, no un paso atrás). */
+  private reiniciar(): void {
+    window.clearTimeout(this.pausaExito);
+    this.descartarLectura();
+    this.procesadora = null;
+    this.liquidacionId = null;
+    this.guardando = false;
+    this.estadoGuardar = 'inicial';
+    this.cambiandoPaso = false;
+    this.direccion = null;
+    this.paso = 0;
+  }
+
   private leerArchivo(archivo: File): void {
     if (!this.procesadora) {
       return;
@@ -546,6 +614,8 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
     DxLoadIndicatorModule,
     DxSwitchModule,
     GridSkeletonModule,
+    EstadoVacioModule,
+    SelectorClienteModule,
     LiquidacionesPipesModule,
     WizardStepsModule,
     ContadorModule,

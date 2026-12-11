@@ -5,8 +5,6 @@ import { BrowserModule } from '@angular/platform-browser';
 import {
   LoginFormComponent,
   ResetPasswordFormComponent,
-  CreateAccountFormComponent,
-  ChangePasswordFormComponent,
 } from './components';
 import { AuthGuardService } from './services';
 import { RolGuardService } from './core/auth/rol.guard';
@@ -15,6 +13,8 @@ import { ROL_ADMIN } from './core/auth/roles';
 import { SideNavOuterToolbarComponent, UnauthenticatedContentComponent } from './layouts';
 
 import { AdminUsersListComponent } from './pages/admin-users-list/admin-users-list.component';
+import { AdminClientesComponent } from './pages/admin-clientes/admin-clientes.component';
+import { AdminRegistroComponent } from './pages/admin-registro/admin-registro.component';
 import { CookiePolicyComponent } from './pages/cookie-policy/cookie-policy.component';
 import { LiquidacionesImportarComponent } from './pages/liquidaciones-importar/liquidaciones-importar.component';
 import { LiquidacionesHistorialComponent } from './pages/liquidaciones-historial/liquidaciones-historial.component';
@@ -36,18 +36,9 @@ const routes: Routes = [
         canActivate: [AuthGuardService],
       },
       {
+        // Informativa (SPEC 09, K3). create-account y change-password/:recoveryCode se quitaron: caen en el comodín.
         path: 'reset-password',
         component: ResetPasswordFormComponent,
-        canActivate: [AuthGuardService],
-      },
-      {
-        path: 'create-account',
-        component: CreateAccountFormComponent,
-        canActivate: [AuthGuardService],
-      },
-      {
-        path: 'change-password/:recoveryCode',
-        component: ChangePasswordFormComponent,
         canActivate: [AuthGuardService],
       },
       {
@@ -79,6 +70,13 @@ const routes: Routes = [
       },
       // Administración (SPEC 06, N5): solo Admin. La API también lo exige (B3).
       {
+        // Clientes (SPEC 09, F1).
+        path: 'admin-clientes',
+        component: AdminClientesComponent,
+        canActivate: [AuthGuardService, RolGuardService],
+        data: { roles: [ROL_ADMIN] },
+      },
+      {
         path: 'admin-role-list',
         component: AdminRolesListComponent,
         canActivate: [AuthGuardService, RolGuardService],
@@ -87,6 +85,13 @@ const routes: Routes = [
       {
         path: 'admin-users-list',
         component: AdminUsersListComponent,
+        canActivate: [AuthGuardService, RolGuardService],
+        data: { roles: [ROL_ADMIN] },
+      },
+      {
+        // Registro de acciones (SPEC 09, R2): solo lectura.
+        path: 'admin-registro',
+        component: AdminRegistroComponent,
         canActivate: [AuthGuardService, RolGuardService],
         data: { roles: [ROL_ADMIN] },
       },

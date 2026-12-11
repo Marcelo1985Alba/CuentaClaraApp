@@ -5,6 +5,7 @@ using CuentaClara.Domain.Entities.Liquidaciones;
 using CuentaClara.Infrastructure.Data;
 using CuentaClara.Infrastructure.Liquidaciones;
 using CuentaClara.Infrastructure.Repositories;
+using CuentaClara.Tests.Clientes;
 using Microsoft.EntityFrameworkCore;
 
 namespace CuentaClara.Tests.Liquidaciones
@@ -15,29 +16,30 @@ namespace CuentaClara.Tests.Liquidaciones
     /// </summary>
     public class HistorialPaginadoTests
     {
-        private readonly DbContextOptions<ApplicationDbContext> _opciones =
-            new DbContextOptionsBuilder<ApplicationDbContext>()
-                .UseInMemoryDatabase($"historial-{Guid.NewGuid()}")
-                .Options;
+        private readonly DbContextOptions<ApplicationDbContext> _opciones = PruebasClientes.Opciones("historial");
 
         private int _numero;
 
-        private ApplicationDbContext NuevoContexto()
+        // Las liquidaciones de Nueva son de "Cliente A" y el servicio es el de un usuario de ese cliente (SPEC 09).
+        public HistorialPaginadoTests()
         {
-            var contexto = new ApplicationDbContext(_opciones);
-            contexto.Database.EnsureCreated();
-            return contexto;
+            PruebasClientes.CrearClientesAyB(_opciones);
         }
+
+        private ApplicationDbContext NuevoContexto() => PruebasClientes.Contexto(_opciones);
 
         private LiquidacionService Servicio()
         {
-            var contexto = NuevoContexto();
+            var cliente = PruebasClientes.DeA();
+            var contexto = PruebasClientes.Contexto(_opciones, cliente);
             return new LiquidacionService(
                 new LiquidacionRepository(contexto),
                 new CuentaContableRepository(contexto),
                 EjemplosEsperados.Lectores(),
                 new ExportadorLiquidacionExcel(),
-                EjemplosEsperados.Generador);
+                EjemplosEsperados.Generador,
+                cliente,
+                PruebasClientes.Registro(contexto, cliente));
         }
 
         /// <summary>
@@ -67,6 +69,7 @@ namespace CuentaClara.Tests.Liquidaciones
             var liquidacion = new Liquidacion
             {
                 Id = id,
+                ClienteId = PruebasClientes.ClienteA,
                 Procesadora = procesadora,
                 Formato = FormatoArchivo.Pdf,
                 NumeroLiquidacion = numero ?? $"LIQ-{_numero:D4}",

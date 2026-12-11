@@ -5,11 +5,14 @@ namespace CuentaClara.Domain.Interfaces
 {
     public interface ILiquidacionRepository
     {
-        /// <summary>Id de la liquidación con ese SHA-256 (hex en minúsculas), o null si no existe.</summary>
-        Task<Guid?> ObtenerIdPorHashAsync(string hashSha256);
+        /// <summary>
+        /// Id de la liquidación del cliente con ese SHA-256 (hex en minúsculas), o null si no existe. Los duplicados
+        /// son por cliente (SPEC 09, A3).
+        /// </summary>
+        Task<Guid?> ObtenerIdPorHashAsync(Guid clienteId, string hashSha256);
 
-        /// <summary>Id de la liquidación con esa procesadora y número, o null si no existe.</summary>
-        Task<Guid?> ObtenerIdPorNumeroAsync(Procesadora procesadora, string numeroLiquidacion);
+        /// <summary>Id de la liquidación del cliente con esa procesadora y número, o null si no existe.</summary>
+        Task<Guid?> ObtenerIdPorNumeroAsync(Guid clienteId, Procesadora procesadora, string numeroLiquidacion);
 
         /// <summary>
         /// Guarda la liquidación con sus conceptos y su archivo original.

@@ -1,0 +1,391 @@
+/* Clientes con datos separados (SPEC 09): Clientes (grilla y cliente-panel), Registro de acciones, lo nuevo de
+   Usuarios (cliente en la grilla, las tarjetas y el panel; restablecer la contraseña), el popup "Cambiar contraseña"
+   e Importar sin cliente. Globales por el budget de 10 kB por componente. El panel de cliente reusa la estructura del
+   panel de usuario (.cc-usuario-panel, en _admin.scss); el selector de cliente está en _navegacion.scss.
+   Toda transition/animation usa var(--ease-*) y var(--dur-*). */
+
+// ---------- Pantallas ----------
+
+@media (max-width: 599.98px) {
+  .view-wrapper.cc-clientes,
+  .view-wrapper.cc-registro {
+    padding: 0 16px;
+  }
+}
+
+.cc-usuarios-cliente,
+.cc-registro-cliente {
+  flex: 0 1 240px;
+  min-width: 170px;
+}
+
+.cc-registro-periodo {
+  flex: 0 1 180px;
+  min-width: 150px;
+}
+
+.cc-registro-accion {
+  flex: 0 1 230px;
+  min-width: 170px;
+}
+
+@media (max-width: 479.98px) {
+  .cc-usuarios-cliente,
+  .cc-registro-periodo,
+  .cc-registro-cliente,
+  .cc-registro-accion {
+    flex: 1 1 150px;
+  }
+}
+
+// ---------- Clientes: grilla ----------
+
+.cc-cliente-celda {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cc-cliente-celda-nombre,
+.cc-cliente-celda-email {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cc-cliente-celda-nombre {
+  font-weight: 600;
+}
+
+.cc-cliente-celda-email {
+  color: var(--subtitle-text-color);
+  font-size: 13px;
+}
+
+/* Estado del cliente: Activo en esmeralda y Suspendido en ámbar, siempre con texto (no solo color). El fondo es opaco
+   (mezcla con --base-bg) para que el contraste no cambie sobre una fila con hover. */
+.cc-chip-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 10px;
+  border: 1px solid color-mix(in srgb, var(--cc-success-text) 35%, var(--base-bg));
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--cc-success-text) 10%, var(--base-bg));
+  color: var(--cc-success-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+
+  &::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: currentcolor;
+  }
+
+  &[data-estado="suspendido"] {
+    border-color: color-mix(in srgb, var(--cc-alerta-text) 40%, var(--base-bg));
+    background-color: color-mix(in srgb, var(--cc-alerta-text) 10%, var(--base-bg));
+    color: var(--cc-alerta-text);
+  }
+}
+
+// ---------- Panel de cliente (cliente-panel) ----------
+
+// El destino del Morph se abre sin su transición propia (como el panel de usuario).
+html.cc-morphing cliente-panel .cc-usuario-panel {
+  /* stylelint-disable-next-line declaration-no-important */
+  transition-property: none !important;
+}
+
+.cc-cliente-ver {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.cc-cliente-ficha {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cc-cliente-ficha-icono {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background-color: color-mix(in srgb, var(--accent-color) 12%, var(--base-bg));
+  color: var(--accent-color);
+  font-size: 26px;
+}
+
+.cc-cliente-ficha-texto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cc-usuario-panel .cc-cliente-ficha-nombre {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+// Usuarios y liquidaciones: las dos cifras que deciden si se puede borrar.
+.cc-cliente-cifras {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.cc-cliente-cifra {
+  padding: 10px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+
+  dt {
+    color: var(--subtitle-text-color);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.cc-cliente-notas {
+  white-space: pre-line;
+
+  .cc-esqueleto-linea {
+    width: 70%;
+    margin-top: 4px;
+  }
+}
+
+.cc-cliente-atajos-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  gap: 8px;
+
+  .dx-button {
+    justify-content: flex-start;
+  }
+}
+
+.cc-cliente-form .cc-cliente-cuit-nota {
+  margin-top: -8px;
+}
+
+// ---------- Usuarios: cliente ----------
+
+.cc-usuario-celda-cliente {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cc-usuario-tarjeta-cliente {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--base-text-color);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  .dx-icon-home {
+    flex: none;
+    color: var(--subtitle-text-color);
+    font-size: 14px;
+  }
+}
+
+// Contraseña restablecida: queda a la vista para copiarla.
+.cc-clave-lista {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--cc-success-text) 40%, var(--base-bg));
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--cc-success-text) 8%, var(--base-bg));
+  color: var(--base-text-color);
+  font-size: 14px;
+  animation: cc-fade-up var(--dur-base) var(--ease-out) both;
+
+  .dx-icon-check {
+    flex: none;
+    color: var(--cc-success-text);
+  }
+}
+
+// ---------- Popup "Cambiar contraseña" (K1) ----------
+
+.cc-clave-form {
+  display: flex;
+  flex-direction: column;
+
+  > dx-validation-group {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .cc-clave-reglas {
+    margin-top: -2px;
+  }
+
+  // Con la nueva inválida, el globo del mensaje va debajo del campo: las reglas le dejan lugar.
+  dx-text-box.dx-invalid + .cc-clave-reglas {
+    margin-top: 30px;
+  }
+}
+
+.cc-clave-form-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+// ---------- Registro de acciones ----------
+
+.cc-registro-fecha {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cc-registro-usuario {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+/* Acción: un chip por grupo (cliente, usuario, contraseña, liquidación y plan), siempre con su nombre. Los colores son
+   los tokens de tipo del plan de cuentas, sobre fondo opaco. */
+.cc-chip-accion {
+  --cc-chip-accion: var(--subtitle-text-color);
+
+  display: inline-flex;
+  max-width: 100%;
+  padding: 1px 10px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--cc-chip-accion) 35%, var(--base-bg));
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--cc-chip-accion) 9%, var(--base-bg));
+  color: var(--base-text-color);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  &[data-grupo="cliente"] {
+    --cc-chip-accion: var(--accent-color);
+  }
+
+  &[data-grupo="usuario"] {
+    --cc-chip-accion: var(--cc-tipo-ajuste, var(--subtitle-text-color));
+  }
+
+  &[data-grupo="clave"] {
+    --cc-chip-accion: var(--cc-alerta-text);
+  }
+
+  &[data-grupo="liquidacion"] {
+    --cc-chip-accion: var(--cc-tipo-venta, var(--accent-color));
+  }
+
+  &[data-grupo="plan"] {
+    --cc-chip-accion: var(--cc-tipo-impuesto, var(--subtitle-text-color));
+  }
+}
+
+// ---------- Importar sin cliente (F4) ----------
+
+.cc-importar-sin-cliente {
+  display: grid;
+  place-items: center;
+  min-height: 320px;
+  margin-top: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background-color: var(--base-bg);
+}
+
+.cc-importar-selector {
+  width: min(320px, 100%);
+}
+
+.cc-importar-para {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: var(--base-text-color);
+  font-size: 14px;
+
+  .dx-icon-home {
+    color: var(--accent-color);
+    font-size: 16px;
+  }
+}
+
+// ---------- Plan modelo (F4) ----------
+
+.cc-banda-lectura.cc-banda-modelo {
+  border-color: color-mix(in srgb, var(--accent-color) 35%, var(--base-bg));
+  background-color: color-mix(in srgb, var(--accent-color) 8%, var(--base-bg));
+
+  .cc-banda-lectura-icono {
+    background-color: color-mix(in srgb, var(--accent-color) 14%, transparent);
+    color: var(--accent-color);
+  }
+}
+
+// ---------- Movimiento reducido y colores forzados ----------
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-clave-lista {
+    /* stylelint-disable-next-line declaration-no-important */
+    animation-duration: 0s !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .cc-chip-estado,
+  .cc-chip-accion,
+  .cc-cliente-cifra,
+  .cc-clave-lista,
+  .cc-importar-sin-cliente {
+    border-color: CanvasText;
+  }
+
+  .cc-chip-estado::before {
+    background-color: CanvasText;
+  }
+}

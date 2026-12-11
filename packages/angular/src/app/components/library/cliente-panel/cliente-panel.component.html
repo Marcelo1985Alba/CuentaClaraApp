@@ -1,0 +1,272 @@
+<aside
+  class="cc-usuario-panel cc-cliente-panel"
+  [class.is-abierto]="abierto"
+  [attr.inert]="abierto ? null : ''"
+  [attr.data-modo]="modo"
+  aria-labelledby="cc-cliente-panel-titulo"
+  (keydown.escape)="alEscape($event)"
+>
+  <header class="cc-usuario-panel-encabezado">
+    <div class="cc-usuario-panel-encabezado-texto">
+      <p *ngIf="modo !== 'alta'" class="cc-usuario-panel-modo cc-sr-only">{{ textoModo }}</p>
+      <h2 #titulo id="cc-cliente-panel-titulo" class="cc-usuario-panel-titulo" tabindex="-1">{{ tituloPanel }}</h2>
+    </div>
+    <dx-button
+      icon="close"
+      stylingMode="text"
+      [elementAttr]="{ 'aria-label': textos.cerrar, class: 'cc-usuario-panel-cerrar' }"
+      (onClick)="cerrar()"
+    ></dx-button>
+  </header>
+
+  <div class="cc-usuario-panel-cuerpo">
+    <div *ngIf="error?.length" class="cc-admin-alerta" role="alert">
+      <i class="dx-icon-errorcircle" aria-hidden="true"></i>
+      <div>
+        <p *ngFor="let linea of error" class="cc-admin-alerta-texto">{{ linea }}</p>
+      </div>
+    </div>
+
+    <!-- Ver -->
+    <div *ngIf="modo === 'ver' && detalle" class="cc-usuario-panel-contenido cc-cliente-ver" [attr.data-cliente]="detalle.id">
+      <div class="cc-cliente-ficha">
+        <span class="cc-cliente-ficha-icono" aria-hidden="true"><i class="dx-icon-home"></i></span>
+        <div class="cc-cliente-ficha-texto">
+          <p class="cc-cliente-ficha-nombre">{{ detalle.nombre }}</p>
+          <span class="cc-chip-estado" [attr.data-estado]="detalle.activo ? 'activo' : 'suspendido'">
+            {{ detalle.activo ? textos.activo : textos.suspendido }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Las cifras que importan para decidir (borrar o suspender), a la vista. -->
+      <dl class="cc-cliente-cifras">
+        <div class="cc-cliente-cifra">
+          <dt i18n>Usuarios</dt>
+          <dd>{{ detalle.cantidadUsuarios }}</dd>
+        </div>
+        <div class="cc-cliente-cifra">
+          <dt i18n>Liquidaciones</dt>
+          <dd>{{ detalle.cantidadLiquidaciones }}</dd>
+        </div>
+      </dl>
+
+      <dl class="cc-usuario-datos">
+        <div class="cc-usuario-dato">
+          <dt i18n>CUIT</dt>
+          <dd>
+            <ng-container *ngIf="detalle.cuit; else sinDato">{{ cuit(detalle.cuit) }}</ng-container>
+          </dd>
+        </div>
+        <div class="cc-usuario-dato">
+          <dt i18n>Email de contacto</dt>
+          <dd>
+            <a *ngIf="detalle.emailContacto; else sinDato" [href]="'mailto:' + detalle.emailContacto">{{ detalle.emailContacto }}</a>
+          </dd>
+        </div>
+        <div class="cc-usuario-dato">
+          <dt i18n>Última carga</dt>
+          <dd>
+            <ng-container *ngIf="detalle.ultimaCargaUtc; else sinCargas">{{ fechaHora(detalle.ultimaCargaUtc) }}</ng-container>
+            <ng-template #sinCargas><span class="cc-usuario-sin-dato">{{ textos.sinCargas }}</span></ng-template>
+          </dd>
+        </div>
+        <div class="cc-usuario-dato">
+          <dt i18n>Alta</dt>
+          <dd>{{ fechaHora(detalle.fechaAltaUtc) }}</dd>
+        </div>
+        <div *ngIf="!detalle.activo && detalle.fechaSuspensionUtc" class="cc-usuario-dato">
+          <dt i18n>Suspendido el</dt>
+          <dd>{{ fechaHora(detalle.fechaSuspensionUtc) }}</dd>
+        </div>
+        <div class="cc-usuario-dato">
+          <dt i18n>Notas</dt>
+          <dd class="cc-cliente-notas" [attr.aria-busy]="cargandoDetalle">
+            <ng-container *ngIf="detalle.notas; else sinNotas">{{ detalle.notas }}</ng-container>
+            <ng-template #sinNotas>
+              <span *ngIf="cargandoDetalle; else sinDato" class="cc-esqueleto cc-esqueleto-linea" aria-hidden="true"></span>
+            </ng-template>
+          </dd>
+        </div>
+      </dl>
+      <ng-template #sinDato><span class="cc-usuario-sin-dato">—</span></ng-template>
+
+      <section class="cc-cliente-atajos" aria-labelledby="cc-cliente-atajos-titulo">
+        <h3 id="cc-cliente-atajos-titulo" class="cc-usuario-panel-seccion" i18n>Acciones</h3>
+        <div class="cc-cliente-atajos-lista">
+          <dx-button
+            text="Agregar usuario"
+            i18n-text
+            icon="adduser"
+            stylingMode="outlined"
+            [disabled]="ocupado"
+            [elementAttr]="{ class: 'cc-cliente-agregar-usuario' }"
+            (onClick)="emitir(agregarUsuario)"
+          ></dx-button>
+          <dx-button
+            text="Ver usuarios"
+            i18n-text
+            icon="group"
+            stylingMode="outlined"
+            [disabled]="ocupado"
+            [elementAttr]="{ class: 'cc-cliente-ver-usuarios' }"
+            (onClick)="emitir(verUsuarios)"
+          ></dx-button>
+          <dx-button
+            text="Ver registro"
+            i18n-text
+            icon="bulletlist"
+            stylingMode="outlined"
+            [disabled]="ocupado"
+            [elementAttr]="{ class: 'cc-cliente-ver-registro' }"
+            (onClick)="emitir(verRegistro)"
+          ></dx-button>
+          <dx-button
+            text="Operar como este cliente"
+            i18n-text
+            icon="login"
+            stylingMode="outlined"
+            [disabled]="ocupado"
+            [elementAttr]="{ class: 'cc-cliente-operar' }"
+            (onClick)="emitir(operar)"
+          ></dx-button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Editar y alta. Se vuelve a crear en cada apertura o cambio de modo: editores y validación limpios. -->
+    <ng-container *ngIf="modo !== 'ver'">
+      <dx-validation-group *ngFor="let k of [claveFormulario]">
+        <div class="cc-usuario-form cc-cliente-form cc-usuario-panel-contenido">
+          <dx-text-box
+            label="Nombre"
+            i18n-label
+            labelMode="floating"
+            stylingMode="outlined"
+            name="nombre"
+            valueChangeEvent="input"
+            [(value)]="formulario.nombre"
+            [maxLength]="largoNombre"
+            [readOnly]="ocupado"
+            [inputAttr]="{ autocomplete: 'off' }"
+          >
+            <dx-validator>
+              <dxi-validation-rule type="required" message="Escribí el nombre del cliente." i18n-message></dxi-validation-rule>
+              <dxi-validation-rule
+                type="stringLength"
+                [min]="largoMinimoNombre"
+                [max]="largoNombre"
+                message="El nombre tiene que tener entre 2 y 200 caracteres."
+                i18n-message
+              ></dxi-validation-rule>
+            </dx-validator>
+          </dx-text-box>
+
+          <dx-text-box
+            label="CUIT"
+            i18n-label
+            labelMode="floating"
+            stylingMode="outlined"
+            name="cuit"
+            valueChangeEvent="input"
+            [(value)]="formulario.cuit"
+            [maxLength]="13"
+            [readOnly]="ocupado"
+            [inputAttr]="{ autocomplete: 'off', inputmode: 'numeric', 'aria-describedby': 'cc-cliente-cuit-nota' }"
+            (onFocusOut)="alSalirCuit()"
+          >
+            <dx-validator>
+              <dxi-validation-rule
+                type="custom"
+                [validationCallback]="validarCuit"
+                message="El CUIT no es válido: revisá los 11 dígitos."
+                i18n-message
+              ></dxi-validation-rule>
+            </dx-validator>
+          </dx-text-box>
+          <p id="cc-cliente-cuit-nota" class="cc-admin-nota cc-cliente-cuit-nota" i18n>Opcional. Con o sin guiones: 30-71234567-1.</p>
+
+          <dx-text-box
+            label="Email de contacto"
+            i18n-label
+            labelMode="floating"
+            stylingMode="outlined"
+            mode="email"
+            name="emailContacto"
+            valueChangeEvent="input"
+            [(value)]="formulario.emailContacto"
+            [maxLength]="largoEmail"
+            [readOnly]="ocupado"
+            [inputAttr]="{ autocomplete: 'off', spellcheck: 'false' }"
+          >
+            <dx-validator>
+              <dxi-validation-rule type="email" message="El email no es válido." i18n-message></dxi-validation-rule>
+            </dx-validator>
+          </dx-text-box>
+
+          <dx-text-area
+            label="Notas"
+            i18n-label
+            labelMode="floating"
+            stylingMode="outlined"
+            name="notas"
+            valueChangeEvent="input"
+            [height]="120"
+            [maxLength]="largoNotas"
+            [(value)]="formulario.notas"
+            [readOnly]="ocupado"
+          ></dx-text-area>
+        </div>
+      </dx-validation-group>
+    </ng-container>
+  </div>
+
+  <footer class="cc-usuario-panel-acciones">
+    <ng-container *ngIf="modo === 'ver'">
+      <dx-button
+        text="Editar"
+        i18n-text
+        icon="edit"
+        type="default"
+        stylingMode="contained"
+        [disabled]="!detalle || ocupado"
+        [elementAttr]="{ class: 'cc-cliente-editar' }"
+        (onClick)="editar()"
+      ></dx-button>
+      <dx-button
+        [text]="activo ? textosAccion.suspender : textosAccion.reactivar"
+        [icon]="activo ? 'clock' : 'revert'"
+        stylingMode="outlined"
+        [disabled]="!detalle || ocupado"
+        [elementAttr]="{ class: activo ? 'cc-cliente-suspender' : 'cc-cliente-reactivar' }"
+        (onClick)="suspenderOReactivar()"
+      ></dx-button>
+    </ng-container>
+
+    <ng-container *ngIf="modo !== 'ver'">
+      <cc-boton-estado
+        [texto]="modo === 'alta' ? textos.crear : textos.guardar"
+        [icono]="modo === 'alta' ? 'plus' : 'save'"
+        tipo="default"
+        [estado]="estadoGuardar"
+        (estadoChange)="alTerminarGuardado($event)"
+        (pulsar)="guardar()"
+      ></cc-boton-estado>
+      <dx-button text="Cancelar" i18n-text stylingMode="outlined" [disabled]="ocupado" (onClick)="cancelar()"></dx-button>
+    </ng-container>
+
+    <div *ngIf="modo === 'ver' && detalle" class="cc-usuario-borrar">
+      <dx-button
+        text="Borrar cliente"
+        i18n-text
+        icon="trash"
+        type="danger"
+        stylingMode="text"
+        [disabled]="!puedeBorrar || ocupado"
+        [elementAttr]="puedeBorrar ? { class: 'cc-cliente-borrar' } : { class: 'cc-cliente-borrar', 'aria-describedby': 'cc-cliente-borrar-nota' }"
+        (onClick)="borrar()"
+      ></dx-button>
+      <p *ngIf="!puedeBorrar" id="cc-cliente-borrar-nota" class="cc-admin-nota">{{ textos.noBorrar }}</p>
+    </div>
+  </footer>
+</aside>

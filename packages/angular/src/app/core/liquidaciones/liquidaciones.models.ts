@@ -76,6 +76,8 @@ export interface LiquidacionResumenDto {
   sinClasificar: number;
   subidoPor: string;
   fechaCarga: string;
+  /** Cliente de la liquidación (SPEC 09, A3). La grilla lo muestra solo con el administrador en "Todos". */
+  clienteNombre?: string | null;
 }
 
 /** `GET /api/Liquidaciones` (SPEC 07, B2): una página (`items`) y el total con los filtros aplicados. */
@@ -151,6 +153,8 @@ export interface CuentaContableDto {
 /** `GET /api/PlanCuentas`. */
 export interface PlanCuentasDto {
   puedeEditar: boolean;
+  /** El administrador en "Todos los clientes" ve y edita el plan modelo (SPEC 09, A7). */
+  esModelo?: boolean;
   cuentas: CuentaContableDto[];
 }
 

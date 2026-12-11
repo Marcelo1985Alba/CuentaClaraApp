@@ -20,6 +20,11 @@ namespace CuentaClara.Application.DTOs
         public string PhoneNumber { get; set; } = null!;
         public string? ImageUrl { get; set; }
 
+        /// <summary>Cliente del usuario (SPEC 09, A6). Null en los administradores.</summary>
+        public Guid? ClienteId { get; set; }
+
+        public string? ClienteNombre { get; set; }
+
         /// <summary>Nombres de los roles. En /me salen de los claims del token, no de la base.</summary>
         public ICollection<string> Roles { get; set; } = new List<string>();
     }

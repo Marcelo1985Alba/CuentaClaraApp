@@ -8,7 +8,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CuentaClara.API.Controllers
 {
-    /// <summary>Plan de cuentas de las categorías de liquidaciones (C4). Todos lo ven; solo Admin lo edita.</summary>
+    /// <summary>
+    /// Plan de cuentas de las categorías de liquidaciones (C4). SPEC 09, A7: cada usuario ve y edita el de su
+    /// cliente; el Admin, el del cliente elegido o, con "Todos los clientes", el plan modelo.
+    /// </summary>
     [ApiController]
     [Route("api/[controller]")]
     [Authorize]
@@ -28,14 +31,14 @@ namespace CuentaClara.API.Controllers
             var resultado = await _planCuentasService.ListarAsync();
             var plan = new PlanCuentasDto
             {
-                PuedeEditar = User.IsInRole(NombresRoles.Admin),
+                PuedeEditar = true,
+                EsModelo = resultado.EsModelo,
                 Cuentas = resultado.Cuentas
             };
             return this.OkResult(plan, "Plan de cuentas obtenido correctamente.");
         }
 
         [HttpPut("{categoria}")]
-        [Authorize(Roles = NombresRoles.Admin)]
         public async Task<IActionResult> Actualizar(string categoria, [FromBody] ActualizarCuentaContableDto dto)
         {
             if (string.IsNullOrWhiteSpace(categoria)

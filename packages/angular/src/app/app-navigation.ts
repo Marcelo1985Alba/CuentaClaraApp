@@ -23,8 +23,13 @@ export const navigation: readonly ItemNavegacion[] = [
     id: 'liquidaciones-plan-cuentas', text: $localize`Plan de cuentas`, icon: 'detailslayout', path: '/liquidaciones/plan-cuentas',
   },
   { id: 'seccion-administracion', text: $localize`Administración`, seccion: true, soloAdmin: true },
+  // Clientes primero y el registro al final (SPEC 09, F1 y R2).
+  { id: 'admin-clientes', text: $localize`Clientes`, icon: 'home', path: '/admin-clientes', soloAdmin: true },
   { id: 'admin-roles', text: $localize`Roles`, icon: 'key', path: '/admin-role-list', soloAdmin: true },
   { id: 'admin-usuarios', text: $localize`Usuarios`, icon: 'group', path: '/admin-users-list', soloAdmin: true },
+  {
+    id: 'admin-registro', text: $localize`Registro de acciones`, icon: 'bulletlist', path: '/admin-registro', soloAdmin: true,
+  },
 ];
 
 /** Pantalla inicial (SPEC 06, N4): destino del login, de la ruta vacía y del comodín. */

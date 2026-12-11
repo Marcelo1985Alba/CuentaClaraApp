@@ -7,6 +7,7 @@ import { IUserDto } from '../core/models/user/user-dto';
 import { environment } from 'src/environments/environment';
 import { borrarUsuarioGuardado, guardarUsuario, leerUsuarioGuardado } from '../core/auth/usuario-guardado';
 import { SesionService } from '../core/auth/sesion.service';
+import { ClienteSeleccionadoService } from '../core/clientes/cliente-seleccionado.service';
 
 export interface IResponse {
   isOk: boolean;
@@ -34,7 +35,12 @@ export class AuthService {
     this._lastAuthenticatedPath = value;
   }
 
-  constructor(private http: HttpClient, private router: Router, private sesion: SesionService) { }
+  constructor(
+    private http: HttpClient,
+    private router: Router,
+    private sesion: SesionService,
+    private clienteSeleccionado: ClienteSeleccionadoService,
+  ) { }
 
   // async logIn(username: string, password: string) {
   //   try {
@@ -77,52 +83,6 @@ export class AuthService {
     return this.http.get<IApiResponseData<IUserDto>>(`${environment.apiUrl}/api/Users/me`);
   }
 
-  async createAccount(email: string, password: string) {
-    try {
-      // Send request
-
-      this.router.navigate(['/auth/create-account']);
-      return {
-        isOk: true,
-      };
-    } catch {
-      return {
-        isOk: false,
-        message: $localize`No se pudo crear la cuenta`,
-      };
-    }
-  }
-
-  async changePassword(email: string, recoveryCode: string) {
-    try {
-      // Send request
-
-      return {
-        isOk: true,
-      };
-    } catch {
-      return {
-        isOk: false,
-        message: $localize`No se pudo cambiar la contraseña`,
-      };
-    }
-  }
-
-  async resetPassword(email: string) {
-    try {
-      // Send request
-
-      return {
-        isOk: true,
-      };
-    } catch {
-      return {
-        isOk: false,
-        message: $localize`No se pudo restablecer la contraseña`,
-      };
-    }
-  }
-
   async logOut() {
     this.router.navigate(['/auth/login']);
 
@@ -140,8 +100,10 @@ export class AuthService {
 private clearSessionData() {
   // Solo los datos de sesión: el consentimiento de cookies (cc-consent), el idioma (cc-lang),
   // el tema (app-theme) y el estado del menú lateral (cc-sidebar) sobreviven al logout (SPEC 02, P7; SPEC 06, L3).
+  // El cliente elegido por el administrador (cc-admin-cliente) no sobrevive (SPEC 09, F2).
   borrarUsuarioGuardado();
   this.sesion.establecer(null);
+  this.clienteSeleccionado.elegir(null);
   localStorage.removeItem('token');
 
   // Limpiar sessionStorage
@@ -160,11 +122,10 @@ export class AuthGuardService implements CanActivate {
 
     canActivate(route: ActivatedRouteSnapshot): boolean {
       const isLoggedIn = this.authService.loggedIn;
+      // Las rutas create-account y change-password/:recoveryCode se quitaron (SPEC 09, K3): caen en el comodín.
       const isAuthForm = [
         'login',
         'reset-password',
-        'create-account',
-        'change-password/:recoveryCode',
       ].includes(route.routeConfig?.path || defaultPath);
 
       if (!isLoggedIn && !isAuthForm) {

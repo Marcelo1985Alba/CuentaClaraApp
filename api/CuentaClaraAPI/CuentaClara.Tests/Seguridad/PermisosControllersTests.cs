@@ -10,6 +10,7 @@ namespace CuentaClara.Tests.Seguridad
     /// Permisos de Administración (SPEC 06, B3) leídos por reflexión: todo exige Admin salvo
     /// login y logout (anónimos) y me (cualquier usuario con sesión). Los atributos van por
     /// acción: un [Authorize(Roles = Admin)] en la clase se combinaría con el de /me.
+    /// SPEC 09: Clientes y Registro son solo para Admin; cambiar la propia contraseña (me/clave) pide solo sesión.
     /// </summary>
     public class PermisosControllersTests
     {
@@ -17,9 +18,12 @@ namespace CuentaClara.Tests.Seguridad
         private static readonly string[] Anonimas = { nameof(UsersController.Login), nameof(UsersController.Logout) };
 
         /// <summary>Acciones que solo piden sesión, sin rol.</summary>
-        private static readonly string[] SoloSesion = { nameof(UsersController.Me) };
+        private static readonly string[] SoloSesion = { nameof(UsersController.Me), nameof(UsersController.CambiarClave) };
 
-        public static TheoryData<Type> Controladores => new() { typeof(UsersController), typeof(RolesController) };
+        public static TheoryData<Type> Controladores => new()
+        {
+            typeof(UsersController), typeof(RolesController), typeof(ClientesController), typeof(RegistroController)
+        };
 
         /// <summary>Las acciones públicas declaradas en el controlador (las que MVC expone).</summary>
         private static List<MethodInfo> Acciones(Type controlador) =>
@@ -65,6 +69,7 @@ namespace CuentaClara.Tests.Seguridad
             var nombres = Acciones(typeof(UsersController)).Select(a => a.Name).OrderBy(n => n).ToArray();
             Assert.Equal(new[]
             {
+                nameof(UsersController.CambiarClave),
                 nameof(UsersController.DebugAuth),
                 nameof(UsersController.Delete),
                 nameof(UsersController.GetAll),
@@ -74,8 +79,40 @@ namespace CuentaClara.Tests.Seguridad
                 nameof(UsersController.Logout),
                 nameof(UsersController.Me),
                 nameof(UsersController.Register),
+                nameof(UsersController.RestablecerClave),
                 nameof(UsersController.Update),
             }.OrderBy(n => n), nombres);
+        }
+
+        [Fact]
+        public void UsersController_CambiarClaveEsDeLaSesionYRestablecerEsDeAdmin()
+        {
+            var cambiar = Assert.Single(Acciones(typeof(UsersController)), a => a.Name == nameof(UsersController.CambiarClave));
+            Assert.Equal("me/clave", cambiar.GetCustomAttribute<HttpPostAttribute>()?.Template);
+            Assert.True(string.IsNullOrEmpty(Assert.Single(Authorize(cambiar)).Roles));
+            Assert.False(EsAnonima(cambiar));
+
+            var restablecer = Assert.Single(Acciones(typeof(UsersController)), a => a.Name == nameof(UsersController.RestablecerClave));
+            Assert.Equal("{id}/clave", restablecer.GetCustomAttribute<HttpPostAttribute>()?.Template);
+            Assert.Equal(NombresRoles.Admin, Assert.Single(Authorize(restablecer)).Roles);
+        }
+
+        [Fact]
+        public void ClientesYRegistro_TienenLasAccionesEsperadas()
+        {
+            // Si se agrega o renombra una acción, este test obliga a revisar sus permisos (todas exigen Admin).
+            Assert.Equal(new[]
+            {
+                nameof(ClientesController.Actualizar),
+                nameof(ClientesController.Borrar),
+                nameof(ClientesController.Crear),
+                nameof(ClientesController.Listar),
+                nameof(ClientesController.Obtener),
+                nameof(ClientesController.Reactivar),
+                nameof(ClientesController.Suspender),
+            }, Acciones(typeof(ClientesController)).Select(a => a.Name).OrderBy(n => n).ToArray());
+            Assert.Equal(new[] { nameof(RegistroController.Listar) },
+                Acciones(typeof(RegistroController)).Select(a => a.Name).ToArray());
         }
 
         [Theory]
@@ -152,27 +189,42 @@ namespace CuentaClara.Tests.Seguridad
             }
         }
 
-        [Fact]
-        public void RolesController_NoTieneAccionesAnonimasNiSoloSesion()
+        [Theory]
+        [InlineData(typeof(RolesController))]
+        [InlineData(typeof(ClientesController))]
+        [InlineData(typeof(RegistroController))]
+        public void SoloAdmin_NoTieneAccionesAnonimasNiSoloSesion(Type controlador)
         {
-            Assert.All(Acciones(typeof(RolesController)), accion =>
+            Assert.All(Acciones(controlador), accion =>
             {
                 Assert.DoesNotContain(accion.Name, Anonimas.Concat(SoloSesion));
                 Assert.False(EsAnonima(accion));
             });
         }
 
-        /// <summary>Liquidaciones y Plan de cuentas conservan sus permisos: sesión en la clase y Admin para borrar o editar.</summary>
-        [Theory]
-        [InlineData(typeof(LiquidacionesController), nameof(LiquidacionesController.Borrar))]
-        [InlineData(typeof(PlanCuentasController), nameof(PlanCuentasController.Actualizar))]
-        public void LiquidacionesYPlanCuentas_SoloAdminBorraOEdita(Type controlador, string accionAdmin)
+        /// <summary>Liquidaciones conserva sus permisos: sesión en la clase y Admin para borrar.</summary>
+        [Fact]
+        public void Liquidaciones_SoloAdminBorra()
         {
-            var deClase = Assert.Single(Authorize(controlador));
+            var deClase = Assert.Single(Authorize(typeof(LiquidacionesController)));
             Assert.True(string.IsNullOrEmpty(deClase.Roles));
 
-            var accion = Assert.Single(Acciones(controlador), a => a.Name == accionAdmin);
+            var accion = Assert.Single(Acciones(typeof(LiquidacionesController)), a => a.Name == nameof(LiquidacionesController.Borrar));
             Assert.Equal(NombresRoles.Admin, Assert.Single(Authorize(accion)).Roles);
+        }
+
+        /// <summary>SPEC 09, A7: el plan de cuentas lo ven y lo editan todos (cada uno el de su cliente); solo pide sesión.</summary>
+        [Fact]
+        public void PlanCuentas_SoloPideSesion()
+        {
+            var deClase = Assert.Single(Authorize(typeof(PlanCuentasController)));
+            Assert.True(string.IsNullOrEmpty(deClase.Roles));
+            Assert.All(Acciones(typeof(PlanCuentasController)), accion =>
+            {
+                Assert.False(EsAnonima(accion));
+                Assert.All(Authorize(accion), a => Assert.True(string.IsNullOrEmpty(a.Roles),
+                    $"PlanCuentasController.{accion.Name} no debe exigir rol."));
+            });
         }
     }
 }

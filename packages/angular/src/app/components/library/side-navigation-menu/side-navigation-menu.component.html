@@ -14,6 +14,9 @@
     <cc-logo [variante]="rail ? 'simbolo' : 'horizontal'" tono="fondo-oscuro" movimiento="hover" [alto]="24"></cc-logo>
   </a>
 
+  <!-- En el cajón (<1024 px) el selector de cliente del administrador va acá; en escritorio, en el toolbar (SPEC 09, F2). -->
+  <selector-cliente *ngIf="conSelector" class="cc-sidebar-selector" variante="sidebar"></selector-cliente>
+
   <div
     #contenedor
     class="menu-container"

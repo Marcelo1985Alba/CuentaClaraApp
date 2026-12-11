@@ -39,6 +39,9 @@ export class UsersService {
     if (consulta.rol) {
       params = params.set('rol', consulta.rol);
     }
+    if (consulta.cliente) {
+      params = params.set('cliente', consulta.cliente);
+    }
     return this.http
       .get<IApiResponseData<IPagina<IUserDto> | IUserDto[]>>(this.apiUrl, { params })
       .pipe(map((respuesta) => paginaUsuarios(respuesta?.data)));

@@ -22,6 +22,51 @@ namespace CuentaClara.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("CuentaClara.Domain.Entities.Clientes.Cliente", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Cuit")
+                        .HasMaxLength(11)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(11)");
+
+                    b.Property<string>("EmailContacto")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("FechaAltaUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaSuspensionUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Notas")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Cuit")
+                        .IsUnique()
+                        .HasFilter("[Cuit] IS NOT NULL");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("Clientes", (string)null);
+                });
+
             modelBuilder.Entity("CuentaClara.Domain.Entities.Liquidaciones.ConceptoLiquidacion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -67,6 +112,30 @@ namespace CuentaClara.Infrastructure.Migrations
 
             modelBuilder.Entity("CuentaClara.Domain.Entities.Liquidaciones.CuentaContable", b =>
                 {
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Categoria")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("ClienteId", "Categoria");
+
+                    b.ToTable("CuentasContables", (string)null);
+                });
+
+            modelBuilder.Entity("CuentaClara.Domain.Entities.Liquidaciones.CuentaContableModelo", b =>
+                {
                     b.Property<string>("Categoria")
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
@@ -83,7 +152,7 @@ namespace CuentaClara.Infrastructure.Migrations
 
                     b.HasKey("Categoria");
 
-                    b.ToTable("CuentasContables", (string)null);
+                    b.ToTable("CuentasContablesModelo", (string)null);
 
                     b.HasData(
                         new
@@ -172,6 +241,9 @@ namespace CuentaClara.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("ConceptosSinClasificar")
                         .HasColumnType("int");
 
@@ -243,12 +315,16 @@ namespace CuentaClara.Infrastructure.Migrations
 
                     b.HasIndex("FechaLiquidacion");
 
-                    b.HasIndex("HashSha256")
-                        .IsUnique();
-
                     b.HasIndex("SubidoPorUserId");
 
-                    b.HasIndex("Procesadora", "NumeroLiquidacion")
+                    b.HasIndex("ClienteId", "FechaCargaUtc");
+
+                    b.HasIndex("ClienteId", "FechaLiquidacion");
+
+                    b.HasIndex("ClienteId", "HashSha256")
+                        .IsUnique();
+
+                    b.HasIndex("ClienteId", "Procesadora", "NumeroLiquidacion")
                         .IsUnique();
 
                     b.ToTable("Liquidaciones", (string)null);
@@ -273,6 +349,61 @@ namespace CuentaClara.Infrastructure.Migrations
                     b.ToTable("LiquidacionArchivos", (string)null);
                 });
 
+            modelBuilder.Entity("CuentaClara.Domain.Entities.Registro.RegistroAccion", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Accion")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<Guid?>("ClienteId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ClienteNombre")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Detalle")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("EntidadId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("FechaUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("PorAdmin")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("UsuarioId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("UsuarioNombre")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FechaUtc");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("ClienteId", "FechaUtc");
+
+                    b.ToTable("RegistroAcciones", (string)null);
+                });
+
             modelBuilder.Entity("CuentaClara.Infrastructure.Models.AppUser", b =>
                 {
                     b.Property<string>("Id")
@@ -280,6 +411,9 @@ namespace CuentaClara.Infrastructure.Migrations
 
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("int");
+
+                    b.Property<Guid?>("ClienteId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
@@ -338,6 +472,8 @@ namespace CuentaClara.Infrastructure.Migrations
                         .HasColumnType("nvarchar(256)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ClienteId");
 
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");
@@ -515,8 +651,23 @@ namespace CuentaClara.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CuentaClara.Domain.Entities.Liquidaciones.CuentaContable", b =>
+                {
+                    b.HasOne("CuentaClara.Domain.Entities.Clientes.Cliente", null)
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CuentaClara.Domain.Entities.Liquidaciones.Liquidacion", b =>
                 {
+                    b.HasOne("CuentaClara.Domain.Entities.Clientes.Cliente", null)
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
                     b.HasOne("CuentaClara.Infrastructure.Models.AppUser", null)
                         .WithMany()
                         .HasForeignKey("SubidoPorUserId")
@@ -530,6 +681,22 @@ namespace CuentaClara.Infrastructure.Migrations
                         .HasForeignKey("CuentaClara.Domain.Entities.Liquidaciones.LiquidacionArchivo", "LiquidacionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("CuentaClara.Domain.Entities.Registro.RegistroAccion", b =>
+                {
+                    b.HasOne("CuentaClara.Infrastructure.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("CuentaClara.Infrastructure.Models.AppUser", b =>
+                {
+                    b.HasOne("CuentaClara.Domain.Entities.Clientes.Cliente", null)
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.NoAction);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

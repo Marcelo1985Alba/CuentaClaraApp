@@ -3,6 +3,7 @@ using CuentaClara.Domain.Consultas;
 using CuentaClara.Domain.Entities.Liquidaciones;
 using CuentaClara.Infrastructure.Data;
 using CuentaClara.Infrastructure.Repositories;
+using CuentaClara.Tests.Clientes;
 using Microsoft.EntityFrameworkCore;
 
 namespace CuentaClara.Tests.Repositorios
@@ -10,17 +11,15 @@ namespace CuentaClara.Tests.Repositorios
     /// <summary>Repositorios de liquidaciones y plan de cuentas sobre EF Core InMemory.</summary>
     public class LiquidacionesRepositoriosTests
     {
-        private readonly DbContextOptions<ApplicationDbContext> _opciones =
-            new DbContextOptionsBuilder<ApplicationDbContext>()
-                .UseInMemoryDatabase($"liquidaciones-{Guid.NewGuid()}")
-                .Options;
+        private readonly DbContextOptions<ApplicationDbContext> _opciones = PruebasClientes.Opciones("liquidaciones");
 
-        private ApplicationDbContext NuevoContexto()
+        public LiquidacionesRepositoriosTests()
         {
-            var contexto = new ApplicationDbContext(_opciones);
-            contexto.Database.EnsureCreated(); // aplica el seed de CuentasContables
-            return contexto;
+            PruebasClientes.CrearClientesAyB(_opciones);
         }
+
+        /// <summary>Un contexto de "Cliente A" (el seed del plan modelo se aplica con EnsureCreated).</summary>
+        private ApplicationDbContext NuevoContexto() => PruebasClientes.Contexto(_opciones, PruebasClientes.DeA());
 
         private static Liquidacion LiquidacionDeEjemplo(string hash = "abc123", string numero = "LIQ-0001")
         {
@@ -28,6 +27,7 @@ namespace CuentaClara.Tests.Repositorios
             return new Liquidacion
             {
                 Id = id,
+                ClienteId = PruebasClientes.ClienteA,
                 Procesadora = Procesadora.Payway,
                 Formato = FormatoArchivo.Pdf,
                 NumeroLiquidacion = numero,
@@ -59,10 +59,17 @@ namespace CuentaClara.Tests.Repositorios
 
             using var lectura = NuevoContexto();
             var repo = new LiquidacionRepository(lectura);
-            Assert.Equal(liquidacion.Id, await repo.ObtenerIdPorHashAsync("abc123"));
-            Assert.Equal(liquidacion.Id, await repo.ObtenerIdPorNumeroAsync(Procesadora.Payway, "LIQ-0001"));
-            Assert.Null(await repo.ObtenerIdPorHashAsync("otro"));
-            Assert.Null(await repo.ObtenerIdPorNumeroAsync(Procesadora.Getnet, "LIQ-0001"));
+            var a = PruebasClientes.ClienteA;
+            Assert.Equal(liquidacion.Id, await repo.ObtenerIdPorHashAsync(a, "abc123"));
+            Assert.Equal(liquidacion.Id, await repo.ObtenerIdPorNumeroAsync(a, Procesadora.Payway, "LIQ-0001"));
+            Assert.Null(await repo.ObtenerIdPorHashAsync(a, "otro"));
+            Assert.Null(await repo.ObtenerIdPorNumeroAsync(a, Procesadora.Getnet, "LIQ-0001"));
+
+            // SPEC 09, A6: en otro cliente el mismo archivo no es duplicado.
+            using var sistema = PruebasClientes.Contexto(_opciones);
+            var deSistema = new LiquidacionRepository(sistema);
+            Assert.Null(await deSistema.ObtenerIdPorHashAsync(PruebasClientes.ClienteB, "abc123"));
+            Assert.Null(await deSistema.ObtenerIdPorNumeroAsync(PruebasClientes.ClienteB, Procesadora.Payway, "LIQ-0001"));
         }
 
         private static readonly CriterioPagina<CampoOrdenLiquidaciones> PrimeraPagina =
@@ -185,10 +192,10 @@ namespace CuentaClara.Tests.Repositorios
         }
 
         [Fact]
-        public async Task PlanDeCuentas_SeedCon13CuentasDeCodigoVacioEnOrdenDelEnum()
+        public async Task PlanModelo_SeedCon13CuentasDeCodigoVacioEnOrdenDelEnum()
         {
             using var contexto = NuevoContexto();
-            var cuentas = await new CuentaContableRepository(contexto).ListarAsync();
+            var cuentas = await new CuentaContableRepository(contexto).ListarModeloAsync();
 
             Assert.Equal(Categorias.ConCuenta.Select(c => c.Categoria), cuentas.Select(c => c.Categoria));
             Assert.All(cuentas, c =>
@@ -199,21 +206,36 @@ namespace CuentaClara.Tests.Repositorios
         }
 
         [Fact]
+        public async Task PlanDeCuentas_ElClienteTieneUnaCopiaDelModeloEnOrdenDelEnum()
+        {
+            using var contexto = NuevoContexto();
+            var cuentas = await new CuentaContableRepository(contexto).ListarAsync(PruebasClientes.ClienteA);
+
+            Assert.Equal(Categorias.ConCuenta.Select(c => c.Categoria), cuentas.Select(c => c.Categoria));
+            Assert.All(cuentas, c => Assert.Equal(PruebasClientes.ClienteA, c.ClienteId));
+        }
+
+        [Fact]
         public async Task PlanDeCuentas_ActualizarYObtener()
         {
             using (var contexto = NuevoContexto())
             {
                 var repo = new CuentaContableRepository(contexto);
-                Assert.True(await repo.ActualizarAsync(new CuentaContable { Categoria = CategoriaConcepto.Arancel, Codigo = "5.1.01", Nombre = "Comisiones bancarias" }));
-                Assert.False(await repo.ActualizarAsync(new CuentaContable { Categoria = CategoriaConcepto.SinClasificar, Codigo = "x", Nombre = "x" }));
+                Assert.True(await repo.ActualizarAsync(new CuentaContable { ClienteId = PruebasClientes.ClienteA, Categoria = CategoriaConcepto.Arancel, Codigo = "5.1.01", Nombre = "Comisiones bancarias" }));
+                Assert.False(await repo.ActualizarAsync(new CuentaContable { ClienteId = PruebasClientes.ClienteA, Categoria = CategoriaConcepto.SinClasificar, Codigo = "x", Nombre = "x" }));
             }
 
             using var lectura = NuevoContexto();
-            var cuenta = await new CuentaContableRepository(lectura).ObtenerAsync(CategoriaConcepto.Arancel);
+            var cuenta = await new CuentaContableRepository(lectura).ObtenerAsync(PruebasClientes.ClienteA, CategoriaConcepto.Arancel);
             Assert.NotNull(cuenta);
             Assert.Equal("5.1.01", cuenta.Codigo);
             Assert.Equal("Comisiones bancarias", cuenta.Nombre);
-            Assert.Null(await new CuentaContableRepository(lectura).ObtenerAsync(CategoriaConcepto.SinClasificar));
+            Assert.Null(await new CuentaContableRepository(lectura).ObtenerAsync(PruebasClientes.ClienteA, CategoriaConcepto.SinClasificar));
+
+            // El modelo y el plan de otro cliente no cambian.
+            using var sistema = PruebasClientes.Contexto(_opciones);
+            Assert.Equal("", (await new CuentaContableRepository(sistema).ObtenerModeloAsync(CategoriaConcepto.Arancel))!.Codigo);
+            Assert.Equal("", (await new CuentaContableRepository(sistema).ObtenerAsync(PruebasClientes.ClienteB, CategoriaConcepto.Arancel))!.Codigo);
         }
     }
 }

@@ -131,7 +131,7 @@ test.describe('Marca: logo en la app', () => {
       page.on('pageerror', (error) => errores.push(error.message));
       await setupPage(page);
       await preparar(page, { tema });
-      for (const ruta of ['auth/login', 'auth/create-account', 'auth/reset-password', 'auth/change-password/abc123', 'cookies']) {
+      for (const ruta of ['auth/login', 'auth/reset-password', 'cookies']) {
         await page.goto(`/#/${ruta}`);
         await expect(page.locator('cc-logo').first()).toBeVisible();
       }

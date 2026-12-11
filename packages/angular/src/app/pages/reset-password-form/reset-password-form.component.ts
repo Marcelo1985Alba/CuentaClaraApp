@@ -12,8 +12,6 @@ export class AppResetPasswordComponent {
 
   defaultLink = '/sign-in-form';
 
-  buttonLink = '/reset-password-form';
-
   constructor() { }
 
 }

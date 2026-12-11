@@ -454,7 +454,7 @@ test.describe('Liquidaciones: plan de cuentas', () => {
     await setupPage(page, liquidacionesApi({ puedeEditar: false }));
     await abrir(page, 'liquidaciones/plan-cuentas');
 
-    await expect(page.locator('.cc-plan-cuentas').getByRole('note')).toHaveText(/Solo un administrador puede editar el plan de cuentas\./);
+    await expect(page.locator('.cc-plan-cuentas').getByRole('note')).toHaveText(/No tenés permiso para editar el plan de cuentas\./);
     const filas = page.locator('.cc-plan-cuentas .dx-data-row');
     await expect(filas).toHaveCount(13);
 

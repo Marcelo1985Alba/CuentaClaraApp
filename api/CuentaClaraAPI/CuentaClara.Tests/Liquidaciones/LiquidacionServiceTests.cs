@@ -6,9 +6,12 @@ using CuentaClara.Application.Services;
 using CuentaClara.Domain.Consultas;
 using CuentaClara.Domain.Entities.Liquidaciones;
 using CuentaClara.Domain.Interfaces;
+using CuentaClara.Application.Clientes;
+using CuentaClara.Infrastructure.Clientes;
 using CuentaClara.Infrastructure.Data;
 using CuentaClara.Infrastructure.Liquidaciones;
 using CuentaClara.Infrastructure.Repositories;
+using CuentaClara.Tests.Clientes;
 using Microsoft.EntityFrameworkCore;
 
 namespace CuentaClara.Tests.Liquidaciones
@@ -18,22 +21,23 @@ namespace CuentaClara.Tests.Liquidaciones
     {
         private static readonly UsuarioActual Usuaria = new("user-1", "Ana Pérez");
 
-        private readonly DbContextOptions<ApplicationDbContext> _opciones =
-            new DbContextOptionsBuilder<ApplicationDbContext>()
-                .UseInMemoryDatabase($"servicio-liquidaciones-{Guid.NewGuid()}")
-                .Options;
+        private readonly DbContextOptions<ApplicationDbContext> _opciones = PruebasClientes.Opciones("servicio-liquidaciones");
 
-        private ApplicationDbContext NuevoContexto()
+        // Todo pasa dentro de "Cliente A" (SPEC 09): el aislamiento entre clientes está en Clientes/AislamientoTests.
+        public LiquidacionServiceTests()
         {
-            var contexto = new ApplicationDbContext(_opciones);
-            contexto.Database.EnsureCreated(); // seed del plan de cuentas
-            return contexto;
+            PruebasClientes.CrearClientesAyB(_opciones);
         }
 
+        private ApplicationDbContext NuevoContexto(IContextoCliente? contexto = null) =>
+            PruebasClientes.Contexto(_opciones, contexto ?? PruebasClientes.DeA());
+
         /// <summary>Un servicio nuevo con su propio contexto, como en cada request.</summary>
-        private LiquidacionService Servicio(Func<ILiquidacionRepository, ILiquidacionRepository>? decorar = null)
+        private LiquidacionService Servicio(
+            Func<ILiquidacionRepository, ILiquidacionRepository>? decorar = null, IContextoCliente? contextoCliente = null)
         {
-            var contexto = NuevoContexto();
+            var cliente = contextoCliente ?? PruebasClientes.DeA();
+            var contexto = NuevoContexto(cliente);
             ILiquidacionRepository repositorio = new LiquidacionRepository(contexto);
             if (decorar != null)
                 repositorio = decorar(repositorio);
@@ -43,7 +47,16 @@ namespace CuentaClara.Tests.Liquidaciones
                 new CuentaContableRepository(contexto),
                 EjemplosEsperados.Lectores(),
                 new ExportadorLiquidacionExcel(),
-                EjemplosEsperados.Generador);
+                EjemplosEsperados.Generador,
+                cliente,
+                PruebasClientes.Registro(contexto, cliente));
+        }
+
+        private PlanCuentasService ServicioPlan(IContextoCliente? contextoCliente = null)
+        {
+            var cliente = contextoCliente ?? PruebasClientes.DeA();
+            var contexto = NuevoContexto(cliente);
+            return new PlanCuentasService(new CuentaContableRepository(contexto), cliente, PruebasClientes.Registro(contexto, cliente));
         }
 
         private static (string Nombre, byte[] Contenido) Ejemplo(Procesadora procesadora, FormatoArchivo formato)
@@ -566,7 +579,7 @@ namespace CuentaClara.Tests.Liquidaciones
         [Fact]
         public async Task PlanCuentas_Lista13CuentasSinSinClasificar()
         {
-            var servicio = new PlanCuentasService(new CuentaContableRepository(NuevoContexto()));
+            var servicio = ServicioPlan();
 
             var resultado = await servicio.ListarAsync();
 
@@ -578,7 +591,7 @@ namespace CuentaClara.Tests.Liquidaciones
         [Fact]
         public async Task PlanCuentas_ActualizarYValidar()
         {
-            var servicio = new PlanCuentasService(new CuentaContableRepository(NuevoContexto()));
+            var servicio = ServicioPlan();
 
             var ok = await servicio.ActualizarAsync(CategoriaConcepto.Arancel, new ActualizarCuentaContableDto { Codigo = " 5.1.01 ", Nombre = " Comisiones " });
             var sinNombre = await servicio.ActualizarAsync(CategoriaConcepto.Arancel, new ActualizarCuentaContableDto { Codigo = "1" });
@@ -594,7 +607,7 @@ namespace CuentaClara.Tests.Liquidaciones
             Assert.True(sinClasificar.NoEncontrado);
             Assert.False(codigoLargo.Success);
 
-            var leida = await new PlanCuentasService(new CuentaContableRepository(NuevoContexto())).ListarAsync();
+            var leida = await ServicioPlan().ListarAsync();
             Assert.Equal("5.1.01", leida.Cuentas.Single(c => c.Categoria == CategoriaConcepto.Arancel).Codigo);
         }
 
@@ -611,10 +624,10 @@ namespace CuentaClara.Tests.Liquidaciones
                 _existente = existente;
             }
 
-            public Task<Guid?> ObtenerIdPorHashAsync(string hashSha256) =>
+            public Task<Guid?> ObtenerIdPorHashAsync(Guid clienteId, string hashSha256) =>
                 Task.FromResult(_agregoFallido ? _existente : (Guid?)null);
 
-            public Task<Guid?> ObtenerIdPorNumeroAsync(Procesadora procesadora, string numeroLiquidacion) =>
+            public Task<Guid?> ObtenerIdPorNumeroAsync(Guid clienteId, Procesadora procesadora, string numeroLiquidacion) =>
                 Task.FromResult<Guid?>(null);
 
             public Task<bool> AgregarAsync(Liquidacion liquidacion)

@@ -65,12 +65,21 @@
             <ng-template #sinRol><span class="cc-chip-rol cc-chip-rol-vacio">{{ textos.sinRol }}</span></ng-template>
           </dd>
         </div>
+        <div class="cc-usuario-dato">
+          <dt i18n>Cliente</dt>
+          <dd class="cc-usuario-cliente">
+            <ng-container *ngIf="clienteVisible; else sinCliente">{{ clienteVisible }}</ng-container>
+            <ng-template #sinCliente>
+              <span *ngIf="esAdminVisible; else sinDato" class="cc-usuario-sin-dato">{{ textos.sinClienteAdmin }}</span>
+            </ng-template>
+          </dd>
+        </div>
       </dl>
       <ng-template #sinDato><span class="cc-usuario-sin-dato">—</span></ng-template>
     </div>
 
     <!-- Editar y alta. Se vuelve a crear en cada apertura o cambio de modo: editores y validación limpios. -->
-    <ng-container *ngIf="modo !== 'ver'">
+    <ng-container *ngIf="modo === 'editar' || modo === 'alta'">
       <dx-validation-group *ngFor="let k of [claveFormulario]">
         <div class="cc-usuario-form cc-usuario-panel-contenido">
           <div class="cc-usuario-foto">
@@ -221,6 +230,35 @@
             <p *ngIf="!formulario.roles.length" class="cc-admin-nota" i18n>Sin roles, el usuario entra como Cliente.</p>
           </div>
 
+          <!-- Cliente (SPEC 09, F3): obligatorio salvo para un administrador, que no pertenece a ninguno. -->
+          <div *ngIf="!conAdmin" class="cc-usuario-cliente-campo">
+            <dx-select-box
+              label="Cliente"
+              i18n-label
+              labelMode="floating"
+              stylingMode="outlined"
+              name="clienteId"
+              valueExpr="id"
+              searchExpr="nombre"
+              searchMode="contains"
+              [dataSource]="fuenteClientes"
+              [displayExpr]="textoCliente"
+              [value]="formulario.clienteId"
+              [searchEnabled]="true"
+              [searchTimeout]="300"
+              [minSearchLength]="0"
+              [showClearButton]="false"
+              [readOnly]="ocupado"
+              [noDataText]="textos.sinClientes"
+              [placeholder]="textos.buscarCliente"
+              (onValueChanged)="alCambiarCliente($event)"
+            >
+              <dx-validator>
+                <dxi-validation-rule type="required" message="Elegí el cliente del usuario." i18n-message></dxi-validation-rule>
+              </dx-validator>
+            </dx-select-box>
+          </div>
+
           <!-- Contraseña inicial (solo en el alta) -->
           <section *ngIf="modo === 'alta'" class="cc-clave" aria-labelledby="cc-clave-titulo">
             <h3 id="cc-clave-titulo" class="cc-usuario-panel-seccion" i18n>Contraseña inicial</h3>
@@ -288,6 +326,85 @@
         </div>
       </dx-validation-group>
     </ng-container>
+
+    <!-- Restablecer la contraseña (SPEC 09, K2). -->
+    <ng-container *ngIf="modo === 'clave' && usuario">
+      <dx-validation-group *ngFor="let k of [claveFormulario]">
+        <div class="cc-usuario-form cc-usuario-panel-contenido">
+          <section class="cc-clave" aria-labelledby="cc-clave-nueva-titulo">
+            <h3 id="cc-clave-nueva-titulo" class="cc-usuario-panel-seccion" i18n>Contraseña nueva</h3>
+            <p class="cc-admin-nota" i18n>
+              Generala o escribila, y pasásela al usuario: CuentaClara no la envía por correo. Después la puede cambiar desde su menú.
+            </p>
+            <dx-text-box
+              #editorClave
+              label="Contraseña nueva"
+              i18n-label
+              labelMode="floating"
+              stylingMode="outlined"
+              name="claveNueva"
+              valueChangeEvent="input"
+              validationMessageMode="always"
+              [mode]="claveVisible ? 'text' : 'password'"
+              [(value)]="formulario.password"
+              [readOnly]="ocupado || claveRestablecida"
+              [buttons]="botonesClave"
+              [inputAttr]="{ autocomplete: 'new-password', spellcheck: 'false', 'aria-describedby': 'cc-clave-nueva-reglas' }"
+            >
+              <dx-validator>
+                <dxi-validation-rule type="required" message="Escribí o generá una contraseña." i18n-message></dxi-validation-rule>
+                <dxi-validation-rule
+                  type="custom"
+                  [validationCallback]="validarClave"
+                  message="La contraseña no cumple las reglas."
+                  i18n-message
+                ></dxi-validation-rule>
+              </dx-validator>
+            </dx-text-box>
+
+            <ul id="cc-clave-nueva-reglas" class="cc-clave-reglas">
+              <li
+                *ngFor="let regla of reglas"
+                class="cc-clave-regla"
+                [class.is-cumplida]="cumple(regla)"
+                [attr.data-regla]="regla.id"
+                [attr.data-cumple]="cumple(regla)"
+              >
+                <i class="cc-clave-regla-icono" [class.dx-icon-check]="cumple(regla)" [class.dx-icon-minus]="!cumple(regla)" aria-hidden="true"></i>
+                <span>{{ regla.texto }}</span>
+                <span class="cc-sr-only">({{ cumple(regla) ? textos.cumplida : textos.pendiente }})</span>
+              </li>
+            </ul>
+
+            <div class="cc-clave-acciones">
+              <dx-button
+                text="Generar"
+                i18n-text
+                icon="key"
+                stylingMode="outlined"
+                [disabled]="ocupado || claveRestablecida"
+                [elementAttr]="{ class: 'cc-clave-generar' }"
+                (onClick)="generar()"
+              ></dx-button>
+              <dx-button
+                text="Copiar"
+                i18n-text
+                icon="copy"
+                stylingMode="outlined"
+                [disabled]="!formulario.password"
+                [elementAttr]="{ class: 'cc-clave-copiar' }"
+                (onClick)="copiarClave()"
+              ></dx-button>
+            </div>
+
+            <p *ngIf="claveRestablecida" class="cc-clave-lista" role="status">
+              <i class="dx-icon-check" aria-hidden="true"></i>
+              <span i18n>Contraseña restablecida. Copiala y pasásela al usuario.</span>
+            </p>
+          </section>
+        </div>
+      </dx-validation-group>
+    </ng-container>
   </div>
 
   <footer class="cc-usuario-panel-acciones">
@@ -302,9 +419,51 @@
         [elementAttr]="{ class: 'cc-usuario-editar' }"
         (onClick)="editar()"
       ></dx-button>
+      <dx-button
+        text="Restablecer contraseña"
+        i18n-text
+        icon="key"
+        stylingMode="outlined"
+        [disabled]="!usuario?.id"
+        [elementAttr]="{ class: 'cc-usuario-restablecer' }"
+        (onClick)="restablecerClave()"
+      ></dx-button>
     </ng-container>
 
-    <ng-container *ngIf="modo !== 'ver'">
+    <ng-container *ngIf="modo === 'clave'">
+      <!-- El botón muestra el éxito y, cuando vuelve a "inicial", deja lugar a "Listo". -->
+      <ng-container *ngIf="!claveRestablecida || estadoGuardar !== 'inicial'; else claveLista">
+        <cc-boton-estado
+          [texto]="textos.restablecer"
+          icono="key"
+          tipo="default"
+          [estado]="estadoGuardar"
+          (estadoChange)="alTerminarGuardado($event)"
+          (pulsar)="guardar()"
+        ></cc-boton-estado>
+        <dx-button
+          text="Cancelar"
+          i18n-text
+          stylingMode="outlined"
+          [disabled]="ocupado"
+          (onClick)="cancelar()"
+        ></dx-button>
+      </ng-container>
+      <ng-template #claveLista>
+        <dx-button
+          text="Listo"
+          i18n-text
+          icon="check"
+          type="default"
+          stylingMode="contained"
+          [disabled]="ocupado"
+          [elementAttr]="{ class: 'cc-usuario-clave-listo' }"
+          (onClick)="terminarClave()"
+        ></dx-button>
+      </ng-template>
+    </ng-container>
+
+    <ng-container *ngIf="modo === 'editar' || modo === 'alta'">
       <cc-boton-estado
         [texto]="modo === 'alta' ? textoCrear : textoGuardar"
         [icono]="modo === 'alta' ? 'plus' : 'save'"
@@ -323,7 +482,7 @@
       ></dx-button>
     </ng-container>
 
-    <div *ngIf="modo !== 'alta' && usuario" class="cc-usuario-borrar">
+    <div *ngIf="(modo === 'ver' || modo === 'editar') && usuario" class="cc-usuario-borrar">
       <dx-button
         text="Borrar usuario"
         i18n-text

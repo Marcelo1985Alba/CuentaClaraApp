@@ -3,17 +3,16 @@ using CuentaClara.Domain.Consultas;
 using CuentaClara.Domain.Entities.Liquidaciones;
 using CuentaClara.Domain.Interfaces;
 using CuentaClara.Infrastructure.Data;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace CuentaClara.Infrastructure.Repositories
 {
+    /// <summary>
+    /// Liquidaciones. El filtro global de ApplicationDbContext (SPEC 09, A3) deja ver solo las del cliente del
+    /// contexto; los conceptos y los archivos se cargan siempre a través de Liquidaciones.
+    /// </summary>
     public class LiquidacionRepository : ILiquidacionRepository
     {
-        // Errores de SQL Server por clave duplicada en un índice único (2601) o en una restricción UNIQUE/PK (2627).
-        private const int ErrorIndiceUnico = 2601;
-        private const int ErrorRestriccionUnica = 2627;
-
         private readonly ApplicationDbContext _context;
 
         public LiquidacionRepository(ApplicationDbContext context)
@@ -21,20 +20,20 @@ namespace CuentaClara.Infrastructure.Repositories
             _context = context;
         }
 
-        public async Task<Guid?> ObtenerIdPorHashAsync(string hashSha256)
+        public async Task<Guid?> ObtenerIdPorHashAsync(Guid clienteId, string hashSha256)
         {
             return await _context.Liquidaciones
                 .AsNoTracking()
-                .Where(l => l.HashSha256 == hashSha256)
+                .Where(l => l.ClienteId == clienteId && l.HashSha256 == hashSha256)
                 .Select(l => (Guid?)l.Id)
                 .FirstOrDefaultAsync();
         }
 
-        public async Task<Guid?> ObtenerIdPorNumeroAsync(Procesadora procesadora, string numeroLiquidacion)
+        public async Task<Guid?> ObtenerIdPorNumeroAsync(Guid clienteId, Procesadora procesadora, string numeroLiquidacion)
         {
             return await _context.Liquidaciones
                 .AsNoTracking()
-                .Where(l => l.Procesadora == procesadora && l.NumeroLiquidacion == numeroLiquidacion)
+                .Where(l => l.ClienteId == clienteId && l.Procesadora == procesadora && l.NumeroLiquidacion == numeroLiquidacion)
                 .Select(l => (Guid?)l.Id)
                 .FirstOrDefaultAsync();
         }
@@ -47,7 +46,7 @@ namespace CuentaClara.Infrastructure.Repositories
                 await _context.SaveChangesAsync();
                 return true;
             }
-            catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: ErrorIndiceUnico or ErrorRestriccionUnica })
+            catch (DbUpdateException ex) when (ErroresSql.EsClaveDuplicada(ex))
             {
                 // Otra petición guardó la misma liquidación entre el control de duplicados y el guardado.
                 _context.ChangeTracker.Clear();
@@ -81,6 +80,7 @@ namespace CuentaClara.Infrastructure.Repositories
                     TotalDeducciones = l.TotalDeducciones,
                     SinClasificar = l.ConceptosSinClasificar,
                     SubidoPorNombre = l.SubidoPorNombre,
+                    ClienteNombre = _context.Clientes.Where(c => c.Id == l.ClienteId).Select(c => c.Nombre).FirstOrDefault(),
                     FechaCargaUtc = l.FechaCargaUtc
                 })
                 .ToListAsync();
@@ -160,8 +160,11 @@ namespace CuentaClara.Infrastructure.Repositories
 
         // ---------- Consultas del historial (SPEC 07) ----------
 
-        /// <summary>Filtros de B2: período inclusivo, procesadora, pendientes y búsqueda con LIKE.</summary>
-        private static IQueryable<Liquidacion> Filtrar(IQueryable<Liquidacion> consulta, FiltroLiquidaciones filtro)
+        /// <summary>
+        /// Filtros de B2: período inclusivo, procesadora, pendientes y búsqueda con LIKE (con "Todos los clientes",
+        /// también en el nombre del cliente).
+        /// </summary>
+        private IQueryable<Liquidacion> Filtrar(IQueryable<Liquidacion> consulta, FiltroLiquidaciones filtro)
         {
             if (filtro.Desde is { } desde)
                 consulta = consulta.Where(l => l.FechaLiquidacion >= desde);
@@ -174,16 +177,22 @@ namespace CuentaClara.Infrastructure.Repositories
             if (!string.IsNullOrEmpty(filtro.Busqueda))
             {
                 var patron = PatronLike.Contiene(filtro.Busqueda);
-                consulta = consulta.Where(l =>
-                    EF.Functions.Like(l.NumeroLiquidacion, patron, PatronLike.Escape)
-                    || EF.Functions.Like(l.NumeroComercio!, patron, PatronLike.Escape)
-                    || EF.Functions.Like(l.SubidoPorNombre, patron, PatronLike.Escape));
+                consulta = filtro.BusquedaIncluyeCliente
+                    ? consulta.Where(l =>
+                        EF.Functions.Like(l.NumeroLiquidacion, patron, PatronLike.Escape)
+                        || EF.Functions.Like(l.NumeroComercio!, patron, PatronLike.Escape)
+                        || EF.Functions.Like(l.SubidoPorNombre, patron, PatronLike.Escape)
+                        || _context.Clientes.Any(c => c.Id == l.ClienteId && EF.Functions.Like(c.Nombre, patron, PatronLike.Escape)))
+                    : consulta.Where(l =>
+                        EF.Functions.Like(l.NumeroLiquidacion, patron, PatronLike.Escape)
+                        || EF.Functions.Like(l.NumeroComercio!, patron, PatronLike.Escape)
+                        || EF.Functions.Like(l.SubidoPorNombre, patron, PatronLike.Escape));
             }
             return consulta;
         }
 
         /// <summary>Orden de la lista blanca, con Id como desempate en la misma dirección (orden estable para Skip).</summary>
-        private static IQueryable<Liquidacion> Ordenar(IQueryable<Liquidacion> consulta, CriterioPagina<CampoOrdenLiquidaciones> pagina)
+        private IQueryable<Liquidacion> Ordenar(IQueryable<Liquidacion> consulta, CriterioPagina<CampoOrdenLiquidaciones> pagina)
         {
             return pagina.Campo switch
             {
@@ -195,6 +204,8 @@ namespace CuentaClara.Infrastructure.Repositories
                 CampoOrdenLiquidaciones.TotalDeducciones => OrdenarPor(consulta, l => l.TotalDeducciones, pagina.Descendente),
                 CampoOrdenLiquidaciones.ImporteNeto => OrdenarPor(consulta, l => l.ImporteNeto, pagina.Descendente),
                 CampoOrdenLiquidaciones.SinClasificar => OrdenarPor(consulta, l => l.ConceptosSinClasificar, pagina.Descendente),
+                CampoOrdenLiquidaciones.Cliente => OrdenarPor(consulta,
+                    l => _context.Clientes.Where(c => c.Id == l.ClienteId).Select(c => c.Nombre).FirstOrDefault(), pagina.Descendente),
                 _ => throw new ArgumentOutOfRangeException(nameof(pagina), pagina.Campo, "Campo de orden no previsto.")
             };
         }

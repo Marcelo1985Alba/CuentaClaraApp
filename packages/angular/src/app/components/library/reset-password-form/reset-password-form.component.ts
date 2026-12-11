@@ -1,62 +1,32 @@
 import { CommonModule } from '@angular/common';
-import { Component, NgModule, Input, OnInit } from '@angular/core';
+import { Component, NgModule, Input } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
-import { DxFormModule } from 'devextreme-angular/ui/form';
-import { DxLoadIndicatorModule } from 'devextreme-angular/ui/load-indicator';
-import notify from 'devextreme/ui/notify';
-import { AuthService, IResponse } from 'src/app/services';
+import { DxButtonModule } from 'devextreme-angular/ui/button';
 
-const notificationText = $localize`Te enviamos un enlace para restablecer tu contraseña. Revisá tu bandeja de entrada.`;
-
+/**
+ * "¿Olvidaste tu contraseña?" (SPEC 09, K3): informativa. No hay envío de correo: las claves las da el administrador,
+ * que las restablece desde Usuarios. Antes era el formulario de la plantilla, que respondía "ok" sin hacer nada.
+ */
 @Component({
   selector: 'reset-password-form',
   templateUrl: './reset-password-form.component.html',
   styleUrls: ['./reset-password-form.component.scss'],
 })
-export class ResetPasswordFormComponent implements OnInit {
+export class ResetPasswordFormComponent {
   @Input() signInLink = '/auth/login';
 
-  @Input() buttonLink = '/auth/login';
+  constructor(private router: Router) { }
 
-  defaultAuthData: IResponse;
-
-  loading = false;
-
-  formData: any = {};
-
-  constructor(private authService: AuthService, private router: Router) { }
-
-  async onSubmit(e: Event) {
-    e.preventDefault();
-    const { email } = this.formData;
-    this.loading = true;
-
-    const result = await this.authService.resetPassword(email);
-    this.loading = false;
-
-    if (result.isOk) {
-      this.router.navigate([this.buttonLink]);
-      notify(notificationText, 'success', 2500);
-    } else {
-      notify(result.message, 'error', 2000);
-    }
+  volver(): void {
+    this.router.navigateByUrl(this.signInLink);
   }
-
-  // async ngOnInit(): Promise<void> {
-  //   this.defaultAuthData = await this.authService.getUser();
-  // }
-
-  async ngOnInit(): Promise<void> {
-    await this.authService.getUser();
-  }
-
 }
+
 @NgModule({
   imports: [
     CommonModule,
     RouterModule,
-    DxFormModule,
-    DxLoadIndicatorModule,
+    DxButtonModule,
   ],
   declarations: [ResetPasswordFormComponent],
   exports: [ResetPasswordFormComponent],

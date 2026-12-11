@@ -49,6 +49,7 @@ import { Cascada } from 'src/app/core/motion/cascada';
 import { animarSalida } from 'src/app/core/motion/salida';
 import { SalidaModule } from 'src/app/core/motion/salida.directive';
 import { HistorialKpisModule } from './historial-kpis/historial-kpis.component';
+import { ContextoCliente, ContextoClienteService } from 'src/app/core/clientes/contexto-cliente.service';
 
 /** Filas por página de la grilla (virtual): la API acepta hasta 200 (`TAKE_MAXIMO`). */
 const TAMANO_PAGINA = 50;
@@ -185,6 +186,12 @@ export class LiquidacionesHistorialComponent implements OnInit, OnDestroy {
 
   isPanelOpened = false;
 
+  /**
+   * Contexto de cliente (SPEC 09, F4): con el administrador en "Todos los clientes" se ve la columna Cliente. Cada
+   * cambio de cliente recarga la grilla y los KPIs y cierra el detalle.
+   */
+  contexto: ContextoCliente | null = null;
+
   private readonly busquedas = new Subject<string>();
 
   private readonly pedidosResumen = new Subject<void>();
@@ -202,6 +209,7 @@ export class LiquidacionesHistorialComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private router: Router,
     private morph: MorphService,
+    private contextoCliente: ContextoClienteService,
   ) {
     this.origen = new DataSource<LiquidacionResumenDto, string>({
       store: new CustomStore<LiquidacionResumenDto, string>({
@@ -215,6 +223,13 @@ export class LiquidacionesHistorialComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.suscripciones.add(this.contextoCliente.contexto$.subscribe((contexto) => {
+      const primero = this.contexto === null;
+      this.contexto = contexto;
+      if (!primero) {
+        this.alCambiarCliente();
+      }
+    }));
     this.suscripciones.add(this.route.queryParamMap.subscribe((params) => {
       const id = params.get('id');
       if (id) {
@@ -254,6 +269,11 @@ export class LiquidacionesHistorialComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.suscripciones.unsubscribe();
     this.origen.dispose();
+  }
+
+  /** Columna Cliente: solo con el administrador en "Todos los clientes". */
+  get conCliente(): boolean {
+    return !!this.contexto?.todos;
   }
 
   /** Estado de la lista sobre la grilla (el de error va aparte, con su mensaje). */
@@ -449,6 +469,15 @@ export class LiquidacionesHistorialComponent implements OnInit, OnDestroy {
     }
     this.liquidacionId = null;
     this.recargarGrilla({ arriba: false, cascada: false });
+    this.pedirResumen();
+  }
+
+  /** Otro cliente: el detalle abierto era del anterior, y la lista y los KPIs cambian. */
+  private alCambiarCliente(): void {
+    this.isPanelOpened = false;
+    this.liquidacionId = null;
+    this.hayLiquidaciones = null;
+    this.recargarGrilla({ arriba: true });
     this.pedirResumen();
   }
 

@@ -56,7 +56,8 @@ dotnet run --project CuentaClaraAPI --launch-profile https   # https://localhost
 - el módulo de liquidaciones: el clasificador y el generador de ejemplos, los 6 lectores (incluida la equivalencia PDF / `.xlsx` / `.csv`), el exportador de Excel, el servicio, los repositorios, el historial paginado y el resumen;
 - la administración de usuarios y roles (`Administracion/`, con Identity en memoria): paginado, alta, protecciones y reglas de roles;
 - la seguridad (`Seguridad/`): permisos de cada acción por reflexión y `ErrorHandlerMiddleware`;
-- el despliegue (SPEC 08): `SembradorAdmin` (en `Administracion/`) y `RutaUploads` (en `Despliegue/`).
+- el despliegue (SPEC 08): `SembradorAdmin` (en `Administracion/`) y `RutaUploads` (en `Despliegue/`);
+- los clientes (SPEC 09, `Clientes/`): aislamiento entre clientes, duplicados y plan por cliente, `ClienteService`, usuarios con cliente, login de un cliente suspendido, contraseñas, registro de acciones y `ContextoClienteMiddleware`. `PruebasClientes` arma los clientes A y B y los contextos; `IdentityEnMemoria` trae "Cliente de pruebas" y "Cliente suspendido".
 
 EF InMemory no valida que una consulta se traduzca a SQL: lo que toca el paginado o los agregados se comprueba también contra SQL Server con `CuentaClara.Volumen` (ver SPEC 07).
 
@@ -109,8 +110,8 @@ El módulo lee las liquidaciones de Mercado Pago, Payway y Getnet, en PDF o en p
   - `GeneradorEjemplos` arma los ejemplos sintéticos. Escribe el PDF con `PdfTextoSimple` (WinAnsiEncoding), porque `PdfDocumentBuilder` no acepta tildes ni `°`.
 - **API:**
   - `LiquidacionesController` (`leer`, guardar, listar paginado, `resumen`, detalle, recategorizar, borrar, `excel`, `original` y `ejemplos`) y `PlanCuentasController`.
-  - Borrar y editar el plan de cuentas exigen `Admin`. Las respuestas traen `puedeBorrar` / `puedeEditar` porque el `UserDto` del login no trae roles.
-  - Duplicado (por hash, o por procesadora + número) → 409 con `data.liquidacionId`.
+  - Borrar exige `Admin`; el plan de cuentas lo edita cualquier usuario, cada uno el de su cliente (SPEC 09). Las respuestas traen `puedeBorrar` / `puedeEditar`.
+  - Duplicado (por hash, o por procesadora + número, **dentro del mismo cliente**) → 409 con `data.liquidacionId`.
 - **Front:**
   - `pages/liquidaciones-importar` (asistente de 4 pasos con `WizardStepsComponent`), `pages/liquidaciones-historial` (KPIs, filtros y grilla paginada, con `components/library/liquidacion-panel` y Morph; ver SPEC 07) y `pages/plan-cuentas`;
   - `core/liquidaciones/`: modelos, servicio, etiquetas `$localize` de las categorías y pipes;
@@ -141,7 +142,7 @@ El módulo lee las liquidaciones de Mercado Pago, Payway y Getnet, en PDF o en p
    - El JWT y la cookie duran `JwtSettings:DurationInMinutes`, leído con `JwtGenerator.GetDurationInMinutes`.
    - `LoginDto.RememberMe` (checkbox "Recordarme", desmarcado por defecto): solo con `true` la cookie lleva `Expires`; con `false` es de sesión y se borra al cerrar el navegador.
 2. El esquema JwtBearer lee el token de esa cookie en `OnMessageReceived`, no del header `Authorization`.
-3. CORS (`AllowAngularApp`) usa `AllowCredentials`, y `core/interceptors/auth.interceptor.ts` agrega `withCredentials: true` a todas las peticiones excepto a la API demo de DevExpress (`https://js.devexpress.com/Demos/RwaService/api`). Ante un 401 borra el usuario guardado (`borrarUsuarioGuardado()`) y navega a `/auth/login`.
+3. CORS (`AllowAngularApp`) usa `AllowCredentials`, y `core/interceptors/auth.interceptor.ts` agrega `withCredentials: true` a todas las peticiones excepto a la API demo de DevExpress (`https://js.devexpress.com/Demos/RwaService/api`). Ante un 401 borra el usuario guardado (`borrarUsuarioGuardado()`) y navega a `/auth/login`. Para Admin agrega `X-Cliente-Id` con el cliente elegido (solo a las URL de `${environment.apiUrl}/api/`). Trata un 403 `cliente-suspendido` / `sin-cliente` como un 401, pero con el motivo en `/auth/login?motivo=`, y ante un 404 `cliente-inexistente` vuelve a "Todos los clientes" con un aviso (ver "Clientes").
 4. En el cliente, el usuario se guarda en `currentUser` con `core/auth/usuario-guardado.ts`: en `localStorage` si se marcó "Recordarme" y en `sessionStorage` si no (`guardarUsuario` escribe en uno y borra del otro; `leerUsuarioGuardado` mira sessionStorage primero). `AuthGuardService` (vía `AuthService.loggedIn`) solo mira ese almacenamiento y no consulta al servidor. El usuario guardado trae `roles` (SPEC 06); `SesionService` lo expone como observable y lo refresca con `GET /api/Users/me` (ver "Sidebar, toolbar y roles"). La cookie es HttpOnly, así que el front no puede borrarla: el logout siempre pasa por `POST /api/Users/logout`.
 5. `JwtGenerator.CreateToken` agrega un claim `ClaimTypes.Role` por cada rol del usuario; eso hace funcionar `[Authorize(Roles = "Admin")]`. Un cambio de roles recién se aplica cuando el usuario vuelve a iniciar sesión.
 
@@ -180,7 +181,7 @@ Subida de imágenes: `FormPhotoComponent` (`components/utils/form-photo`) hace P
 
 ## Sidebar, toolbar y roles (SPEC 06)
 
-- **Roles:** `Admin` y `Cliente` (`NombresRoles` en Domain). `SembradorRoles` (Infrastructure/Security) los crea al arrancar la API si faltan, sin asignarlos a nadie; si la base no responde, registra el error y la API arranca igual. Un usuario sin rol se trata como Cliente.
+- **Roles:** `Admin` y `Cliente` (`NombresRoles` en Domain). `SembradorRoles` (Infrastructure/Security) los crea al arrancar la API si faltan, sin asignarlos a nadie; si la base no responde, registra el error y la API arranca igual. Un usuario sin rol se trata como Cliente. Desde el SPEC 09, todo usuario que no es `Admin` pertenece a un cliente, y un `Admin` a ninguno.
 - **API:** `UsersController` y `RolesController` llevan `[Authorize(Roles = NombresRoles.Admin)]` **en cada acción** (no en la clase: los atributos de clase y acción se suman y `/me` quedaría exigiendo Admin). Excepciones: `login` y `logout` (`[AllowAnonymous]`) y `GET /api/Users/me` (`[Authorize]` sin rol: datos de la base por el claim NameId, `roles` de los claims del token). `register` también exige Admin. Los tests de reflexión de `CuentaClara.Tests/Seguridad` fallan si se agrega una acción sin revisar sus permisos.
 - **`UserDto`** trae `ImageUrl` y `Roles` (ya no existe `UserDtoDetails`): el login devuelve los roles.
 - **Front:**
@@ -237,6 +238,24 @@ Subida de imágenes: `FormPhotoComponent` (`components/utils/form-photo`) hace P
   - **Roles:** tarjetas con avatares y `rol-popup`, que reemplaza a `role-new-form`.
 - **e2e:** `e2e/pantallas.spec.ts`.
 
+## Clientes (SPEC 09)
+
+Cada cliente es una empresa con sus usuarios, sus liquidaciones y su plan de cuentas; nadie ve los datos de otro. Guía de operación: `docs/operacion/clientes.md`.
+
+- **Modelo:** `Cliente` (`Domain/Entities/Clientes`, tabla `Clientes`: nombre único, CUIT opcional único de 11 dígitos validado con `ValidadorCuit`, `Activo`). `AppUser.ClienteId` (`Guid?`), `Liquidacion.ClienteId` y `CuentaContable.ClienteId` (clave `(ClienteId, Categoria)`). Plan modelo en `CuentasContablesModelo` (con el `HasData`), que se copia al crear un cliente. Migración `ClientesSeparados` (escrita a mano): los datos que había quedaron en "Cliente de pruebas" (`Id` fijo `5f0c6a2e-2b9e-4c1a-9d3e-0c11e9000009`).
+- **Contexto del pedido:** `IContextoCliente` (Application/Clientes; `ClienteElegido()` da el cliente o `null` en "Todos") y `ContextoCliente` (Infrastructure/Clientes, scoped; también registrado como sí mismo). Por defecto **no ve nada** (`ClienteId = Guid.Empty`). `ContextoCliente.Sistema()` ve todo (Volumen y tests); los sembradores del arranque usan `VerTodosLosClientes()`.
+- **`ContextoClienteMiddleware`** (entre `UseAuthentication` y `UseAuthorization`; no actúa en login, logout ni fuera de `/api`): una consulta por pedido, sin caché (`IClienteRepository.ObtenerPertenenciaAsync`). Admin: sin `X-Cliente-Id` ve todos; con uno existente, ese (aunque esté suspendido); si no existe, 404 `cliente-inexistente`. El resto: su cliente, ignorando el encabezado; sin cliente 403 `sin-cliente`, suspendido 403 `cliente-suspendido` (los códigos van en `errors`; mensajes en `Application/Comun/MensajesClientes`). El login responde el mismo 403 con la contraseña correcta.
+- **Filtros globales de EF:** `ApplicationDbContext` recibe `IContextoCliente` y filtra `Liquidacion` y `CuentaContable` con `VerTodos || ClienteId == contexto`. Una liquidación de otro cliente es 404. Los conceptos y archivos se leen siempre a través de `Liquidaciones`. Consultas que deben ver todo (conteos de la pantalla Clientes) usan `IgnoreQueryFilters()` y filtran a mano. Duplicados por cliente (índices únicos `(ClienteId, HashSha256)` y `(ClienteId, Procesadora, NumeroLiquidacion)`).
+- **Liquidaciones:** `leer` y guardar exigen un cliente elegido ("Elegí un cliente antes de importar."). En "Todos" el listado trae `clienteNombre`, busca también por el nombre del cliente y ordena por `cliente`. La vista previa, el detalle y el Excel usan el plan **del cliente de la liquidación** (`PlanDeCuentas.DelClienteAsync`, con el modelo para las categorías que falten).
+- **Plan de cuentas:** `GET /api/PlanCuentas` da el del cliente, o el modelo (`esModelo: true`) con el Admin en "Todos"; el PUT solo pide sesión.
+- **API nueva:** `ClientesController` (paginado con `busqueda` y `estado=activo|suspendido`, orden `nombre|alta`; alta, edición, `suspender`, `reactivar` y borrar solo sin usuarios ni liquidaciones; todo Admin; el DELETE responde 200), `RegistroController` (`GET /api/Registro`, Admin), `POST /api/Users/me/clave` (cualquier sesión) y `POST /api/Users/{id}/clave` (Admin, con `GeneratePasswordResetTokenAsync`). `UserDto`, `CreateUserDto` y `UpdateUserDto` llevan `clienteId` (el PUT lo aplica siempre: `null` es "sin cliente"); `GET /api/Users` filtra con `cliente=<id>|sin-cliente`.
+- **Registro de acciones** (`RegistroAcciones`, `TipoAccion`): `IRegistroAcciones.AgregarAsync` va en el `SaveChanges` de la acción (EF: liquidaciones, plan, clientes; se agrega antes de guardar) y `RegistrarAsync` guarda después del éxito (Identity: usuarios y contraseñas; si falla, solo log). Toma usuario y cliente del contexto. Nunca lleva contraseñas. Se registran las modificaciones y las descargas del Admin.
+- **Front:** selector de cliente (`components/library/selector-cliente`, en el toolbar o arriba del menú en el cajón) con `localStorage['cc-admin-cliente']` y `core/clientes/cliente-seleccionado.service.ts` (`seleccion$`); el interceptor lee `localStorage` directo para `X-Cliente-Id`. Pantallas `pages/admin-clientes` (con `cliente-panel`) y `pages/admin-registro`; `cambiar-clave-popup` en el menú de usuario; `usuario-panel` con el campo Cliente y "Restablecer contraseña". `/auth/reset-password` es informativa y no existen `/auth/create-account` ni `/auth/change-password`. Estilos en `theme/styles/_clientes.scss`.
+  - Importar en "Todos" muestra un estado vacío con su propio selector ("Elegí un cliente para importar"); con una liquidación leída, cambiar de cliente pide confirmar.
+  - `cliente-panel` y `usuario-panel`: si desde afuera cambian el `modo` (se toca otra fila) mientras el botón con estado muestra el éxito, ese botón desaparece sin volver a `inicial`; por eso `ngOnChanges` da el guardado por cerrado y `versionGuardado` descarta la respuesta de un guardado viejo.
+- **e2e:** `e2e/clientes.spec.ts`. En `pantallas.spec.ts` el administrador opera por defecto como `CLIENTE_DEMO` (siembra `cc-admin-cliente`), porque en "Todos" Importar no muestra el asistente.
+- **Volumen:** `sembrar` crea 100 clientes (Volumen Grande con 20.000 liquidaciones) y 20.000 acciones; `medir` suma Volumen Grande con `X-Cliente-Id`, Clientes y Registro.
+
 ## Marca (SPEC 04)
 
 - **Fuente única:** `tools/brand/logo.mjs` (símbolo "C con check", colores por tono y composición). El nombre "CuentaClara" sale de `tools/brand/wordmark.mjs`: Plus Jakarta Sans 800 de `@fontsource/plus-jakarta-sans`, pasada a trazos con `opentype.js`, con tracking −0,03 em y `AJUSTES_KERNING`.
@@ -269,7 +288,7 @@ Subida de imágenes: `FormPhotoComponent` (`components/utils/form-photo`) hace P
 
 ## Consentimiento y analítica
 
-- `ConsentService` (`core/consent`) guarda `localStorage['cc-consent']` (`{ version, analytics, decidedAt }`, vence a los 365 días). `CookieConsentComponent` está en `app.component.html`. El logout borra solo `currentUser` (de los dos almacenamientos) y `token`: el consentimiento, el idioma, el tema, el estado del sidebar (`cc-sidebar`), el período del historial (`cc-historial-periodo`) y la vista de usuarios (`cc-usuarios-vista`) sobreviven.
+- `ConsentService` (`core/consent`) guarda `localStorage['cc-consent']` (`{ version, analytics, decidedAt }`, vence a los 365 días). `CookieConsentComponent` está en `app.component.html`. El logout borra solo `currentUser` (de los dos almacenamientos) y `token`: el consentimiento, el idioma, el tema, el estado del sidebar (`cc-sidebar`), el período del historial (`cc-historial-periodo`) y la vista de usuarios (`cc-usuarios-vista`) sobreviven. El cliente elegido por el Admin (`cc-admin-cliente`) sí se borra.
 - `AnalyticsService` (`core/analytics`) carga GA4 recién al aceptar y solo si `environment.gaMeasurementId` no está vacío. Eventos tipados en `analytics-events.ts`; nunca se envían valores de campos, ids ni emails (`normalize.ts` reemplaza ids por `:id`). Para validaciones, `trackValidation(form, brokenRules)` toma el nombre del campo de `data-field` (`form-textbox` tiene el input `field`) o del `name` del input de `dx-form`.
 - La política de cookies es la ruta pública `#/cookies` (`pages/cookie-policy`), con marcadores `[RAZÓN SOCIAL]`, `[CUIT]`, `[EMAIL DE CONTACTO]` pendientes de completar.
 

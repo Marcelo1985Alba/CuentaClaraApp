@@ -1,0 +1,216 @@
+<div class="view-wrapper list-page grid-host cc-admin-lista cc-pantalla-grilla cc-clientes">
+  <cc-encabezado-pagina
+    titulo="Clientes"
+    i18n-titulo
+    descripcion="Las empresas que usan CuentaClara. Cada una ve solo sus usuarios, sus liquidaciones y su plan de cuentas."
+    i18n-descripcion
+  >
+    <dx-button
+      acciones
+      text="Agregar cliente"
+      i18n-text
+      icon="plus"
+      type="default"
+      stylingMode="contained"
+      [elementAttr]="{ class: 'cc-borde-vivo cc-clientes-agregar' }"
+      (onClick)="agregarCliente($event)"
+    ></dx-button>
+    <dx-button
+      acciones
+      icon="refresh"
+      stylingMode="text"
+      [text]="textos.actualizar"
+      [elementAttr]="{ class: cargando ? 'cc-actualizar cc-girando' : 'cc-actualizar' }"
+      (onClick)="actualizar()"
+    ></dx-button>
+
+    <div filtros class="cc-usuarios-filtros cc-clientes-filtros">
+      <dx-text-box
+        class="cc-usuarios-busqueda cc-clientes-busqueda"
+        mode="search"
+        stylingMode="outlined"
+        valueChangeEvent="input"
+        placeholder="Buscar por nombre, CUIT o email"
+        i18n-placeholder
+        [value]="textoBusqueda"
+        [showClearButton]="true"
+        [inputAttr]="{ 'aria-label': textos.buscar }"
+        (onValueChanged)="alEscribirBusqueda($event)"
+        (onEnterKey)="aplicarBusqueda()"
+      ></dx-text-box>
+      <dx-select-box
+        class="cc-usuarios-rol cc-clientes-estado"
+        stylingMode="outlined"
+        valueExpr="valor"
+        displayExpr="texto"
+        [items]="opcionesEstado"
+        [value]="estadoFiltro"
+        [inputAttr]="{ 'aria-label': textos.filtroEstado }"
+        (onValueChanged)="alCambiarEstado($event)"
+      ></dx-select-box>
+    </div>
+  </cc-encabezado-pagina>
+
+  <!-- La grilla y los paneles (cliente y, desde "Agregar usuario", usuario), que se abren encima por la derecha. -->
+  <div class="cc-usuarios-cuerpo">
+    <div class="cc-grilla-zona">
+      <grid-skeleton *ccSalida="cargando" [columns]="5"></grid-skeleton>
+      <dx-data-grid
+        class="grid theme-dependent cc-grilla-encabezado cc-clientes-grilla"
+        noDataText=""
+        height="100%"
+        [dataSource]="fuenteGrilla"
+        [remoteOperations]="{ paging: true, sorting: true }"
+        [showBorders]="true"
+        [hoverStateEnabled]="true"
+        [columnHidingEnabled]="true"
+        [errorRowEnabled]="false"
+        [wordWrapEnabled]="false"
+        [attr.inert]="error !== null || estado === 'vacio' ? '' : null"
+        (onRowClick)="alClicFila($event)"
+        (onKeyDown)="alTeclaGrilla($event)"
+        (onRowPrepared)="onRowPrepared($event)"
+        (onContentReady)="onContentReady()"
+      >
+        <dxo-load-panel [enabled]="false"></dxo-load-panel>
+        <dxo-scrolling mode="virtual" rowRenderingMode="virtual"></dxo-scrolling>
+        <dxo-paging [pageSize]="tamanoPaginaGrilla"></dxo-paging>
+        <dxo-sorting mode="single"></dxo-sorting>
+
+        <dxi-column
+          dataField="nombre"
+          caption="Nombre"
+          i18n-caption
+          cellTemplate="celdaNombre"
+          sortOrder="asc"
+          [allowSorting]="true"
+          [minWidth]="200"
+        ></dxi-column>
+        <dxi-column
+          dataField="cuit"
+          caption="CUIT"
+          i18n-caption
+          cellTemplate="celdaCuit"
+          [allowSorting]="false"
+          [hidingPriority]="3"
+          [width]="140"
+        ></dxi-column>
+        <dxi-column
+          dataField="cantidadUsuarios"
+          caption="Usuarios"
+          i18n-caption
+          dataType="number"
+          alignment="right"
+          [allowSorting]="false"
+          [hidingPriority]="4"
+          [width]="100"
+        ></dxi-column>
+        <dxi-column
+          dataField="cantidadLiquidaciones"
+          caption="Liquidaciones"
+          i18n-caption
+          dataType="number"
+          alignment="right"
+          [allowSorting]="false"
+          [hidingPriority]="2"
+          [width]="120"
+        ></dxi-column>
+        <dxi-column
+          dataField="ultimaCargaUtc"
+          caption="Última carga"
+          i18n-caption
+          cellTemplate="celdaUltimaCarga"
+          [allowSorting]="false"
+          [hidingPriority]="1"
+          [minWidth]="140"
+        ></dxi-column>
+        <dxi-column
+          dataField="activo"
+          caption="Estado"
+          i18n-caption
+          cellTemplate="celdaEstado"
+          [allowSorting]="false"
+          [hidingPriority]="5"
+          [width]="120"
+        ></dxi-column>
+        <dxi-column
+          dataField="fechaAltaUtc"
+          caption="Alta"
+          i18n-caption
+          cellTemplate="celdaAlta"
+          [allowSorting]="true"
+          [hidingPriority]="0"
+          [minWidth]="140"
+        ></dxi-column>
+
+        <div *dxTemplate="let celda of 'celdaNombre'" class="cc-cliente-celda">
+          <span class="cc-cliente-celda-nombre">{{ celda.data.nombre }}</span>
+          <span *ngIf="celda.data.emailContacto" class="cc-cliente-celda-email" [attr.title]="celda.data.emailContacto">{{ celda.data.emailContacto }}</span>
+        </div>
+        <div *dxTemplate="let celda of 'celdaCuit'" class="cc-cifra">
+          <ng-container *ngIf="celda.data.cuit; else sinCuit">{{ cuit(celda.data.cuit) }}</ng-container>
+          <ng-template #sinCuit><span class="cc-usuario-sin-dato">—</span></ng-template>
+        </div>
+        <div *dxTemplate="let celda of 'celdaUltimaCarga'">
+          <ng-container *ngIf="celda.data.ultimaCargaUtc; else sinCarga">{{ fechaHora(celda.data.ultimaCargaUtc) }}</ng-container>
+          <ng-template #sinCarga><span class="cc-usuario-sin-dato">{{ textos.sinCargas }}</span></ng-template>
+        </div>
+        <div *dxTemplate="let celda of 'celdaEstado'">
+          <span class="cc-chip-estado" [attr.data-estado]="celda.data.activo ? 'activo' : 'suspendido'">
+            {{ celda.data.activo ? textos.activo : textos.suspendido }}
+          </span>
+        </div>
+        <div *dxTemplate="let celda of 'celdaAlta'">{{ fechaHora(celda.data.fechaAltaUtc) }}</div>
+      </dx-data-grid>
+
+      <div *ngIf="error !== null" class="cc-grilla-estado">
+        <cc-estado-vacio tipo="error" titulo="No pudimos cargar la lista de clientes." i18n-titulo [texto]="error">
+          <dx-button text="Reintentar" i18n-text icon="refresh" type="default" stylingMode="contained" (onClick)="actualizar()"></dx-button>
+        </cc-estado-vacio>
+      </div>
+      <div *ngIf="estado === 'vacio'" class="cc-grilla-estado">
+        <cc-estado-vacio
+          tipo="vacio"
+          titulo="Todavía no hay clientes."
+          i18n-titulo
+          texto="Agregá la primera empresa y después sus usuarios."
+          i18n-texto
+        ></cc-estado-vacio>
+      </div>
+      <div *ngIf="estado === 'sin-resultados'" class="cc-grilla-estado cc-grilla-estado-filas">
+        <cc-estado-vacio
+          tipo="sin-resultados"
+          titulo="Ningún cliente coincide con los filtros."
+          i18n-titulo
+          texto="Probá con otro texto o limpiá los filtros."
+          i18n-texto
+        >
+          <dx-button text="Limpiar filtros" i18n-text icon="clear" stylingMode="outlined" (onClick)="limpiarFiltros()"></dx-button>
+        </cc-estado-vacio>
+      </div>
+    </div>
+
+    <cliente-panel
+      [abierto]="panelAbierto"
+      [(modo)]="modoPanel"
+      [cliente]="clientePanel"
+      (abiertoChange)="alCambiarPanel($event)"
+      (guardado)="alGuardarCliente($event)"
+      (borrado)="alBorrarCliente($event)"
+      (agregarUsuario)="agregarUsuario($event)"
+      (verUsuarios)="verUsuarios($event)"
+      (verRegistro)="verRegistro($event)"
+      (operar)="operar($event)"
+    ></cliente-panel>
+
+    <usuario-panel
+      [abierto]="usuarioAbierto"
+      [(modo)]="modoUsuario"
+      [usuario]="usuarioPanel"
+      [clienteInicial]="clienteDelUsuario"
+      (abiertoChange)="alCambiarPanelUsuario($event)"
+      (guardado)="alGuardarUsuario($event)"
+      (borrado)="alBorrarUsuario()"
+    ></usuario-panel>
+  </div>
+</div>

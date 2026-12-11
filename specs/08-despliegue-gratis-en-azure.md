@@ -1,6 +1,6 @@
 # SPEC 08 — Despliegue gratis en Azure para pruebas del equipo
 
-> **Estado:** Borrador
+> **Estado:** Implementado
 > **Depende de:** SPEC 02, SPEC 06, SPEC 07
 > **Fecha:** 2026-12-10
 > **Objetivo:** Publicar CuentaClara completa (front, API y base SQL Server) en Azure con costo US$0, en una sola URL HTTPS, para que el equipo la pruebe con usuarios creados por un administrador.
@@ -286,6 +286,44 @@ El usuario pidió publicar con su cuenta, todo gratis. Al hacerlo cambiaron esta
 - **Sí: Azure CLI portable** (ZIP) en `D:\Tools\azure-cli`, sin permisos de administrador. El login es con `--tenant` y `--use-device-code`, porque el directorio exige MFA.
 - **Sí: el script corre `npm.cmd` y los comandos externos con `ErrorActionPreference = 'Continue'`.** En PowerShell 5.1, lo que `ng build` escribe en stderr cortaba el script.
 - **Sí: el administrador inicial es `admin` (`admin@cuentaclara.local`).** `AdminInicial__Clave` se borró después del primer ingreso.
+
+## Verificación (2026-12-11)
+
+Se implementó a pedido directo del usuario ("pasá todo a Azure con mi cuenta"), sin pasar por el estado Aprobado. No se corrió el agente `verificador-spec`.
+
+**Verificado:**
+- `dotnet test` pasa: 478 tests, incluidos `SembradorAdmin` y `RutaUploads`.
+- `Program.cs` sigue en Windows-1252 con CRLF.
+- El zip de `-SoloArmar`:
+  - usa rutas con `/`;
+  - tiene el `.exe`, `web.config` y los 4 `index.html`;
+  - no incluye `wwwroot/uploads`.
+- Con el zip corriendo en local en Production:
+  - `/` redirige al idioma y los 3 idiomas responden;
+  - el `.webmanifest` responde 200;
+  - no hay referencias a `localhost:7062`;
+  - el login funciona;
+  - las fotos se guardan en `Uploads:Ruta`;
+  - Swagger responde 404.
+- En Azure:
+  - el plan es F1 y la base tiene la oferta gratis con `AutoPause` y `Modern_Spanish_CI_AS`;
+  - están aplicadas las 6 migraciones;
+  - `http` redirige a `https`;
+  - el administrador inicial entra, y sigue entrando después de borrar `AdminInicial__Clave` (un solo usuario);
+  - Importar lee y guarda el PDF de ejemplo de Mercado Pago, aparece en Historial, y el Excel y el original se descargan;
+  - se puede borrar la liquidación;
+  - la foto se guarda en `%HOME%\data\uploads`;
+  - en Chrome, el login llega a Importar con el menú de Admin, todas las llamadas van al mismo origen y no hay errores.
+- Ningún archivo del repo contiene la clave del administrador.
+
+**Pendiente de verificar:**
+- `npm run e2e`.
+- El ingreso de un usuario `Cliente` desde Firefox o Safari.
+- Que la foto siga después de volver a publicar.
+- La fecha en hora de Argentina de una liquidación sin fecha.
+- El primer login con la base pausada (más de 1 hora sin uso).
+- US$0,00 en Cost Management a las 24 horas.
+- El criterio de la alerta "Free amount remaining" queda descartado: cuesta dinero (ver "Ajustes al implementar").
 
 ## Riesgos
 

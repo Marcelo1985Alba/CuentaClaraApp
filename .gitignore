@@ -67,3 +67,6 @@ packages/angular/playwright-report
 
 # Fotos de perfil subidas por los usuarios (datos personales, se generan en ejecución)
 api/CuentaClaraAPI/CuentaClaraAPI/wwwroot/uploads/
+# Salidas Release de dotnet publish (SPEC 08)
+/api/CuentaClaraAPI/*/bin/Release
+/api/CuentaClaraAPI/*/obj/Release

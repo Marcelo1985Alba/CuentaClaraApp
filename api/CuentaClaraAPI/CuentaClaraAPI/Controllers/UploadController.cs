@@ -11,10 +11,12 @@ namespace CuentaClara.API.Controllers
     public class UploadController : ControllerBase
     {
         private readonly IWebHostEnvironment _environment;
+        private readonly IConfiguration _configuration;
 
-        public UploadController(IWebHostEnvironment environment)
+        public UploadController(IWebHostEnvironment environment, IConfiguration configuration)
         {
             _environment = environment;
+            _configuration = configuration;
         }
 
         [HttpPost]
@@ -24,8 +26,8 @@ namespace CuentaClara.API.Controllers
             if (file == null || file.Length == 0)
                 return BadRequest("No file uploaded.");
 
-            // Crear carpeta si no existe
-            var uploadPath = Path.Combine(_environment.WebRootPath, "uploads/users");
+            // Crear carpeta si no existe. Por defecto wwwroot/uploads; en Azure, Uploads:Ruta (SPEC 08, D3).
+            var uploadPath = Path.Combine(RutaUploads.Resolver(_configuration, _environment), "users");
             if (!Directory.Exists(uploadPath))
             {
                 Directory.CreateDirectory(uploadPath);

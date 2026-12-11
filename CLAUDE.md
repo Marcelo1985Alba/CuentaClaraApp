@@ -55,7 +55,8 @@ dotnet run --project CuentaClaraAPI --launch-profile https   # https://localhost
 `CuentaClara.Tests` (xUnit, con EF InMemory) cubre:
 - el módulo de liquidaciones: el clasificador y el generador de ejemplos, los 6 lectores (incluida la equivalencia PDF / `.xlsx` / `.csv`), el exportador de Excel, el servicio, los repositorios, el historial paginado y el resumen;
 - la administración de usuarios y roles (`Administracion/`, con Identity en memoria): paginado, alta, protecciones y reglas de roles;
-- la seguridad (`Seguridad/`): permisos de cada acción por reflexión y `ErrorHandlerMiddleware`.
+- la seguridad (`Seguridad/`): permisos de cada acción por reflexión y `ErrorHandlerMiddleware`;
+- el despliegue (SPEC 08): `SembradorAdmin` (en `Administracion/`) y `RutaUploads` (en `Despliegue/`).
 
 EF InMemory no valida que una consulta se traduzca a SQL: lo que toca el paginado o los agregados se comprueba también contra SQL Server con `CuentaClara.Volumen` (ver SPEC 07).
 
@@ -276,3 +277,29 @@ Subida de imágenes: `FormPhotoComponent` (`components/utils/form-photo`) hace P
 
 - `npm run build` ejecuta `tools/postbuild.mjs`, que exige `SITE_URL`, completa `__SITE_URL__` / `__LOCALE__` y los metadatos por idioma (`tools/seo/meta.json`) en cada `index.html` y escribe en `build/` la raíz que redirige (`tools/seo/root-index.html`), `robots.txt` y `sitemap.xml`.
 - Los tests e2e (`e2e/*.spec.ts`) mockean la API (`https://localhost:7062`) y stubean `gtag.js` con `page.route`; la configuración `e2e` de `angular.json` usa `environment.e2e.ts` (`gaMeasurementId: 'G-TEST000000'`). `e2e/src/` son restos de Protractor de la plantilla y no se ejecutan.
+
+## Despliegue en Azure (SPEC 08)
+
+- **Dónde:** https://cuentaclara.azurewebsites.net. Todo en el grupo `cuentaclara`, región **West US 3**, a US$0:
+  - plan `cuentaclara-plan` F1 (Free), Windows, 32 bits;
+  - Web App `cuentaclara`, con identidad administrada;
+  - servidor `cuentaclara-westus3`, solo con autenticación Entra;
+  - base `CuentaClara`, con la oferta gratis que se pausa al agotar el límite.
+
+  El servidor `cuentaclara` de Brazil South es anterior y no se usa. La suscripción es de **pago por uso**: nada fuera de F1 y de la base gratis (ni alertas, ni Defender, ni otra región para la base). La guía completa está en `docs/despliegue/azure.md`.
+- **Mismo origen:** la API sirve el front publicado desde su `wwwroot` (`UseDefaultFiles` + `UseStaticFiles`), y `environment.prod.ts` tiene `apiUrl: ''`. Así la cookie no es de terceros. `environment.ts` y `environment.e2e.ts` siguen apuntando a `https://localhost:7062`.
+- **Publicar:** `tools/despliegue/publicar-azure.ps1 -SitioUrl https://cuentaclara.azurewebsites.net -Grupo cuentaclara -App cuentaclara -AzCli D:\Tools\azure-cli\bin\az.cmd`. Hace `ng build` con `SITE_URL`, `dotnet publish -r win-x86 --self-contained` (App Service ya no ofrece .NET 9), copia el front al `wwwroot`, arma el zip con rutas `/` y corre `az webapp deploy`. Con `-SoloArmar` solo arma el zip.
+- **Azure CLI:** portable en `D:\Tools\azure-cli` (no está en el `PATH`). El directorio pide MFA: `az login --tenant <id> --use-device-code`. La versión 2.94 crea planes Linux por defecto (`--is-linux false`).
+- **Base:**
+  - la app entra con su identidad administrada (`Authentication=Active Directory Managed Identity`, sin contraseña). Es el usuario externo `cuentaclara`, con `db_datareader` y `db_datawriter`;
+  - las migraciones se corren desde la PC con `Authentication=Active Directory Default` (la sesión de `az`, con `az` en el `PATH`), abriendo una regla temporal de firewall para la IP de la PC y borrándola después;
+  - la única regla fija es `PermitirServiciosAzure` (`0.0.0.0`).
+- **Configuración nueva** (vacía en `appsettings.json`):
+  - `Uploads:Ruta`: carpeta de las fotos, resuelta por `Extensions/RutaUploads.cs`. Vacía es `wwwroot/uploads`; en Azure es `%HOME%\data\uploads`, porque el despliegue limpia el sitio. Las URL siguen siendo `/uploads/users/...`.
+  - `AdminInicial:Usuario` / `:Email` / `:Clave`: `SembradorAdmin` (Infrastructure/Security) crea ese administrador al arrancar, solo si no hay ningún Admin y no existe un usuario con ese nombre o email. Nunca registra la clave. En Azure, `AdminInicial__Clave` ya se borró.
+- **SQL:** `UseSqlServer` tiene `EnableRetryOnFailure`, porque la base gratis se pausa y la primera conexión al despertar falla. No hay que usar transacciones explícitas sin la estrategia de ejecución.
+- **Hora:** en Azure, `WEBSITE_TIME_ZONE=Argentina Standard Time`.
+- **Límites F1:**
+  - 60 minutos de CPU por día; al agotarse responde 403 hasta las 00:00 UTC;
+  - no tiene Always On, así que hay arranque en frío, y puede dar un 503 breve después de reiniciar;
+  - 1 GB de disco.

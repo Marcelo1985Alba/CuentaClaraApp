@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using System.Text.Json.Serialization;
@@ -24,9 +25,10 @@ var connectionString = RequireSetting(builder.Configuration, "ConnectionStrings:
 var jwtKey = RequireSetting(builder.Configuration, "JwtSettings:Key");
 
 // Add services to the container.
-// Configurar conexión a SQL Server
+// Configurar conexión a SQL Server. Reintenta los errores transitorios (SPEC 08, D2): la base gratis de
+// Azure SQL se pausa sin uso y la primera conexión al despertar falla. No hay transacciones explícitas.
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
+    options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
 
 // Agregar HttpContextAccessor para acceder al contexto desde servicios
 builder.Services.AddHttpContextAccessor();
@@ -261,9 +263,46 @@ using (var scope = app.Services.CreateScope())
     {
         app.Logger.LogError(ex, "No se pudieron sembrar los roles (Admin y Cliente). La API arranca igual.");
     }
+
+    // Primer administrador (SPEC 08, D4): solo con AdminInicial:Usuario, :Email y :Clave configurados
+    // y si todavía no hay ningún Admin. Nunca toca un usuario existente ni registra la clave.
+    try
+    {
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var adminInicial = app.Configuration.GetSection(SembradorAdmin.Seccion);
+        var resultado = await SembradorAdmin.SembrarAsync(
+            userManager, adminInicial["Usuario"], adminInicial["Email"], adminInicial["Clave"]);
+        switch (resultado.Estado)
+        {
+            case EstadoSembradoAdmin.Creado:
+                app.Logger.LogInformation("Se creó el administrador inicial '{Usuario}'.", adminInicial["Usuario"]);
+                break;
+            case EstadoSembradoAdmin.UsuarioExistente:
+                app.Logger.LogWarning("No se creó el administrador inicial: ya existe un usuario con ese nombre o email.");
+                break;
+            case EstadoSembradoAdmin.Rechazado:
+                app.Logger.LogError("No se pudo crear el administrador inicial: {Errores}", string.Join(" ", resultado.Errores));
+                break;
+        }
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "No se pudo sembrar el administrador inicial. La API arranca igual.");
+    }
 }
 
-app.UseStaticFiles(); // Esto permite servir imágenes desde wwwroot
+// Front publicado (SPEC 08, D1): la API lo sirve desde wwwroot en el mismo origen.
+// UseDefaultFiles hace que / y /es/, /en/, /pt/ sirvan su index.html.
+app.UseDefaultFiles();
+app.UseStaticFiles(); // Front publicado e imágenes de wwwroot
+// Imágenes subidas (SPEC 08, D3): con Uploads:Ruta viven fuera del sitio, con las mismas URL /uploads/...
+var rutaUploads = RutaUploads.Resolver(app.Configuration, app.Environment);
+Directory.CreateDirectory(rutaUploads);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(rutaUploads),
+    RequestPath = RutaUploads.RutaPedido,
+});
 app.UseErrorHandler();
 
 // Habilitar CORS para la API

@@ -214,7 +214,6 @@
     "1498267461376426178": "Referência",
     "4545519833217818172": "Código da conta",
     "1750298926836785514": "A liquidação não foi salva",
-    "7329584700537079690": "Voltar",
     "966509695404389079": "Confirmar e salvar",
     "5815205485663772578": "Liquidação salva",
     "7109970087161007392": " A liquidação {$INTERPOLATION} de {$INTERPOLATION_1} já está no histórico, com {$INTERPOLATION_2} lançamentos. ",
@@ -509,6 +508,9 @@
     "7385604925709182570": "Trocar de cliente",
     "2493599120030956235": "Você não tem permissão para editar o plano de contas.",
     "8892372348142151230": "Plano modelo: os clientes novos o copiam. As alterações não afetam os clientes existentes.",
-    "3792068064876748509": "Senha redefinida."
+    "3792068064876748509": "Senha redefinida.",
+    "2463931342465484468": "Ver os dados ocultos da linha",
+    "6700003838761442306": "Ocultar os dados da linha",
+    "5017136429916038827": "Todo o período"
   }
 }

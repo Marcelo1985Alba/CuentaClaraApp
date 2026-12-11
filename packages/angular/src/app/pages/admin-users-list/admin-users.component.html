@@ -12,7 +12,7 @@
       icon="plus"
       type="default"
       stylingMode="contained"
-      [elementAttr]="{ class: 'cc-borde-vivo cc-usuarios-agregar' }"
+      [elementAttr]="{ class: 'cc-usuarios-agregar' }"
       (onClick)="agregarUsuario($event)"
     ></dx-button>
     <dx-button
@@ -89,16 +89,19 @@
   <div class="cc-usuarios-cuerpo">
     <!-- Grilla: paginada en el servidor con scroll virtual (SPEC 07, U1). -->
     <div *ngIf="vista === 'grilla'" class="cc-grilla-zona">
-      <grid-skeleton *ccSalida="cargando" [columns]="4"></grid-skeleton>
+      <grid-skeleton *ccSalida="cargando" [columns]="4" [alto]="56"></grid-skeleton>
       <!-- Con un estado que la tapa entera (error o vacío), la grilla queda inert: ni el teclado ni los lectores de pantalla
            llegan a lo que no se ve (Impeccable, SPEC 07). -->
       <dx-data-grid
-        class="grid theme-dependent cc-grilla-encabezado cc-usuarios-grilla"
+        class="cc-grilla grid theme-dependent cc-grilla-encabezado cc-usuarios-grilla"
         noDataText=""
         height="100%"
         [dataSource]="fuenteGrilla"
         [remoteOperations]="{ paging: true, sorting: true }"
-        [showBorders]="true"
+        [showBorders]="false"
+        [showColumnLines]="false"
+        [showRowLines]="true"
+        [rowAlternationEnabled]="false"
         [hoverStateEnabled]="true"
         [columnHidingEnabled]="true"
         [errorRowEnabled]="false"
@@ -157,7 +160,7 @@
           cellTemplate="celdaRoles"
           [allowSorting]="false"
           [hidingPriority]="2"
-          [minWidth]="140"
+          [width]="240"
         ></dxi-column>
 
         <div *dxTemplate="let celda of 'celdaUsuario'" class="cc-usuario-celda">
@@ -181,7 +184,7 @@
 
       <div *ngIf="error !== null" class="cc-grilla-estado">
         <cc-estado-vacio tipo="error" titulo="No pudimos cargar la lista de usuarios." i18n-titulo [texto]="error">
-          <dx-button text="Reintentar" i18n-text icon="refresh" type="default" stylingMode="contained" (onClick)="actualizar()"></dx-button>
+          <dx-button text="Reintentar" i18n-text icon="refresh" stylingMode="outlined" (onClick)="actualizar()"></dx-button>
         </cc-estado-vacio>
       </div>
       <div *ngIf="estado === 'vacio'" class="cc-grilla-estado">
@@ -255,7 +258,7 @@
 
       <div *ngIf="error !== null" class="cc-grilla-estado">
         <cc-estado-vacio tipo="error" titulo="No pudimos cargar la lista de usuarios." i18n-titulo [texto]="error">
-          <dx-button text="Reintentar" i18n-text icon="refresh" type="default" stylingMode="contained" (onClick)="actualizar()"></dx-button>
+          <dx-button text="Reintentar" i18n-text icon="refresh" stylingMode="outlined" (onClick)="actualizar()"></dx-button>
         </cc-estado-vacio>
       </div>
       <div *ngIf="estado === 'vacio'" class="cc-grilla-estado">

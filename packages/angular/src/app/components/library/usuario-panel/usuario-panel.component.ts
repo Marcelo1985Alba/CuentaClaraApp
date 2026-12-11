@@ -10,7 +10,6 @@ import { DxTagBoxModule, DxTagBoxTypes } from 'devextreme-angular/ui/tag-box';
 import { DxTextBoxComponent, DxTextBoxModule } from 'devextreme-angular/ui/text-box';
 import { DxValidatorModule } from 'devextreme-angular/ui/validator';
 import { DxValidationGroupComponent, DxValidationGroupModule } from 'devextreme-angular/ui/validation-group';
-import { confirm } from 'devextreme/ui/dialog';
 import type { TextEditorButton } from 'devextreme/common';
 import DataSource from 'devextreme/data/data_source';
 import { IUserDto } from 'src/app/core/models/user/user-dto';
@@ -22,6 +21,7 @@ import { IClienteElegido } from 'src/app/core/clientes/cliente';
 import { ClientesService } from 'src/app/core/clientes/clientes.service';
 import { OpcionCliente, crearFuenteClientes, textoOpcionCliente } from 'src/app/core/clientes/fuente-clientes';
 import { avisar } from 'src/app/core/avisos/avisos';
+import { confirmar, escaparHtml } from 'src/app/core/avisos/confirmar';
 import { AnalyticsService } from 'src/app/core/analytics/analytics.service';
 import { mensajeApi } from 'src/app/core/liquidaciones/liquidaciones.service';
 import { UsersService } from 'src/app/pages/admin-users-list/users.service';
@@ -65,10 +65,6 @@ type AccionUsuario = 'alta' | 'editar' | 'borrar' | 'clave';
 
 /** Caracteres que acepta Identity en el nombre de usuario (AllowedUserNameCharacters por defecto). */
 const PATRON_USUARIO = /^[A-Za-z0-9._@+-]+$/;
-
-function escaparHtml(texto: string): string {
-  return texto.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-}
 
 /**
  * Panel de usuario (SPEC 07, U2): reemplaza al panel de edición de la plantilla. Se abre al costado de la
@@ -465,10 +461,12 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
       return;
     }
     const nombre = escaparHtml(nombreCompleto(usuario));
-    const confirmado = await confirm(
-      $localize`¿Borrar a ${nombre}:nombre:? Ya no va a poder entrar a CuentaClara. Esta acción no se puede deshacer.`,
-      $localize`Borrar usuario`,
-    );
+    const confirmado = await confirmar({
+      titulo: $localize`Borrar usuario`,
+      mensaje: $localize`¿Borrar a ${nombre}:nombre:? Ya no va a poder entrar a CuentaClara. Esta acción no se puede deshacer.`,
+      accion: $localize`Borrar`,
+      peligro: true,
+    });
     if (!confirmado) {
       return;
     }
@@ -733,6 +731,7 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
 
   private atributosOjo(visible: boolean): Record<string, string> {
     return {
+      class: 'cc-clave-ojo',
       'aria-label': visible ? $localize`Ocultar contraseña` : $localize`Mostrar contraseña`,
       'aria-pressed': visible ? 'true' : 'false',
     };

@@ -1,5 +1,5 @@
 import {
-  AfterViewInit, Component, ElementRef, NgModule, NgZone, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren,
+  AfterViewInit, Component, DoCheck, ElementRef, NgModule, NgZone, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren,
 } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -21,7 +21,7 @@ import { ROL_ADMIN, ROL_CLIENTE } from 'src/app/core/auth/roles';
 import { SesionService } from 'src/app/core/auth/sesion.service';
 import { actualizarUsuarioGuardado, leerUsuarioGuardado } from 'src/app/core/auth/usuario-guardado';
 import { avisar } from 'src/app/core/avisos/avisos';
-import { destacarFilaGuardada } from 'src/app/core/liquidaciones/filas';
+import { FilaElegida, destacarFilaGuardada } from 'src/app/core/liquidaciones/filas';
 import { mensajeApi } from 'src/app/core/liquidaciones/liquidaciones.service';
 import { MorphService } from 'src/app/core/motion/morph.service';
 import { Cascada } from 'src/app/core/motion/cascada';
@@ -116,7 +116,7 @@ function vistaInicial(): VistaUsuarios {
   templateUrl: './admin-users.component.html',
   styleUrl: './admin-users.component.scss'
 })
-export class AdminUsersListComponent implements OnInit, AfterViewInit, OnDestroy {
+export class AdminUsersListComponent implements OnInit, AfterViewInit, DoCheck, OnDestroy {
   @ViewChild(DxDataGridComponent) grilla?: DxDataGridComponent;
 
   @ViewChild('zonaTarjetas') zonaTarjetas?: ElementRef<HTMLElement>;
@@ -145,6 +145,9 @@ export class AdminUsersListComponent implements OnInit, AfterViewInit, OnDestroy
 
   /** Cascada de las primeras filas o tarjetas: primera carga, "Actualizar" y cambio de filtros (SPEC 07, C6). */
   readonly cascada = new Cascada();
+
+  /** La fila del usuario abierto en el panel (SPEC 10, G6). */
+  private readonly filaElegida = new FilaElegida();
 
   vista: VistaUsuarios = vistaInicial();
 
@@ -298,6 +301,12 @@ export class AdminUsersListComponent implements OnInit, AfterViewInit, OnDestroy
     this.observarCentinela();
   }
 
+  /** La fila elegida sigue al panel: se marca al abrirlo, cambia con otro usuario y se apaga en el alta o al cerrarlo. */
+  ngDoCheck(): void {
+    const elegido = this.vista === 'grilla' && this.panelAbierto && this.modoPanel !== 'alta' ? this.usuarioPanel?.id : null;
+    this.filaElegida.revisar(this.grilla?.instance, elegido);
+  }
+
   ngOnDestroy(): void {
     this.suscripciones.forEach((s) => s.unsubscribe());
     this.pedidoTarjetas?.unsubscribe();
@@ -388,6 +397,7 @@ export class AdminUsersListComponent implements OnInit, AfterViewInit, OnDestroy
   onRowPrepared(e: DxDataGridTypes.RowPreparedEvent): void {
     if (e.rowType === 'data') {
       this.cascada.preparar(e.rowElement);
+      this.filaElegida.preparar(e.rowElement, e.key);
     }
   }
 

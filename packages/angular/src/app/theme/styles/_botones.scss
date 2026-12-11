@@ -1,0 +1,483 @@
+/* Botones de las pantallas internas (SPEC 10, B1–B6). Guía: docs/diseno/botones-y-grillas.md.
+
+   Se incluye desde variables-mixin.scss, que se compila dentro de los bundles theme-light / theme-dark: estas reglas van
+   después del CSS de DevExtreme y solo rigen con su tema activo. Todo cuelga de html[data-zona="app"] (lo pone el layout
+   interno): alcanza a los popups y diálogos, que DevExtreme dibuja en <body>, y deja afuera /auth/* y #/cookies.
+
+   `dx-button.dx-button` es el host de los <dx-button> de nuestros templates (y el de cc-boton-estado): no alcanza a los
+   botones que DevExtreme arma por dentro (desplegables, calendario, paginador, ojo de contraseña).
+
+   Variantes (B2), con los `type` / `stylingMode` de siempre:
+     primario         default / contained   (azul marino; invertido en oscuro)
+     secundario       normal  / outlined
+     terciario        normal  / text
+     peligro          danger  / text
+     peligro relleno  danger  / contained   (solo el botón de acción de los diálogos de borrar)
+     solo ícono       terciario sin texto, 32 × 32, con aria-label */
+
+@mixin reglas($mode) {
+  $sombra-primario: none;
+  $sombra-secundario: none;
+  $sombra-segmento: 0 0 0 1px var(--cc-boton-anillo);
+  $sombra-dialogo: 0 24px 48px -12px rgba(2, 6, 23, 0.6);
+
+  @if $mode == "light" {
+    $sombra-primario: (0 1px 2px rgba(15, 23, 42, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.08));
+    $sombra-secundario: 0 1px 2px rgba(15, 23, 42, 0.06);
+    $sombra-segmento: (0 1px 2px rgba(15, 23, 42, 0.08), 0 0 0 1px var(--cc-boton-anillo));
+    $sombra-dialogo: 0 24px 48px -12px rgba(2, 6, 23, 0.22);
+  }
+
+  html[data-zona="app"] {
+    /* ---------- Medidas (B3) ---------- */
+
+    dx-button.dx-button,
+    .dx-dialog-wrapper .dx-button,
+    .dx-fileuploader-button.dx-button,
+    .cc-toolbar-acciones .language-switcher .dx-button {
+      height: 32px;
+      min-width: 32px;
+      border-radius: 8px;
+
+      .dx-button-content {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 100%;
+        padding: 0 12px;
+        line-height: 20px;
+      }
+
+      .dx-icon {
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        font-size: 16px;
+        line-height: 16px;
+        color: inherit;
+      }
+
+      .dx-button-text {
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 20px;
+        letter-spacing: -0.003em;
+      }
+
+      /* Con ícono a la izquierda, el aire de ese lado es menor (el ícono ya tiene su caja). */
+      &.dx-button-has-icon.dx-button-has-text:not([iconposition="right"]) .dx-button-content {
+        padding-left: 10px;
+      }
+
+      &[iconposition="right"].dx-button-has-icon .dx-button-content {
+        padding-right: 10px;
+      }
+
+      /* Solo ícono: cuadrado de 32 px. */
+      &.dx-button-has-icon:not(.dx-button-has-text) {
+        width: 32px;
+
+        .dx-button-content {
+          padding: 0;
+        }
+      }
+
+      &.dx-state-disabled {
+        opacity: 0.5;
+        box-shadow: none;
+      }
+    }
+
+    /* Tema e idioma del toolbar: mismo alto, con el radio de 10 px del SPEC 06. */
+    .cc-toolbar-acciones .language-switcher .dx-button,
+    .cc-toolbar-acciones dx-button.dx-button.theme-button {
+      border-radius: 10px;
+    }
+
+    /* ---------- Primario ---------- */
+
+    dx-button.dx-button.dx-button-mode-contained.dx-button-default,
+    .dx-dialog-wrapper .dx-button.dx-button-mode-contained.dx-button-default {
+      border-color: transparent;
+      background-color: var(--cc-boton-primario);
+      box-shadow: $sombra-primario;
+
+      .dx-button-text,
+      .dx-icon {
+        color: var(--cc-boton-primario-texto);
+      }
+
+      &.dx-state-focused {
+        background-color: var(--cc-boton-primario);
+      }
+
+      &.dx-state-hover {
+        background-color: var(--cc-boton-primario-hover);
+      }
+
+      &.dx-state-active {
+        background-color: var(--cc-boton-primario-activo);
+        box-shadow: none;
+      }
+
+      .dx-button-text {
+        font-weight: 600;
+      }
+    }
+
+    /* Éxito del botón con estado (B4): "la cuenta que cierra" en el color del éxito, mientras dura (1,2 s).
+       Con .dx-button-mode-contained en la cadena: tiene que ganarle también al hover y al foco del primario. */
+    dx-button.dx-button.dx-button-mode-contained.cc-boton-estado-boton[data-estado="exito"] {
+      &,
+      &.dx-state-hover,
+      &.dx-state-focused,
+      &.dx-state-active {
+        border-color: transparent;
+        background-color: var(--cc-boton-exito);
+        box-shadow: none;
+      }
+
+      .dx-button-text,
+      .dx-icon {
+        color: var(--cc-boton-exito-texto);
+      }
+    }
+
+    /* ---------- Secundario ---------- */
+
+    dx-button.dx-button.dx-button-mode-outlined.dx-button-normal,
+    .dx-dialog-wrapper .dx-button.dx-button-mode-outlined,
+    .dx-fileuploader-button.dx-button {
+      border: 1px solid var(--cc-boton-borde);
+      background-color: var(--dx-component-color-bg);
+      box-shadow: $sombra-secundario;
+
+      .dx-button-text,
+      .dx-icon {
+        color: var(--cc-boton-secundario-texto);
+      }
+
+      &.dx-state-focused {
+        background-color: var(--dx-component-color-bg);
+      }
+
+      &.dx-state-hover,
+      &.dx-state-active {
+        background-color: var(--cc-boton-hover);
+      }
+
+      &.dx-state-active {
+        box-shadow: none;
+      }
+    }
+
+    /* ---------- Terciario y solo ícono ---------- */
+
+    dx-button.dx-button.dx-button-mode-text.dx-button-normal,
+    .dx-popup-title .dx-closebutton.dx-button {
+      border-color: transparent;
+      background-color: transparent;
+
+      .dx-button-text,
+      .dx-icon {
+        color: var(--cc-boton-terciario-texto);
+      }
+
+      &.dx-state-hover,
+      &.dx-state-active {
+        background-color: var(--cc-boton-hover);
+      }
+
+      &.dx-state-focused:not(.dx-state-hover) {
+        background-color: transparent;
+      }
+    }
+
+    .dx-popup-title .dx-closebutton.dx-button {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+
+      .dx-button-content {
+        padding: 0;
+      }
+    }
+
+    /* ---------- Peligro ---------- */
+
+    dx-button.dx-button.dx-button-mode-text.dx-button-danger {
+      border-color: transparent;
+      background-color: transparent;
+
+      .dx-button-text,
+      .dx-icon {
+        color: var(--cc-danger-text);
+      }
+
+      &.dx-state-focused:not(.dx-state-hover) {
+        background-color: transparent;
+      }
+
+      &.dx-state-hover,
+      &.dx-state-active {
+        background-color: var(--cc-boton-peligro-suave);
+      }
+    }
+
+    dx-button.dx-button.dx-button-mode-contained.dx-button-danger,
+    .dx-dialog-wrapper .dx-button.dx-button-mode-contained.dx-button-danger {
+      border-color: transparent;
+      background-color: var(--cc-boton-peligro);
+      box-shadow: $sombra-secundario;
+
+      .dx-button-text,
+      .dx-icon {
+        color: #fff;
+      }
+
+      .dx-button-text {
+        font-weight: 600;
+      }
+
+      &.dx-state-focused {
+        background-color: var(--cc-boton-peligro);
+      }
+
+      &.dx-state-hover,
+      &.dx-state-active {
+        background-color: var(--cc-boton-peligro-hover);
+      }
+    }
+
+    /* ---------- Ojo de contraseña (botón del editor) ---------- */
+
+    .cc-clave-ojo.dx-button {
+      border-radius: 6px;
+
+      .dx-icon {
+        color: var(--cc-boton-terciario-texto);
+      }
+
+      &.dx-state-hover {
+        background-color: var(--cc-boton-hover);
+      }
+    }
+
+    /* ---------- Diálogos de confirmación (J4) ----------
+       Tarjeta compacta, sin divisores y con ancho de lectura; [Cancelar] [Acción] a la derecha. */
+
+    .dx-dialog-wrapper {
+      .dx-overlay-content {
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        background-color: var(--dx-component-color-bg);
+        box-shadow: $sombra-dialogo;
+      }
+
+      .dx-popup-title.dx-toolbar {
+        padding: 20px 24px 0;
+        border-bottom: 0;
+        background-color: transparent;
+
+        .dx-toolbar-label .dx-toolbar-item-content > div {
+          font-family: var(--font-display);
+          font-size: 16px;
+          font-weight: 700;
+          line-height: 24px;
+          letter-spacing: -0.01em;
+        }
+      }
+
+      .dx-dialog-content {
+        padding: 6px 24px 0;
+      }
+
+      .dx-dialog-message {
+        max-width: 400px;
+        padding: 0;
+        font-size: 14px;
+        line-height: 22px;
+        color: var(--subtitle-text-color);
+        white-space: normal;
+      }
+
+      .dx-popup-bottom.dx-toolbar {
+        padding: 20px 24px;
+        background-color: transparent;
+      }
+
+      .dx-popup-bottom .dx-toolbar-items-container {
+        display: flex;
+        justify-content: flex-end;
+      }
+
+      .dx-popup-bottom .dx-toolbar-center {
+        float: none;
+        display: flex;
+        gap: 8px;
+        margin: 0 !important;
+      }
+
+      .dx-popup-bottom .dx-toolbar-center .dx-toolbar-item {
+        padding: 0;
+      }
+    }
+
+    /* ---------- Filtros del encabezado y selector de cliente del toolbar (B6): editores de 32 px ---------- */
+
+    /* Fluent compacto los deja en 24 px; al lado de botones de 32 px el encabezado quedaba escalonado. Solo cambia el
+       aire del input (5 + 20 + 5 + 2 de borde): los botones internos del editor (desplegable, lupa) no crecen. */
+    .cc-encabezado-filtros .dx-texteditor,
+    .cc-toolbar-selector .dx-texteditor {
+      border-radius: 8px;
+
+      .dx-texteditor-input {
+        min-height: 30px;
+        padding-top: 5px;
+        padding-bottom: 5px;
+        font-size: 13px;
+        line-height: 20px;
+      }
+
+      .dx-placeholder::before {
+        padding-top: 5px;
+        padding-bottom: 5px;
+        font-size: 13px;
+        line-height: 20px;
+      }
+
+      /* Con etiqueta flotante, el borde lo dibujan las piezas de la etiqueta: también van con 8 px de radio. */
+      .dx-texteditor-label .dx-label-before {
+        min-width: 10px;
+        border-start-start-radius: 8px;
+        border-end-start-radius: 8px;
+      }
+
+      .dx-texteditor-label .dx-label-after {
+        border-start-end-radius: 8px;
+        border-end-end-radius: 8px;
+      }
+
+      &::before {
+        height: 8px;
+        border-bottom-left-radius: 8px;
+        border-bottom-right-radius: 8px;
+      }
+    }
+
+    .cc-toolbar-selector .dx-texteditor {
+      border-radius: 10px;
+    }
+
+    /* El borde de los secundarios de al lado, con la línea de abajo en slate (3:1 o más contra la superficie, 1.4.11),
+       como el patrón de Fluent pero sin su azulado, que no está en la paleta. Con el foco aparece la línea esmeralda de
+       siempre (el ::before del editor). */
+    .cc-encabezado-filtros .dx-texteditor.dx-editor-outlined:not(.dx-invalid) {
+      border-color: var(--cc-boton-borde) var(--cc-boton-borde) var(--cc-boton-borde-fuerte);
+
+      .dx-label-before,
+      .dx-label,
+      .dx-label-after {
+        border-color: var(--cc-boton-borde) var(--cc-boton-borde) var(--cc-boton-borde-fuerte);
+      }
+
+      &.dx-state-hover {
+        border-color: var(--cc-boton-borde-hover) var(--cc-boton-borde-hover) var(--cc-boton-borde-fuerte);
+
+        .dx-label-before,
+        .dx-label,
+        .dx-label-after {
+          border-color: var(--cc-boton-borde-hover) var(--cc-boton-borde-hover) var(--cc-boton-borde-fuerte);
+        }
+      }
+    }
+
+    /* Switches de los filtros ("Solo con pendientes", "Solo sin clasificar"): apagados, en el color de etiqueta en
+       lugar del azulado de Fluent; encendidos, en el esmeralda de la selección. Con colores forzados manda la regla de
+       _liquidaciones.scss. */
+    @media (forced-colors: none) {
+      .cc-switch-label .dx-switch:not(.dx-switch-on-value):not(.dx-state-disabled) {
+        .dx-switch-container::before {
+          border-color: var(--subtitle-text-color);
+        }
+
+        .dx-switch-handle::before {
+          background-color: var(--subtitle-text-color);
+        }
+
+        &.dx-state-hover {
+          .dx-switch-container::before {
+            border-color: var(--base-text-color);
+          }
+
+          .dx-switch-handle::before {
+            background-color: var(--base-text-color);
+          }
+        }
+      }
+    }
+
+    /* Selector de vista de Usuarios: 32 px en total (3 px de marco + segmentos de 26 px). El segmento activo es una
+       superficie elevada con un anillo de 3:1 o más contra el riel (1.4.11), en color texto y semibold; los inactivos,
+       en el color de etiqueta. No es un tinte esmeralda. */
+    .cc-vista-selector dx-button.dx-button.cc-vista-boton {
+      height: 26px;
+      min-height: 26px;
+      border-radius: 6px;
+
+      .dx-button-content {
+        padding: 0 10px 0 8px;
+      }
+
+      .dx-button-text,
+      .dx-icon {
+        color: var(--subtitle-text-color);
+      }
+    }
+
+    .cc-vista-selector dx-button.dx-button.cc-vista-boton.is-activo {
+      background-color: var(--dx-component-color-bg);
+      box-shadow: $sombra-segmento;
+
+      .dx-button-text,
+      .dx-icon {
+        color: var(--base-text-color);
+      }
+
+      .dx-button-text {
+        font-weight: 600;
+      }
+    }
+
+    /* ---------- Presión (B4) ---------- */
+
+    /* La escala 0,97 de _motion.scss, sin el resorte de 600 ms: es una acción de todos los días (el login lo conserva). */
+    .dx-button {
+      transition:
+        transform var(--dur-fast) var(--ease-out),
+        background-color var(--dur-fast) var(--ease-out),
+        box-shadow var(--dur-fast) var(--ease-out);
+    }
+
+    /* Con movimiento reducido el botón no se achica: el cambio de fondo alcanza como respuesta a la presión. */
+    @media (prefers-reduced-motion: reduce) {
+      .dx-button.dx-state-active {
+        transform: none;
+      }
+    }
+
+    /* ---------- Colores forzados ---------- */
+
+    @media (forced-colors: active) {
+      dx-button.dx-button,
+      .dx-dialog-wrapper .dx-button {
+        border: 1px solid ButtonText;
+      }
+
+      .cc-vista-selector dx-button.dx-button.cc-vista-boton.is-activo {
+        outline: 2px solid Highlight;
+      }
+    }
+  }
+}

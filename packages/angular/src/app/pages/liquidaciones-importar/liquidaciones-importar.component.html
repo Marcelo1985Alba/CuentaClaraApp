@@ -286,11 +286,14 @@
           </div>
 
           <dx-data-grid
-            class="cc-conceptos-grid"
+            class="cc-grilla cc-conceptos-grid"
             keyExpr="orden"
             [dataSource]="conceptos"
             [filterValue]="filtro"
-            [showBorders]="true"
+            [showBorders]="false"
+            [showColumnLines]="false"
+            [showRowLines]="true"
+            [rowAlternationEnabled]="false"
             [columnAutoWidth]="true"
             [wordWrapEnabled]="true"
             [hoverStateEnabled]="true"
@@ -304,20 +307,21 @@
             <dxo-editing mode="cell" [allowUpdating]="true"></dxo-editing>
             <dxo-sorting mode="none"></dxo-sorting>
             <dxo-paging [pageSize]="25"></dxo-paging>
-            <dxo-pager [visible]="true" [showInfo]="true" [showPageSizeSelector]="true" [allowedPageSizes]="[25, 50, 100]"></dxo-pager>
+            <!-- "auto": el paginador aparece recién con más de una página (SPEC 10, G10). -->
+            <dxo-pager visible="auto" [showInfo]="true" [showPageSizeSelector]="true" [allowedPageSizes]="[25, 50, 100]"></dxo-pager>
 
-            <dxi-column dataField="orden" caption="N.º" i18n-caption dataType="number" [width]="64" [allowEditing]="false"></dxi-column>
+            <dxi-column dataField="orden" caption="N.º" i18n-caption dataType="number" [width]="56" [allowEditing]="false"></dxi-column>
             <dxi-column
               caption="Fecha"
               i18n-caption
               dataType="date"
-              format="shortDate"
+              [format]="formatoFecha"
               [calculateCellValue]="fechaConcepto"
               [allowEditing]="false"
               [hidingPriority]="3"
             ></dxi-column>
-            <dxi-column dataField="conceptoOriginal" caption="Concepto" i18n-caption [allowEditing]="false" [minWidth]="180"></dxi-column>
-            <dxi-column dataField="referencia" caption="Referencia" i18n-caption [allowEditing]="false" [hidingPriority]="1"></dxi-column>
+            <dxi-column dataField="conceptoOriginal" caption="Concepto" i18n-caption [allowEditing]="false" [minWidth]="200"></dxi-column>
+            <dxi-column dataField="referencia" caption="Referencia" i18n-caption [allowEditing]="false" [hidingPriority]="1" [minWidth]="96"></dxi-column>
             <dxi-column
               dataField="importe"
               caption="Importe"
@@ -337,15 +341,17 @@
             >
               <dxo-lookup [dataSource]="categorias" valueExpr="codigo" displayExpr="etiqueta"></dxo-lookup>
             </dxi-column>
-            <dxi-column caption="Tipo" i18n-caption [calculateCellValue]="tipoConcepto" [allowEditing]="false" [hidingPriority]="4"></dxi-column>
-            <dxi-column dataField="cuentaCodigo" caption="Código de cuenta" i18n-caption [allowEditing]="false" [hidingPriority]="2" [minWidth]="96"></dxi-column>
-            <dxi-column dataField="cuentaNombre" caption="Cuenta" i18n-caption [allowEditing]="false" [hidingPriority]="5"></dxi-column>
+            <dxi-column caption="Tipo" i18n-caption [calculateCellValue]="tipoConcepto" [allowEditing]="false" [hidingPriority]="4" [minWidth]="104"></dxi-column>
+            <!-- Código y nombre en una sola columna ("código · nombre"), como en el panel de liquidación: el código suele
+                 estar vacío (el plan modelo no trae códigos) y una columna aparte le quitaba el lugar a Referencia. -->
+            <dxi-column caption="Cuenta" i18n-caption [calculateCellValue]="cuentaConcepto" [allowEditing]="false" [hidingPriority]="5" [minWidth]="144"></dxi-column>
             <dxi-column
               caption="Clasificación"
               i18n-caption
               [calculateCellValue]="clasificacionConcepto"
               [allowEditing]="false"
               [hidingPriority]="0"
+              [minWidth]="112"
             ></dxi-column>
           </dx-data-grid>
 
@@ -376,7 +382,7 @@
 
         <div class="cc-wizard-acciones">
           <dx-button
-            text="Volver"
+            text="Anterior"
             i18n-text
             stylingMode="outlined"
             icon="chevronprev"
@@ -385,7 +391,7 @@
           ></dx-button>
           <!-- cc-boton-estado (SPEC 07, C4): anillo girando mientras guarda y cerrado con el check al terminar. -->
           <cc-boton-estado
-            class="cc-borde-vivo cc-confirmar"
+            class="cc-confirmar"
             texto="Confirmar y guardar"
             i18n-texto
             icono="save"
@@ -432,7 +438,7 @@
               text="Importar otra"
               i18n-text
               stylingMode="text"
-              icon="add"
+              icon="upload"
               (onClick)="importarOtra()"
             ></dx-button>
           </div>

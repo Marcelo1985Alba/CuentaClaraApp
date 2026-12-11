@@ -1,5 +1,5 @@
 import {
-  Component, NgModule, OnDestroy, OnInit, ViewChild,
+  Component, DoCheck, NgModule, OnDestroy, OnInit, ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -17,7 +17,7 @@ import { ClientesService, TAKE_MAXIMO_CLIENTES } from 'src/app/core/clientes/cli
 import { ClienteSeleccionadoService } from 'src/app/core/clientes/cliente-seleccionado.service';
 import { IUserDto } from 'src/app/core/models/user/user-dto';
 import { avisar } from 'src/app/core/avisos/avisos';
-import { destacarFilaGuardada } from 'src/app/core/liquidaciones/filas';
+import { FilaElegida, destacarFilaGuardada } from 'src/app/core/liquidaciones/filas';
 import { mensajeApi } from 'src/app/core/liquidaciones/liquidaciones.service';
 import { formatFechaHora } from 'src/app/core/liquidaciones/liquidaciones.formato';
 import { MorphService } from 'src/app/core/motion/morph.service';
@@ -62,7 +62,7 @@ const ORDEN_POR_CAMPO: Readonly<Record<string, string>> = {
   templateUrl: './admin-clientes.component.html',
   styleUrl: './admin-clientes.component.scss',
 })
-export class AdminClientesComponent implements OnInit, OnDestroy {
+export class AdminClientesComponent implements OnInit, DoCheck, OnDestroy {
   @ViewChild(DxDataGridComponent) grilla?: DxDataGridComponent;
 
   readonly textos = {
@@ -83,6 +83,9 @@ export class AdminClientesComponent implements OnInit, OnDestroy {
   readonly tamanoPaginaGrilla = PAGINA_GRILLA;
 
   readonly cascada = new Cascada();
+
+  /** La fila del cliente abierto en el panel (SPEC 10, G6). */
+  private readonly filaElegida = new FilaElegida();
 
   textoBusqueda = '';
 
@@ -147,6 +150,12 @@ export class AdminClientesComponent implements OnInit, OnDestroy {
     this.recargar();
   }
 
+  /** La fila elegida sigue al panel: se marca al abrirlo, cambia con otro cliente y se apaga en el alta o al cerrarlo. */
+  ngDoCheck(): void {
+    const elegido = this.panelAbierto && this.modoPanel !== 'alta' ? this.clientePanel?.id : null;
+    this.filaElegida.revisar(this.grilla?.instance, elegido);
+  }
+
   ngOnDestroy(): void {
     this.suscripciones.forEach((s) => s.unsubscribe());
   }
@@ -200,6 +209,7 @@ export class AdminClientesComponent implements OnInit, OnDestroy {
   onRowPrepared(e: DxDataGridTypes.RowPreparedEvent): void {
     if (e.rowType === 'data') {
       this.cascada.preparar(e.rowElement);
+      this.filaElegida.preparar(e.rowElement, e.key);
     }
   }
 

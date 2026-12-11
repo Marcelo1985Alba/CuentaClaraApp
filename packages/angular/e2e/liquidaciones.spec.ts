@@ -441,7 +441,7 @@ test.describe('Liquidaciones: historial', () => {
     const dialogo = page.locator('.dx-dialog');
     await expect(dialogo).toContainText(`¿Borrar la liquidación ${NUMERO}?`);
     const borrado = page.waitForRequest((request) => request.method() === 'DELETE');
-    await dialogo.getByRole('button', { name: 'Sí' }).click();
+    await dialogo.getByRole('button', { name: 'Borrar', exact: true }).click();
     expect((await borrado).url()).toBe(`${API}/api/Liquidaciones/${LIQUIDACION_ID}`);
     await expect(page.locator('liquidacion-panel .panel.open')).toHaveCount(0);
   });

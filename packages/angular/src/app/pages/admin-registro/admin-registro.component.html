@@ -68,14 +68,17 @@
   </cc-encabezado-pagina>
 
   <div class="cc-grilla-zona">
-    <grid-skeleton *ccSalida="cargando" [columns]="5"></grid-skeleton>
+    <grid-skeleton *ccSalida="cargando" [columns]="5" [alto]="48"></grid-skeleton>
     <dx-data-grid
-      class="grid theme-dependent cc-grilla-encabezado cc-registro-grilla"
+      class="cc-grilla grid theme-dependent cc-grilla-encabezado cc-registro-grilla"
       noDataText=""
       height="100%"
       [dataSource]="fuenteGrilla"
       [remoteOperations]="{ paging: true, sorting: true }"
-      [showBorders]="true"
+      [showBorders]="false"
+      [showColumnLines]="false"
+      [showRowLines]="true"
+      [rowAlternationEnabled]="false"
       [hoverStateEnabled]="false"
       [columnHidingEnabled]="true"
       [errorRowEnabled]="false"
@@ -151,7 +154,7 @@
 
     <div *ngIf="error !== null" class="cc-grilla-estado">
       <cc-estado-vacio tipo="error" titulo="No pudimos cargar el registro." i18n-titulo [texto]="error">
-        <dx-button text="Reintentar" i18n-text icon="refresh" type="default" stylingMode="contained" (onClick)="actualizar()"></dx-button>
+        <dx-button text="Reintentar" i18n-text icon="refresh" stylingMode="outlined" (onClick)="actualizar()"></dx-button>
       </cc-estado-vacio>
     </div>
     <div *ngIf="estado === 'vacio'" class="cc-grilla-estado">

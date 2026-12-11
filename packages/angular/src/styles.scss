@@ -400,18 +400,6 @@ body {
     padding: 0 !important;
   }
 
-  .dx-datagrid-headers.dx-datagrid-nowrap.dx-bordered-top-view {
-    border-radius: 8px 8px 0 0;
-  }
-
-  .theme-dependent {
-    .dx-gridbase-container {
-      > .dx-bordered-bottom-view {
-        border-radius: 0 0 8px 8px;
-      }
-    }
-  }
-
   .profile-card {
     .panel {
       @include card-shadow();

@@ -15,13 +15,13 @@ import { BotonEstadoModule, EstadoBoton } from 'src/app/components/utils/boton-e
 import { animarSalida } from 'src/app/core/motion/salida';
 import { DUR_BASE_MS } from 'src/app/core/motion/animations';
 import { avisar } from 'src/app/core/avisos/avisos';
+import { confirmar } from 'src/app/core/avisos/confirmar';
 import { SpotlightModule } from 'src/app/core/motion/spotlight.directive';
 import { GridSkeletonModule } from 'src/app/components/utils/grid-skeleton/grid-skeleton.component';
 import { EstadoVacioModule } from 'src/app/components/utils/estado-vacio/estado-vacio.component';
 import { SelectorClienteModule } from 'src/app/components/library/selector-cliente/selector-cliente.component';
 import { ClienteSeleccionadoService } from 'src/app/core/clientes/cliente-seleccionado.service';
 import { ContextoCliente, ContextoClienteService } from 'src/app/core/clientes/contexto-cliente.service';
-import { confirm } from 'devextreme/ui/dialog';
 import {
   CategoriaConcepto,
   ConceptoDto,
@@ -41,6 +41,7 @@ import {
   tipoCategoria,
 } from 'src/app/core/liquidaciones/categorias';
 import {
+  FORMATO_FECHA,
   FORMATO_IMPORTE,
   calcularTotales,
   contarSinClasificar,
@@ -117,6 +118,8 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
   readonly maxBytes = MAX_BYTES;
 
   readonly formatoImporte = FORMATO_IMPORTE;
+
+  readonly formatoFecha = FORMATO_FECHA;
 
   readonly textos = {
     elegirArchivo: $localize`Elegir archivo`,
@@ -330,6 +333,8 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
 
   tipoConcepto = (row: ConceptoRevision): string => etiquetaTipo(tipoCategoria(row.categoria));
 
+  cuentaConcepto = (row: ConceptoRevision): string => [row.cuentaCodigo, row.cuentaNombre].filter(Boolean).join(' · ');
+
   clasificacionConcepto = (row: ConceptoRevision): string => (row.clasificadoManual ? $localize`Manual` : $localize`Automática`);
 
   filtrarSinClasificar(valor: boolean): void {
@@ -457,10 +462,11 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
     if (!this.preview || this.liquidacionId || this.estadoGuardar !== 'inicial') {
       return true;
     }
-    return confirm(
-      $localize`Vas a perder la liquidación leída. ¿Cambiar de cliente igual?`,
-      $localize`Cambiar de cliente`,
-    );
+    return confirmar({
+      titulo: $localize`Cambiar de cliente`,
+      mensaje: $localize`Vas a perder la liquidación leída. ¿Cambiar de cliente igual?`,
+      accion: $localize`Cambiar de cliente`,
+    });
   }
 
   /** Otro cliente: el asistente vuelve al primer paso sin animar (es otra pantalla, no un paso atrás). */

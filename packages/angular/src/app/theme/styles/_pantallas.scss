@@ -310,15 +310,16 @@ cc-encabezado-pagina {
   display: grid;
   place-items: center;
   overflow: auto;
-  border: 1px solid var(--border-color);
   border-radius: $radio-tarjeta;
-  background-color: var(--base-bg);
+
+  // La misma superficie que la grilla (SPEC 10, G2): sin borde, con el fondo de los componentes.
+  background-color: var(--dx-component-color-bg);
 }
 
+// Debajo del encabezado de columnas: cierra la superficie con los radios de la tarjeta.
 .cc-grilla-estado.cc-grilla-estado-filas {
-  inset: var(--cc-grilla-filas-arriba, 0) 1px 17px;
-  border: 0;
-  border-radius: 0 0 8px 8px;
+  inset: var(--cc-grilla-filas-arriba, 0) 0 16px;
+  border-radius: 0 0 $radio-tarjeta $radio-tarjeta;
 }
 
 // ---------- Estados (cc-estado-vacio, C3) ----------

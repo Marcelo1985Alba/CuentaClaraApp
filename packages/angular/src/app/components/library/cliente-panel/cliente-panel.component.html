@@ -14,7 +14,7 @@
     <dx-button
       icon="close"
       stylingMode="text"
-      [elementAttr]="{ 'aria-label': textos.cerrar, class: 'cc-usuario-panel-cerrar' }"
+      [elementAttr]="{ 'aria-label': textos.cerrar, class: 'cc-usuario-panel-cerrar cc-panel-cerrar' }"
       (onClick)="cerrar()"
     ></dx-button>
   </header>
@@ -93,12 +93,14 @@
 
       <section class="cc-cliente-atajos" aria-labelledby="cc-cliente-atajos-titulo">
         <h3 id="cc-cliente-atajos-titulo" class="cc-usuario-panel-seccion" i18n>Acciones</h3>
+        <!-- Atajos de navegación como terciarios; "Operar como este cliente", que cambia el contexto de toda la app, es el
+             único secundario de la sección (SPEC 10, J1). -->
         <div class="cc-cliente-atajos-lista">
           <dx-button
             text="Agregar usuario"
             i18n-text
-            icon="adduser"
-            stylingMode="outlined"
+            icon="plus"
+            stylingMode="text"
             [disabled]="ocupado"
             [elementAttr]="{ class: 'cc-cliente-agregar-usuario' }"
             (onClick)="emitir(agregarUsuario)"
@@ -107,7 +109,7 @@
             text="Ver usuarios"
             i18n-text
             icon="group"
-            stylingMode="outlined"
+            stylingMode="text"
             [disabled]="ocupado"
             [elementAttr]="{ class: 'cc-cliente-ver-usuarios' }"
             (onClick)="emitir(verUsuarios)"
@@ -116,21 +118,21 @@
             text="Ver registro"
             i18n-text
             icon="bulletlist"
-            stylingMode="outlined"
+            stylingMode="text"
             [disabled]="ocupado"
             [elementAttr]="{ class: 'cc-cliente-ver-registro' }"
             (onClick)="emitir(verRegistro)"
           ></dx-button>
-          <dx-button
-            text="Operar como este cliente"
-            i18n-text
-            icon="login"
-            stylingMode="outlined"
-            [disabled]="ocupado"
-            [elementAttr]="{ class: 'cc-cliente-operar' }"
-            (onClick)="emitir(operar)"
-          ></dx-button>
         </div>
+        <dx-button
+          text="Operar como este cliente"
+          i18n-text
+          icon="login"
+          stylingMode="outlined"
+          [disabled]="ocupado"
+          [elementAttr]="{ class: 'cc-cliente-operar' }"
+          (onClick)="emitir(operar)"
+        ></dx-button>
       </section>
     </div>
 
@@ -221,40 +223,8 @@
     </ng-container>
   </div>
 
+  <!-- Pie (SPEC 10, J2): [Borrar cliente] a la izquierda, sola; [secundarios] [Cancelar] [Primario] a la derecha. -->
   <footer class="cc-usuario-panel-acciones">
-    <ng-container *ngIf="modo === 'ver'">
-      <dx-button
-        text="Editar"
-        i18n-text
-        icon="edit"
-        type="default"
-        stylingMode="contained"
-        [disabled]="!detalle || ocupado"
-        [elementAttr]="{ class: 'cc-cliente-editar' }"
-        (onClick)="editar()"
-      ></dx-button>
-      <dx-button
-        [text]="activo ? textosAccion.suspender : textosAccion.reactivar"
-        [icon]="activo ? 'clock' : 'revert'"
-        stylingMode="outlined"
-        [disabled]="!detalle || ocupado"
-        [elementAttr]="{ class: activo ? 'cc-cliente-suspender' : 'cc-cliente-reactivar' }"
-        (onClick)="suspenderOReactivar()"
-      ></dx-button>
-    </ng-container>
-
-    <ng-container *ngIf="modo !== 'ver'">
-      <cc-boton-estado
-        [texto]="modo === 'alta' ? textos.crear : textos.guardar"
-        [icono]="modo === 'alta' ? 'plus' : 'save'"
-        tipo="default"
-        [estado]="estadoGuardar"
-        (estadoChange)="alTerminarGuardado($event)"
-        (pulsar)="guardar()"
-      ></cc-boton-estado>
-      <dx-button text="Cancelar" i18n-text stylingMode="outlined" [disabled]="ocupado" (onClick)="cancelar()"></dx-button>
-    </ng-container>
-
     <div *ngIf="modo === 'ver' && detalle" class="cc-usuario-borrar">
       <dx-button
         text="Borrar cliente"
@@ -267,6 +237,41 @@
         (onClick)="borrar()"
       ></dx-button>
       <p *ngIf="!puedeBorrar" id="cc-cliente-borrar-nota" class="cc-admin-nota">{{ textos.noBorrar }}</p>
+    </div>
+
+    <div class="cc-panel-acciones-grupo">
+      <ng-container *ngIf="modo === 'ver'">
+        <dx-button
+          [text]="activo ? textosAccion.suspender : textosAccion.reactivar"
+          [icon]="activo ? 'clock' : 'revert'"
+          stylingMode="outlined"
+          [disabled]="!detalle || ocupado"
+          [elementAttr]="{ class: activo ? 'cc-cliente-suspender' : 'cc-cliente-reactivar' }"
+          (onClick)="suspenderOReactivar()"
+        ></dx-button>
+        <dx-button
+          text="Editar"
+          i18n-text
+          icon="edit"
+          type="default"
+          stylingMode="contained"
+          [disabled]="!detalle || ocupado"
+          [elementAttr]="{ class: 'cc-cliente-editar' }"
+          (onClick)="editar()"
+        ></dx-button>
+      </ng-container>
+
+      <ng-container *ngIf="modo !== 'ver'">
+        <dx-button text="Cancelar" i18n-text stylingMode="outlined" [disabled]="ocupado" (onClick)="cancelar()"></dx-button>
+        <cc-boton-estado
+          [texto]="modo === 'alta' ? textos.crear : textos.guardar"
+          [icono]="modo === 'alta' ? 'plus' : 'save'"
+          tipo="default"
+          [estado]="estadoGuardar"
+          (estadoChange)="alTerminarGuardado($event)"
+          (pulsar)="guardar()"
+        ></cc-boton-estado>
+      </ng-container>
     </div>
   </footer>
 </aside>

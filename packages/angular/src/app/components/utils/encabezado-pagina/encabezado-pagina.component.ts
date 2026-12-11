@@ -7,7 +7,7 @@ import { CommonModule } from '@angular/common';
  *
  * ```html
  * <cc-encabezado-pagina titulo="Historial" i18n-titulo descripcion="…" i18n-descripcion>
- *   <dx-button acciones class="cc-borde-vivo" text="Importar liquidación" …></dx-button>
+ *   <dx-button acciones type="default" stylingMode="contained" text="Importar liquidación" …></dx-button>
  *   <dx-button acciones [elementAttr]="{ class: cargando ? 'cc-actualizar cc-girando' : 'cc-actualizar' }" …></dx-button>
  *   <div filtros>…</div>
  * </cc-encabezado-pagina>

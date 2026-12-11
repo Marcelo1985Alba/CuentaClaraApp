@@ -5,11 +5,11 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { DxButtonModule, DxButtonTypes } from 'devextreme-angular/ui/button';
-import { confirm } from 'devextreme/ui/dialog';
 import { RolesService } from './roles.service';
 import { IRolResumen, IUserDto, IUsuarioMiniatura } from 'src/app/core/models/user/user-dto';
 import { miniaturaComoUsuario } from 'src/app/core/models/user/usuarios';
 import { avisar } from 'src/app/core/avisos/avisos';
+import { confirmar, escaparHtml } from 'src/app/core/avisos/confirmar';
 import { destacarFilaGuardada } from 'src/app/core/liquidaciones/filas';
 import { mensajeApi } from 'src/app/core/liquidaciones/liquidaciones.service';
 import { MorphService } from 'src/app/core/motion/morph.service';
@@ -27,17 +27,13 @@ import {
 /** Avatares apilados por tarjeta (la API trae hasta 5). */
 const AVATARES_MAXIMO = 5;
 
-function escaparHtml(texto: string): string {
-  return texto.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-}
-
 /**
  * Roles (SPEC 07, R1): una tarjeta `cc-rol-tarjeta` por rol con su descripción, la insignia "Del sistema" (Admin y
  * Cliente), la cantidad de usuarios con hasta 5 avatares apilados y "+N", "Ver usuarios"
  * (`#/admin-users-list?rol=<nombre>`), "Editar" y "Borrar".
  *
  * - "Borrar" se deshabilita, con su motivo visible, en los roles del sistema y en los que tienen usuarios. Si se
- *   puede: `confirm()`, DELETE, la tarjeta sale (cc-sale), se recarga la lista y se avisa "Rol borrado.".
+ *   puede: `confirmar()`, DELETE, la tarjeta sale (cc-sale), se recarga la lista y se avisa "Rol borrado.".
  * - Alta y edición en `rol-popup`, abierto con Morph desde la tarjeta (clic o Enter) o desde "Agregar rol". Al
  *   guardar: aviso, recarga y destello en la tarjeta. El foco vuelve a quien abrió el popup.
  * Estilos en theme/styles/_admin.scss.
@@ -206,10 +202,12 @@ export class AdminRolesListComponent implements OnInit, AfterViewInit, OnDestroy
       return;
     }
     const nombre = escaparHtml(rol.name);
-    const confirmado = await confirm(
-      $localize`¿Borrar el rol ${nombre}:nombre:? Esta acción no se puede deshacer.`,
-      $localize`Borrar rol`,
-    );
+    const confirmado = await confirmar({
+      titulo: $localize`Borrar rol`,
+      mensaje: $localize`¿Borrar el rol ${nombre}:nombre:? Esta acción no se puede deshacer.`,
+      accion: $localize`Borrar`,
+      peligro: true,
+    });
     if (!confirmado) {
       return;
     }

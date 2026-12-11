@@ -16,7 +16,7 @@
     <dx-button
       icon="close"
       stylingMode="text"
-      [elementAttr]="{ 'aria-label': textos.cerrar, class: 'cc-usuario-panel-cerrar' }"
+      [elementAttr]="{ 'aria-label': textos.cerrar, class: 'cc-usuario-panel-cerrar cc-panel-cerrar' }"
       (onClick)="cerrar()"
     ></dx-button>
   </header>
@@ -407,81 +407,8 @@
     </ng-container>
   </div>
 
+  <!-- Pie (SPEC 10, J2): [Borrar usuario] a la izquierda, sola; [secundarios] [Cancelar] [Primario] a la derecha. -->
   <footer class="cc-usuario-panel-acciones">
-    <ng-container *ngIf="modo === 'ver'">
-      <dx-button
-        text="Editar"
-        i18n-text
-        icon="edit"
-        type="default"
-        stylingMode="contained"
-        [disabled]="!usuario"
-        [elementAttr]="{ class: 'cc-usuario-editar' }"
-        (onClick)="editar()"
-      ></dx-button>
-      <dx-button
-        text="Restablecer contraseña"
-        i18n-text
-        icon="key"
-        stylingMode="outlined"
-        [disabled]="!usuario?.id"
-        [elementAttr]="{ class: 'cc-usuario-restablecer' }"
-        (onClick)="restablecerClave()"
-      ></dx-button>
-    </ng-container>
-
-    <ng-container *ngIf="modo === 'clave'">
-      <!-- El botón muestra el éxito y, cuando vuelve a "inicial", deja lugar a "Listo". -->
-      <ng-container *ngIf="!claveRestablecida || estadoGuardar !== 'inicial'; else claveLista">
-        <cc-boton-estado
-          [texto]="textos.restablecer"
-          icono="key"
-          tipo="default"
-          [estado]="estadoGuardar"
-          (estadoChange)="alTerminarGuardado($event)"
-          (pulsar)="guardar()"
-        ></cc-boton-estado>
-        <dx-button
-          text="Cancelar"
-          i18n-text
-          stylingMode="outlined"
-          [disabled]="ocupado"
-          (onClick)="cancelar()"
-        ></dx-button>
-      </ng-container>
-      <ng-template #claveLista>
-        <dx-button
-          text="Listo"
-          i18n-text
-          icon="check"
-          type="default"
-          stylingMode="contained"
-          [disabled]="ocupado"
-          [elementAttr]="{ class: 'cc-usuario-clave-listo' }"
-          (onClick)="terminarClave()"
-        ></dx-button>
-      </ng-template>
-    </ng-container>
-
-    <ng-container *ngIf="modo === 'editar' || modo === 'alta'">
-      <cc-boton-estado
-        [texto]="modo === 'alta' ? textoCrear : textoGuardar"
-        [icono]="modo === 'alta' ? 'plus' : 'save'"
-        tipo="default"
-        [estado]="estadoGuardar"
-        [deshabilitado]="borrando"
-        (estadoChange)="alTerminarGuardado($event)"
-        (pulsar)="guardar()"
-      ></cc-boton-estado>
-      <dx-button
-        text="Cancelar"
-        i18n-text
-        stylingMode="outlined"
-        [disabled]="ocupado"
-        (onClick)="cancelar()"
-      ></dx-button>
-    </ng-container>
-
     <div *ngIf="(modo === 'ver' || modo === 'editar') && usuario" class="cc-usuario-borrar">
       <dx-button
         text="Borrar usuario"
@@ -494,6 +421,82 @@
         (onClick)="borrar()"
       ></dx-button>
       <p *ngIf="esPropio" id="cc-usuario-borrar-nota" class="cc-admin-nota">{{ textos.noBorrarPropio }}</p>
+    </div>
+
+    <div class="cc-panel-acciones-grupo">
+      <ng-container *ngIf="modo === 'ver'">
+        <dx-button
+          text="Restablecer contraseña"
+          i18n-text
+          icon="key"
+          stylingMode="outlined"
+          [disabled]="!usuario?.id"
+          [elementAttr]="{ class: 'cc-usuario-restablecer' }"
+          (onClick)="restablecerClave()"
+        ></dx-button>
+        <dx-button
+          text="Editar"
+          i18n-text
+          icon="edit"
+          type="default"
+          stylingMode="contained"
+          [disabled]="!usuario"
+          [elementAttr]="{ class: 'cc-usuario-editar' }"
+          (onClick)="editar()"
+        ></dx-button>
+      </ng-container>
+
+      <ng-container *ngIf="modo === 'clave'">
+        <!-- El botón muestra el éxito y, cuando vuelve a "inicial", deja lugar a "Listo". -->
+        <ng-container *ngIf="!claveRestablecida || estadoGuardar !== 'inicial'; else claveLista">
+          <dx-button
+            text="Cancelar"
+            i18n-text
+            stylingMode="outlined"
+            [disabled]="ocupado"
+            (onClick)="cancelar()"
+          ></dx-button>
+          <cc-boton-estado
+            [texto]="textos.restablecer"
+            icono="key"
+            tipo="default"
+            [estado]="estadoGuardar"
+            (estadoChange)="alTerminarGuardado($event)"
+            (pulsar)="guardar()"
+          ></cc-boton-estado>
+        </ng-container>
+        <ng-template #claveLista>
+          <dx-button
+            text="Listo"
+            i18n-text
+            icon="check"
+            type="default"
+            stylingMode="contained"
+            [disabled]="ocupado"
+            [elementAttr]="{ class: 'cc-usuario-clave-listo' }"
+            (onClick)="terminarClave()"
+          ></dx-button>
+        </ng-template>
+      </ng-container>
+
+      <ng-container *ngIf="modo === 'editar' || modo === 'alta'">
+        <dx-button
+          text="Cancelar"
+          i18n-text
+          stylingMode="outlined"
+          [disabled]="ocupado"
+          (onClick)="cancelar()"
+        ></dx-button>
+        <cc-boton-estado
+          [texto]="modo === 'alta' ? textoCrear : textoGuardar"
+          [icono]="modo === 'alta' ? 'plus' : 'save'"
+          tipo="default"
+          [estado]="estadoGuardar"
+          [deshabilitado]="borrando"
+          (estadoChange)="alTerminarGuardado($event)"
+          (pulsar)="guardar()"
+        ></cc-boton-estado>
+      </ng-container>
     </div>
   </footer>
 </aside>

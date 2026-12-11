@@ -19,6 +19,14 @@ applyVizPalette();
 // Idioma de DevExtreme (mensajes, fechas y números) = idioma de este build (@angular/localize).
 loadMessages(esMessages);
 loadMessages(ptMessages);
+// Textos que el paquete de idiomas de DevExtreme trae en inglés: el nombre accesible del chevron que muestra las
+// columnas ocultas de una fila (SPEC 10).
+loadMessages({
+  [$localize.locale || 'es']: {
+    'dxDataGrid-ariaAdaptiveExpand': $localize`Ver los datos ocultos de la fila`,
+    'dxDataGrid-ariaAdaptiveCollapse': $localize`Ocultar los datos de la fila`,
+  },
+});
 locale($localize.locale || 'es');
 
 themes.initialized(() => {

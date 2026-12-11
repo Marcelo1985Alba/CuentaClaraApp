@@ -934,7 +934,9 @@ test.describe('SPEC 07: capa compartida', () => {
     }
 
     const antes = cascada.length;
-    await scrollHistorial(page).evaluate((el) => { el.scrollTop = 4000; });
+    // Hasta la fila 120, sea cual sea el alto de fila (44 px desde el SPEC 10).
+    const altoFila = (await filasHistorial(page).first().boundingBox())!.height;
+    await scrollHistorial(page).evaluate((el, y) => { el.scrollTop = y; }, Math.round(116 * altoFila));
     await expect.poll(() => lista.some((u) => Number(u.searchParams.get('skip')) > 0)).toBe(true);
     await expect(filasHistorial(page).filter({ hasText: 'E2E-000120' })).toBeVisible();
     await page.waitForTimeout(600);
@@ -969,7 +971,7 @@ test.describe('SPEC 07: capa compartida', () => {
     });
   }
 
-  test('Roles: el popup entra con escala (Morph o 0,96 → 1) y el diálogo de confirm() también', async ({ page }) => {
+  test('Roles: el popup entra con escala (Morph o 0,96 → 1) y el diálogo de confirmar() también', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.setViewportSize({ width: 1440, height: 900 });
     await abrir(page, 'admin-role-list');
@@ -1004,7 +1006,7 @@ test.describe('SPEC 07: capa compartida', () => {
     await expect(popupRol(page)).toBeHidden();
     await page.waitForTimeout(400);
 
-    // confirm() al borrar un rol sin usuarios: escala 0,96 → 1 (Popup.defaultOptions).
+    // confirmar() al borrar un rol sin usuarios: escala 0,96 → 1 (Popup.defaultOptions).
     await muestrear(page, '.dx-dialog .dx-overlay-content, .dx-overlay-content:has(.dx-dialog-message)');
     await tarjetaRol(page, 'Auditor').locator('.cc-rol-borrar').click();
     await expect(dialogo(page)).toContainText('¿Borrar el rol Auditor?');
@@ -1013,7 +1015,7 @@ test.describe('SPEC 07: capa compartida', () => {
     expect(escalas.some((e) => e >= 0.95 && e < 0.995), JSON.stringify(escalas)).toBe(true);
     expect(Math.min(...escalas)).toBeGreaterThanOrEqual(0.95);
     expect(escalas[escalas.length - 1]).toBeCloseTo(1, 3);
-    await dialogo(page).getByRole('button', { name: 'No' }).click();
+    await dialogo(page).getByRole('button', { name: 'Cancelar', exact: true }).click();
   });
 
   for (const [caso, ruta, selector] of [
@@ -1042,27 +1044,23 @@ test.describe('SPEC 07: capa compartida', () => {
     });
   }
 
+  // SPEC 10, B5: el borde vivo quedó como firma del login; los primarios internos son marinos y sobrios.
   for (const [pantalla, ruta, selector] of [
-    ['Historial', 'liquidaciones/historial', '.cc-encabezado-acciones .dx-button.cc-borde-vivo'],
+    ['Historial', 'liquidaciones/historial', '.cc-encabezado-acciones dx-button.dx-button-default'],
     ['Usuarios', 'admin-users-list', '.cc-usuarios-agregar'],
     ['Roles', 'admin-role-list', '.cc-roles-agregar'],
   ] as const) {
-    test(`borde vivo en el botón principal de ${pantalla}: ninguna animación sin hover ni foco; con hover, en curso`, async ({ page }) => {
+    test(`el botón principal de ${pantalla} no lleva borde vivo, ni en reposo ni con hover`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.setViewportSize({ width: 1440, height: 900 });
       await abrir(page, ruta);
       await listo(page, ruta);
       const principal = page.locator(selector);
       await expect(principal).toBeVisible();
-      await page.mouse.move(700, 880);
-      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-      await page.waitForTimeout(1200);
-      expect(await enCurso(principal)).toEqual([]);
+      await expect(principal).not.toHaveClass(/cc-borde-vivo/);
       await principal.hover();
-      await expect.poll(async () => (await enCurso(principal)).filter((a) => a.infinita && a.nombre === 'cc-borde-vivo').length)
-        .toBeGreaterThan(0);
-      await page.mouse.move(700, 880);
-      await expect.poll(async () => (await enCurso(principal)).length).toBe(0);
+      await page.waitForTimeout(400);
+      expect((await enCurso(principal)).filter((a) => a.nombre === 'cc-borde-vivo')).toEqual([]);
     });
   }
 });
@@ -1341,7 +1339,7 @@ test.describe('SPEC 07: Historial', () => {
     await expect(filasHistorial(page)).toHaveCount(3);
     await panelLiquidacion(page).getByRole('button', { name: 'Borrar', exact: true }).click();
     await expect(dialogo(page)).toContainText(`¿Borrar la liquidación ${borrar.numeroLiquidacion}?`);
-    await dialogo(page).getByRole('button', { name: 'Sí' }).click();
+    await dialogo(page).getByRole('button', { name: 'Borrar', exact: true }).click();
     await expect(filasHistorial(page)).toHaveCount(2);
 
     const registro = await leerRegistro(page);
@@ -1639,7 +1637,7 @@ test.describe('SPEC 07: Usuarios', () => {
     await panel.locator('.cc-usuario-borrar-boton').click();
     await expect(dialogo(page)).toContainText('¿Borrar a Ana Pérez?');
     const borrado = page.waitForRequest((r) => r.method() === 'DELETE');
-    await dialogo(page).getByRole('button', { name: 'Sí' }).click();
+    await dialogo(page).getByRole('button', { name: 'Borrar', exact: true }).click();
     expect((await borrado).url()).toBe(`${API}/api/Users/${ANA.id}`);
     await verificarAviso(page, 'Usuario borrado.', 'exito');
     await expect(filaUsuario(page, 'Ana Pérez')).toHaveCount(0);
@@ -1724,7 +1722,7 @@ test.describe('SPEC 07: Roles', () => {
     await auditor.locator('.cc-rol-borrar').click();
     await expect(dialogo(page)).toContainText('¿Borrar el rol Auditor?');
     const borrado = page.waitForRequest((r) => r.method() === 'DELETE');
-    await dialogo(page).getByRole('button', { name: 'Sí' }).click();
+    await dialogo(page).getByRole('button', { name: 'Borrar', exact: true }).click();
     expect((await borrado).url()).toBe(`${API}/api/Roles/${rolDemo('Auditor').id}`);
     await verificarAviso(page, 'Rol borrado.', 'exito');
     await expect(tarjetaRol(page, 'Auditor')).toHaveCount(0);
@@ -1881,7 +1879,7 @@ test.describe('SPEC 07: movimiento reducido', () => {
     await abrirFila(page, 'PW-2026-0002');
     await expect(panelLiquidacion(page).locator('.cc-total-valor > span[aria-hidden="true"]')).toHaveText(TOTALES_PANEL);
     await panelLiquidacion(page).getByRole('button', { name: 'Borrar', exact: true }).click();
-    await dialogo(page).getByRole('button', { name: 'Sí' }).click();
+    await dialogo(page).getByRole('button', { name: 'Borrar', exact: true }).click();
     await expect(filasHistorial(page)).toHaveCount(2);
 
     await verificarReducido(page, ['cc-skeleton-sale', 'cc-cascada', 'cc-liq-panel-fundido', 'cc-sale']);
@@ -1898,7 +1896,7 @@ test.describe('SPEC 07: movimiento reducido', () => {
     await verificarReducido(page, ['cc-skeleton-sale']);
   });
 
-  test('Usuarios: skeleton, cascada, panel, confirm() y cc-sale sin animación; spotlight quieto', async ({ page }) => {
+  test('Usuarios: skeleton, cascada, panel, confirmar() y cc-sale sin animación; spotlight quieto', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const lista = usuariosDemo();
     await abrir(page, 'admin-users-list', {}, { usuarios: lista }, usuariosApi(lista));
@@ -1913,7 +1911,7 @@ test.describe('SPEC 07: movimiento reducido', () => {
     const muestras = await leerMuestras(page, 600);
     expect(muestras.escalas.length).toBeGreaterThan(0);
     expect(Math.min(...muestras.escalas.map((m) => m.escala))).toBeGreaterThanOrEqual(0.999);
-    await dialogo(page).getByRole('button', { name: 'Sí' }).click();
+    await dialogo(page).getByRole('button', { name: 'Borrar', exact: true }).click();
     await expect(filaUsuario(page, 'Ana Pérez')).toHaveCount(0);
 
     await page.locator('.cc-vista-boton[data-vista="tarjetas"]').click();
@@ -1926,7 +1924,7 @@ test.describe('SPEC 07: movimiento reducido', () => {
     await verificarReducido(page, ['cc-skeleton-sale', 'cc-cascada', 'cc-sale']);
   });
 
-  test('Roles: cascada, popup, confirm() y cc-sale sin animación; spotlight quieto', async ({ page }) => {
+  test('Roles: cascada, popup, confirmar() y cc-sale sin animación; spotlight quieto', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const roles = rolesDemo();
     await abrir(page, 'admin-role-list', {}, { roles }, rolesApi(roles));
@@ -1951,7 +1949,7 @@ test.describe('SPEC 07: movimiento reducido', () => {
     muestras = await leerMuestras(page, 600);
     expect(muestras.escalas.length).toBeGreaterThan(0);
     expect(Math.min(...muestras.escalas.map((m) => m.escala))).toBeGreaterThanOrEqual(0.999);
-    await dialogo(page).getByRole('button', { name: 'Sí' }).click();
+    await dialogo(page).getByRole('button', { name: 'Borrar', exact: true }).click();
     await expect(tarjetaRol(page, 'Auditor')).toHaveCount(0);
 
     await verificarReducido(page, ['cc-cascada', 'cc-sale']);
@@ -2060,7 +2058,7 @@ test.describe('SPEC 07: accesibilidad', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await abrir(page, 'liquidaciones/historial');
     await listo(page, 'liquidaciones/historial');
-    await page.locator('.cc-encabezado-acciones .dx-button.cc-borde-vivo').focus();
+    await page.locator('.cc-encabezado-acciones dx-button.dx-button-default').focus();
     const vistos: string[] = [];
     for (let k = 0; k < 10; k += 1) {
       await page.keyboard.press('Tab');

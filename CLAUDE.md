@@ -167,7 +167,7 @@ Subida de imágenes: `FormPhotoComponent` (`components/utils/form-photo`) hace P
 
 - Fuentes autoalojadas (`@fontsource-variable`): `--font-display` (Plus Jakarta Sans, títulos) y `--font-sans` (Inter). No se pide nada a Google Fonts.
 - Paleta en `theme/styles/_palette.scss` (esmeralda `#059669` / `#34d399` en oscuro, azul marino `#0F172A`). El tema DevExtreme se compila desde `dx-theme-light.scss` / `dx-theme-dark.scss` (módulos Fluent con `with (...)`) conservando los `bundleName` `theme-light` / `theme-dark` que usa `ThemeService`. Los gráficos usan la paleta viz `cuentaclara` (`theme/viz-palette.ts`).
-- Tokens de movimiento en `theme/styles/_motion.scss` (`--ease-out`, `--ease-spring`, `--ease-linear` solo para giros continuos, `--dur-*`, `--stagger-step`). Toda `transition`/`animation` nueva usa `var(--ease-...)`. Estilos globales (para no romper el budget de 10 kB por componente): marca y utilidades en `theme/styles/_layout.scss`; sidebar, toolbar y footer en `theme/styles/_navegacion.scss` (SPEC 06); encabezado, estados, avisos, anillo y botón con estado en `theme/styles/_pantallas.scss`, y Usuarios y Roles en `theme/styles/_admin.scss` (SPEC 07); pantallas de autenticación en `theme/styles/_auth.scss`; la aurora con grano (`@property --cc-aurora-*`, keyframes y mixins `degradados`, `partida` y `grano`) en `theme/styles/_aurora.scss`, compartida por el login y el sidebar.
+- Tokens de movimiento en `theme/styles/_motion.scss` (`--ease-out`, `--ease-spring`, `--ease-linear` solo para giros continuos, `--dur-*`, `--stagger-step`). Toda `transition`/`animation` nueva usa `var(--ease-...)`. Estilos globales (para no romper el budget de 10 kB por componente): marca y utilidades en `theme/styles/_layout.scss`; sidebar, toolbar y footer en `theme/styles/_navegacion.scss` (SPEC 06); encabezado, estados, avisos, anillo y botón con estado en `theme/styles/_pantallas.scss`, y Usuarios y Roles en `theme/styles/_admin.scss` (SPEC 07); botones y grillas en `theme/styles/_botones.scss` y `_grillas.scss` (SPEC 10, dentro del bundle del tema); pantallas de autenticación en `theme/styles/_auth.scss`; la aurora con grano (`@property --cc-aurora-*`, keyframes y mixins `degradados`, `partida` y `grano`) en `theme/styles/_aurora.scss`, compartida por el login y el sidebar.
 - Stagger: `listStagger` (`core/motion/animations.ts`) en listas `*ngFor`, `.cc-stagger` en grupos estáticos y `.cc-form-stagger` en `dx-form`. `dx-tab-panel` crea sus pestañas ocultas al cargar, así que una lista dentro de una pestaña anima a escondidas: esas tarjetas (`card-notes`, `card-messages`, `card-opportunities`) pintan sus ítems recién cuando se ven, con `whenVisible()` y el campo `shown`. Morph: `MorphService.run()` / `toPopup()` con la View Transitions API; durante un Morph `<html>` lleva `cc-morphing`. El router usa `enableViewTransitions` y `.content` es el grupo `cc-page`. Todo respeta `prefers-reduced-motion`.
 
 ## Pantallas de autenticación (SPEC 05)
@@ -224,7 +224,7 @@ Subida de imágenes: `FormPhotoComponent` (`components/utils/form-photo`) hace P
     - `*ccSalida` (como `*ngIf`, con `cc-skeleton-sale` al salir);
     - `animarSalida()` (`cc-sale` antes de quitar una fila o tarjeta);
     - `Cascada` (`core/motion/cascada.ts`): las primeras 12 filas con `.cc-cascada` y `--cc-cascada-i`; en las grillas anima los `td`;
-    - `.cc-borde-vivo` en `_motion.scss` (también lo usa el login);
+    - `.cc-borde-vivo` en `_motion.scss`: desde el SPEC 10 solo lo lleva "Iniciar sesión";
     - `configurarPopups()` (`Popup.defaultOptions`: escala 0,96 → 1 en 240 ms y fundido de salida, también en los `confirm()`);
     - el destello `cc-fila-guardada`, de `_liquidaciones.scss`, que también usa Administración.
 - **Pantallas:**
@@ -255,6 +255,30 @@ Cada cliente es una empresa con sus usuarios, sus liquidaciones y su plan de cue
   - `cliente-panel` y `usuario-panel`: si desde afuera cambian el `modo` (se toca otra fila) mientras el botón con estado muestra el éxito, ese botón desaparece sin volver a `inicial`; por eso `ngOnChanges` da el guardado por cerrado y `versionGuardado` descarta la respuesta de un guardado viejo.
 - **e2e:** `e2e/clientes.spec.ts`. En `pantallas.spec.ts` el administrador opera por defecto como `CLIENTE_DEMO` (siembra `cc-admin-cliente`), porque en "Todos" Importar no muestra el asistente.
 - **Volumen:** `sembrar` crea 100 clientes (Volumen Grande con 20.000 liquidaciones) y 20.000 acciones; `medir` suma Volumen Grande con `X-Cliente-Id`, Clientes y Registro.
+
+## Botones y grillas (SPEC 10)
+
+Guía completa: `docs/diseno/botones-y-grillas.md`. El e2e es `e2e/botones-grillas.spec.ts`.
+
+- **Alcance:** `SideNavOuterToolbarComponent` pone `data-zona="app"` en `<html>` (y lo quita al destruirse). Las reglas de `theme/styles/_botones.scss` y `_grillas.scss` (mixins `reglas($mode)`, incluidos desde `variables-mixin.scss`, así cargan después de DevExtreme) cuelgan de `html[data-zona="app"]`: alcanzan a los popups y diálogos (en `<body>`) y no a `/auth/*`, `#/cookies` ni al cartel de cookies del login, que siguen esmeralda y con el borde vivo.
+- **Botones:** el selector es `dx-button.dx-button` (el host de Angular), que no alcanza a los botones internos de DevExtreme (desplegables, calendario, paginador): los editores de los formularios siguen compactos.
+  - 32 px de alto, 8 px de radio, texto de 13 px, ícono de 16 px. Tema e idioma del toolbar: 32 px con 10 px de radio.
+  - Variantes con los `type` / `stylingMode` de siempre: primario `default`/`contained` (marino `#0F172A`; en oscuro invertido, `#F1F5F9` con texto marino), secundario `normal`/`outlined`, terciario `normal`/`text`, peligro `danger`/`text` y peligro relleno `danger`/`contained` (solo en los diálogos de borrar). Tokens `--cc-boton-*` (`$cc-modes` de `_palette.scss`).
+  - El esmeralda queda para el foco, el éxito (`cc-boton-estado` en `exito`), la selección y los acentos.
+  - Jerarquía: un primario visible por zona (encabezado, pie de panel o popup, pie del asistente, estado vacío o de error); "Reintentar", "Limpiar filtros" y "Cancelar" son secundarios; "Actualizar" y "Columnas", terciarios; "Agregar" usa `plus`; volver un paso es "Anterior".
+  - Pies de `usuario-panel` y `cliente-panel`: `[Borrar …]` a la izquierda y `.cc-panel-acciones-grupo` (`[secundarios] [Cancelar] [Primario]`) a la derecha; la nota de "Borrar" deshabilitado va en su propia fila, abajo (orden de foco igual al visual). El panel de liquidación es `[Borrar] … [Descargar original] [Descargar Excel]`. Los paneles miden 460 px. El cerrar de los paneles lleva `cc-panel-cerrar`, y el ojo de las contraseñas, `cc-clave-ojo`.
+  - Confirmaciones con `confirmar({ titulo, mensaje, accion, peligro })` (`core/avisos/confirmar.ts`, sobre `custom()`): `[Cancelar] [Acción]` con el verbo, foco inicial en "Cancelar" y Esc cancela. No se usa `confirm()` de DevExtreme (los e2e hacen clic en el verbo, no en "Sí").
+  - Los editores de `.cc-encabezado-filtros` y el selector de cliente del toolbar miden 32 px; los filtros, con el borde `--cc-boton-borde` y la línea de abajo en `--cc-boton-borde-fuerte` (slate, no el azulado de Fluent), alineados por abajo, y los switches apagados en el color de etiqueta. `cc-vista-selector` es un segmentado de 32 px con el activo marcado por un anillo slate de 3:1.
+  - En Revisión, el pie del asistente es sticky dentro de la tarjeta (con 760 px de alto o más).
+- **Grillas:** las 7 propias llevan `class="cc-grilla"`, `[showBorders]="false"`, `[showColumnLines]="false"`, `[showRowLines]="true"` y `[rowAlternationEnabled]="false"`.
+  - Encabezado de 36 px con etiquetas de 12 px semibold en tipo oración (en mayúsculas truncaban a 1440 px); filas de 44 px (56 en Usuarios y Clientes), 12 px de aire por celda (10 en las de conceptos) y 16 px contra los bordes.
+  - Hover neutro (el texto al 4 % en claro y al 6 % en oscuro) que cuelga de `.dx-state-hover`: solo lo tienen las grillas con `hoverStateEnabled` (Registro no). Le gana al de Fluent, que es (0,8,1), con cadenas de `:not()`.
+  - Fila elegida: el texto al 7 % y una barra esmeralda de 3 px. Historial usa la fila enfocada; Usuarios y Clientes, `cc-fila-elegida` con `FilaElegida` (`core/liquidaciones/filas.ts`: `revisar()` en `ngDoCheck`, `preparar()` en `onRowPrepared`, que también pone `aria-selected`).
+  - En `.cc-grilla-zona` la grilla es una superficie de 14 px de radio que termina en la última fila (las celdas pintan la superficie con `:where()`, así el hover, la fila elegida y el ámbar le ganan). La última fila (`.dx-data-row:has(+ .dx-freespace-row)`) no lleva separador y redondea sus esquinas.
+  - Columnas ocultas: el botón del detalle es un chevron de 28 px (no el "…"), con el nombre accesible en español cargado en `main.ts` (`dxDataGrid-ariaAdaptiveExpand` / `-Collapse`). Para que una columna no se esconda en escritorio, `width` fijo en las de contenido corto.
+  - En las grillas de conceptos la cuenta es una sola columna, "código · nombre" (Revisión y panel).
+  - Paginador solo en las grillas de conceptos, con `visible="auto"` y la página actual neutra. Fechas con día y mes de dos dígitos en grillas, paneles y fichas (`core/liquidaciones/liquidaciones.formato.ts`: `FORMATO_FECHA` / `FORMATO_FECHA_HORA` para `[format]` de columna, `formatFecha` / `formatFechaHora` y los pipes `ccFecha` / `ccFechaHora`, todos con Intl).
+  - `grid-skeleton` calca esas medidas (input `alto`: 56 en Usuarios y Clientes, 48 en Registro).
 
 ## Marca (SPEC 04)
 

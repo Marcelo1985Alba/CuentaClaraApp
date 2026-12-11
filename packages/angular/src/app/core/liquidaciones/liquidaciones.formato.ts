@@ -1,7 +1,4 @@
-import { formatDate } from 'devextreme/localization';
 import { ConceptoDto, TotalesLiquidacion } from './liquidaciones.models';
-
-// Fechas con la localización de DevExtreme, que sigue al idioma del build (main.ts).
 
 /* Importes con Intl en el idioma del build. En `es` Intl agrupa los miles recién desde 5 dígitos
    ("-4000,00" junto a "100.000,00"); con `useGrouping: 'always'` (ES2023, TS 5.2 todavía no lo tipa)
@@ -31,6 +28,31 @@ const megabytesIntl = new Intl.NumberFormat($localize.locale || 'es', {
   unitDisplay: 'short',
   maximumFractionDigits: 1,
 });
+
+/* Fechas con Intl en el idioma del build, con día, mes y hora de dos dígitos en toda la zona interna (grillas, paneles
+   y fichas): en las grillas la columna alinea con las cifras tabulares ("01/12/2026, 07:00" debajo de
+   "10/11/2026, 16:30"), y el mismo dato no aparece con dos formatos en la grilla y en su panel (SPEC 10, G8). */
+const fechaIntl = new Intl.DateTimeFormat($localize.locale || 'es', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+});
+const fechaHoraIntl = new Intl.DateTimeFormat($localize.locale || 'es', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+/** Formatos de columna de DevExtreme (`[format]`) con las mismas fechas que `formatFecha` / `formatFechaHora`. */
+export const FORMATO_FECHA = {
+  formatter: (value: number | Date): string => fechaIntl.format(new Date(value)),
+};
+
+export const FORMATO_FECHA_HORA = {
+  formatter: (value: number | Date): string => fechaHoraIntl.format(new Date(value)),
+};
 
 export const FORMATO_IMPORTE = {
   formatter: (value: number | Date): string => importeIntl.format(Number(value)),
@@ -65,12 +87,12 @@ export function parseFechaHoraUtc(iso: string | null | undefined): Date | null {
 
 export function formatFecha(iso: string | null | undefined): string {
   const date = parseFecha(iso);
-  return date ? formatDate(date, 'shortDate') : '';
+  return date ? fechaIntl.format(date) : '';
 }
 
 export function formatFechaHora(iso: string | null | undefined): string {
   const date = parseFechaHoraUtc(iso);
-  return date ? formatDate(date, 'shortDateShortTime') : '';
+  return date ? fechaHoraIntl.format(date) : '';
 }
 
 export function formatImporte(value: number | null | undefined): string {

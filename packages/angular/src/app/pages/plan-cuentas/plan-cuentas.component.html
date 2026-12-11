@@ -29,14 +29,17 @@
   <div class="cc-grilla-zona">
     <grid-skeleton *ccSalida="loading" [columns]="3" [rows]="13"></grid-skeleton>
     <dx-data-grid
-      class="grid theme-dependent cc-grilla-encabezado cc-plan-grilla"
+      class="cc-grilla grid theme-dependent cc-grilla-encabezado cc-plan-grilla"
       height="100%"
       keyExpr="categoria"
       [dataSource]="cuentas"
       noDataText="Sin datos"
       i18n-noDataText
       [columnAutoWidth]="true"
-      [showBorders]="true"
+      [showBorders]="false"
+      [showColumnLines]="false"
+      [showRowLines]="true"
+      [rowAlternationEnabled]="false"
       [hoverStateEnabled]="true"
       (onRowPrepared)="onRowPrepared($event)"
       (onRowUpdating)="onRowUpdating($event)"

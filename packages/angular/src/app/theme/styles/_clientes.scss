@@ -29,6 +29,11 @@
   min-width: 170px;
 }
 
+// La búsqueda llega hasta el borde de la grilla (en Usuarios la frena el selector de vista).
+.cc-registro-busqueda {
+  max-width: none;
+}
+
 @media (max-width: 479.98px) {
   .cc-usuarios-cliente,
   .cc-registro-periodo,
@@ -179,14 +184,12 @@ html.cc-morphing cliente-panel .cc-usuario-panel {
   }
 }
 
+// Atajos terciarios en un renglón, con el texto alineado al borde del contenido (12 px de aire del botón de texto).
 .cc-cliente-atajos-lista {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
-  gap: 8px;
-
-  .dx-button {
-    justify-content: flex-start;
-  }
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 8px -12px;
 }
 
 .cc-cliente-form .cc-cliente-cuit-nota {

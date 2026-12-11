@@ -214,7 +214,6 @@
     "1498267461376426178": "Reference",
     "4545519833217818172": "Account code",
     "1750298926836785514": "The settlement wasn't saved",
-    "7329584700537079690": "Back",
     "966509695404389079": "Confirm and save",
     "5815205485663772578": "Settlement saved",
     "7109970087161007392": " {$INTERPOLATION_1} settlement {$INTERPOLATION} is now in the history, with {$INTERPOLATION_2} line items. ",
@@ -509,6 +508,9 @@
     "7385604925709182570": "Change client",
     "2493599120030956235": "You don't have permission to edit the chart of accounts.",
     "8892372348142151230": "Template chart: new clients copy it. Changes don't affect existing clients.",
-    "3792068064876748509": "Password reset."
+    "3792068064876748509": "Password reset.",
+    "2463931342465484468": "Show the hidden data of the row",
+    "6700003838761442306": "Hide the data of the row",
+    "5017136429916038827": "Whole period"
   }
 }

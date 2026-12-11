@@ -13,7 +13,7 @@
         icon="plus"
         type="default"
         stylingMode="contained"
-        [elementAttr]="{ class: 'cc-borde-vivo cc-roles-agregar' }"
+        [elementAttr]="{ class: 'cc-roles-agregar' }"
         (onClick)="agregar($event)"
       ></dx-button>
       <dx-button
@@ -37,7 +37,7 @@
       </div>
 
       <cc-estado-vacio *ngIf="error !== null" tipo="error" titulo="No pudimos cargar la lista de roles." i18n-titulo [texto]="error">
-        <dx-button text="Reintentar" i18n-text icon="refresh" type="default" stylingMode="contained" (onClick)="cargar()"></dx-button>
+        <dx-button text="Reintentar" i18n-text icon="refresh" stylingMode="outlined" (onClick)="cargar()"></dx-button>
       </cc-estado-vacio>
       <cc-estado-vacio
         *ngIf="estado === 'vacio'"

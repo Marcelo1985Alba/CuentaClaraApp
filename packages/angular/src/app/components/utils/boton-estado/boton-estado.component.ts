@@ -24,7 +24,7 @@ export const EXITO_BOTON_MS = 1200;
  *
  * ```html
  * <cc-boton-estado
- *   class="cc-borde-vivo"
+ *   class="cc-confirmar"
  *   texto="Confirmar y guardar" i18n-texto icono="save" tipo="default"
  *   [(estado)]="estadoGuardar" [deshabilitado]="!preview"
  *   (pulsar)="confirmar($event)"

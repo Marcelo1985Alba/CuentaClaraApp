@@ -14,7 +14,8 @@
 
   .grid {
     ::ng-deep & {
-      .dx-datagrid-content .dx-row {
+      /* Solo las filas de datos abren el panel (el encabezado ordena, SPEC 10, G5). */
+      .dx-datagrid-content .dx-data-row {
         cursor: pointer;
       }
     }

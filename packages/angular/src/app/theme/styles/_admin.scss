@@ -5,7 +5,7 @@
    destello de lo guardado (cc-fila-guardada, de _liquidaciones.scss) es el hito, ≤ 600 ms. */
 
 $radio-tarjeta: 14px;
-$ancho-panel: 440px;
+$ancho-panel: 460px;
 
 // ---------- Comunes ----------
 
@@ -148,28 +148,17 @@ $ancho-panel: 440px;
   min-width: 150px;
 }
 
+// Selector de vista (SPEC 10, B6): un control segmentado de 32 px; los segmentos y el activo están en _botones.scss.
 .cc-vista-selector {
   display: inline-flex;
   flex: none;
+  align-items: center;
   gap: 2px;
   margin-left: auto;
   padding: 2px;
   border: 1px solid var(--border-color);
-  border-radius: 10px;
-  background-color: var(--base-bg);
-}
-
-.cc-vista-boton.dx-button {
-  border-radius: 8px;
-}
-
-.cc-vista-boton.is-activo.dx-button {
-  background-color: color-mix(in srgb, var(--accent-color) 10%, var(--base-bg));
-
-  .dx-button-text,
-  .dx-icon {
-    color: var(--accent-color);
-  }
+  border-radius: 9px;
+  background-color: var(--background-gray-color);
 }
 
 // En pantallas muy angostas el selector muestra solo los íconos (el nombre accesible sigue siendo el texto).
@@ -399,7 +388,7 @@ $ancho-panel: 440px;
   border-radius: 6px;
   background: linear-gradient(90deg, color-mix(in srgb, var(--base-text-color) 7%, transparent) 25%, color-mix(in srgb, var(--base-text-color) 14%, transparent) 50%, color-mix(in srgb, var(--base-text-color) 7%, transparent) 75%);
   background-size: 200% 100%;
-  animation: cc-shimmer calc(var(--dur-spring) * 2) var(--ease-in-out) infinite;
+  animation: cc-shimmer var(--dur-shimmer) var(--ease-in-out) infinite;
 }
 
 .cc-esqueleto-avatar {
@@ -515,25 +504,41 @@ html.cc-morphing usuario-panel .cc-usuario-panel {
   padding: 16px 20px 20px;
 }
 
+/* Pie de los paneles (SPEC 10, J2): [Borrar …] a la izquierda, sola, y [secundarios] [Cancelar] [Primario] a la derecha.
+   La nota de "no se puede borrar" va en su propio renglón, debajo, a lo ancho del pie. Si las acciones no entran en
+   una línea (celular), el grupo baja entero a la derecha: nunca se separa el primario de su Cancelar. El orden del DOM
+   (Borrar, nota, grupo) coincide con el de lectura de los botones: `order` solo baja la nota, que no recibe el foco. */
 .cc-usuario-panel-acciones {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 12px 20px 16px;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 14px 20px 16px;
   border-top: 1px solid var(--border-color);
 }
 
-.cc-usuario-borrar {
+.cc-panel-acciones-grupo {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  order: 1;
+  gap: 8px;
   margin-left: auto;
-  max-width: 100%;
+}
+
+.cc-usuario-borrar {
+  display: contents;
+
+  // El texto de "Borrar" queda alineado con el borde del contenido (el botón de texto tiene 12 px de aire).
+  > dx-button {
+    margin-left: -12px;
+  }
 
   .cc-admin-nota {
-    margin-top: 2px;
-    text-align: right;
+    flex: 1 0 100%;
+    order: 2;
+    max-width: 56ch;
+    margin: 0;
   }
 }
 
@@ -847,23 +852,30 @@ html.cc-morphing usuario-panel .cc-usuario-panel {
   font-weight: 600;
 }
 
+/* El pie va al fondo de la tarjeta y reserva el renglón de la nota ("no se puede borrar") aunque no haya: así los pies
+   de una misma fila de tarjetas caen a la misma altura. */
 .cc-rol-tarjeta-acciones {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(19px, auto);
   align-items: center;
   gap: 4px 8px;
+  margin-top: auto;
   padding-top: 10px;
   border-top: 1px solid var(--border-color);
 }
 
+// El texto de los extremos queda alineado con el borde del contenido (los botones tienen 10–12 px de aire).
 .cc-rol-ver {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 8px;
-  border-radius: 6px;
+  min-height: 32px;
+  margin-left: -10px;
+  padding: 6px 10px;
+  border-radius: 8px;
   color: var(--accent-color);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   text-decoration: none;
   transition: background-color var(--dur-fast) var(--ease-out);
@@ -874,14 +886,17 @@ html.cc-morphing usuario-panel .cc-usuario-panel {
   }
 }
 
+// [Ver usuarios] [Editar] … [Borrar] (SPEC 10, J3): "Borrar" queda a la derecha, separado de "Editar".
 .cc-rol-tarjeta-botones {
-  display: inline-flex;
-  gap: 4px;
-  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-right: -12px;
 }
 
 .cc-rol-tarjeta .cc-rol-nota {
-  flex: 1 1 100%;
+  grid-column: 1 / -1;
   justify-content: flex-end;
   margin: 0;
   text-align: right;

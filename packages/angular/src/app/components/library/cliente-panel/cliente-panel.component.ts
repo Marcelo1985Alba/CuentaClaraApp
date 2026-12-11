@@ -9,9 +9,9 @@ import { DxTextAreaModule } from 'devextreme-angular/ui/text-area';
 import { DxTextBoxModule } from 'devextreme-angular/ui/text-box';
 import { DxValidatorModule } from 'devextreme-angular/ui/validator';
 import { DxValidationGroupComponent, DxValidationGroupModule } from 'devextreme-angular/ui/validation-group';
-import { confirm } from 'devextreme/ui/dialog';
 import { AnalyticsService } from 'src/app/core/analytics/analytics.service';
 import { avisar } from 'src/app/core/avisos/avisos';
+import { confirmar, escaparHtml } from 'src/app/core/avisos/confirmar';
 import {
   ICliente, IClienteResumen, IGuardarCliente, cuitValido, formatoCuit,
 } from 'src/app/core/clientes/cliente';
@@ -43,10 +43,6 @@ export const LARGO_MINIMO_NOMBRE_CLIENTE = 2;
 export const LARGO_NOMBRE_CLIENTE = 200;
 export const LARGO_NOTAS_CLIENTE = 1000;
 export const LARGO_EMAIL_CLIENTE = 256;
-
-function escaparHtml(texto: string): string {
-  return texto.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-}
 
 /** El resumen como detalle (sin notas ni fecha de suspensión) mientras llega el detalle. */
 function comoDetalle(cliente: IClienteResumen | ICliente): ICliente {
@@ -330,12 +326,13 @@ export class ClientePanelComponent implements OnChanges, OnDestroy {
     }
     const suspender = cliente.activo !== false;
     const nombre = escaparHtml(cliente.nombre);
-    const confirmado = await confirm(
-      suspender
+    const confirmado = await confirmar({
+      titulo: suspender ? $localize`Suspender cliente` : $localize`Reactivar cliente`,
+      mensaje: suspender
         ? $localize`¿Suspender a ${nombre}:nombre:? Sus usuarios no van a poder entrar hasta que lo reactives. Sus datos no se tocan.`
         : $localize`¿Reactivar a ${nombre}:nombre:? Sus usuarios van a poder volver a entrar.`,
-      suspender ? $localize`Suspender cliente` : $localize`Reactivar cliente`,
-    );
+      accion: suspender ? $localize`Suspender` : $localize`Reactivar`,
+    });
     if (!confirmado) {
       return;
     }
@@ -367,10 +364,12 @@ export class ClientePanelComponent implements OnChanges, OnDestroy {
       return;
     }
     const nombre = escaparHtml(cliente.nombre);
-    const confirmado = await confirm(
-      $localize`¿Borrar a ${nombre}:nombre:? También se borra su plan de cuentas. Esta acción no se puede deshacer.`,
-      $localize`Borrar cliente`,
-    );
+    const confirmado = await confirmar({
+      titulo: $localize`Borrar cliente`,
+      mensaje: $localize`¿Borrar a ${nombre}:nombre:? También se borra su plan de cuentas. Esta acción no se puede deshacer.`,
+      accion: $localize`Borrar`,
+      peligro: true,
+    });
     if (!confirmado) {
       return;
     }

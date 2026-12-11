@@ -74,10 +74,12 @@
 .cc-liq-panel-acciones {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 8px 12px;
   margin-bottom: 16px;
 
+  // El texto de "Borrar" queda alineado con el borde del contenido (el botón de texto tiene 12 px de aire).
   .cc-boton-borrar {
-    margin-left: auto;
+    margin-left: -12px;
   }
 }

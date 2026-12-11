@@ -1,49 +1,69 @@
+// Mismas medidas que .cc-grilla (SPEC 10, G12): encabezado de 36 px + 1 px de línea y filas de --cc-skeleton-alto.
 :host {
   position: absolute;
   inset: 0;
   z-index: 5;
   display: block;
-  padding: 56px 16px 16px;
+  overflow: hidden;
+  border-radius: inherit;
   background: var(--dx-component-color-bg);
   pointer-events: none;
 }
 
 .grid-skeleton-row {
   display: grid;
-  grid-template-columns: 32px repeat(auto-fit, minmax(80px, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: 24px;
   align-items: center;
-  height: 44px;
-  border-bottom: 1px solid var(--dx-color-border);
+  box-sizing: border-box;
+  height: var(--cc-skeleton-alto, 44px);
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border-color);
   opacity: 0;
   animation: cc-fade-up var(--dur-base) var(--ease-out) forwards;
   animation-delay: calc(var(--row, 0) * var(--stagger-step));
 }
 
 .grid-skeleton-row-head {
-  height: 40px;
+  height: 37px;
 }
 
 .grid-skeleton-cell {
-  height: 12px;
-  border-radius: 6px;
+  width: 72%;
+  height: 10px;
+  border-radius: 5px;
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--dx-color-text) 7%, transparent) 25%,
-    color-mix(in srgb, var(--dx-color-text) 14%, transparent) 50%,
-    color-mix(in srgb, var(--dx-color-text) 7%, transparent) 75%
+    color-mix(in srgb, var(--dx-color-text) 6%, transparent) 25%,
+    color-mix(in srgb, var(--dx-color-text) 12%, transparent) 50%,
+    color-mix(in srgb, var(--dx-color-text) 6%, transparent) 75%
   );
   background-size: 200% 100%;
-  animation: cc-shimmer 1.4s var(--ease-in-out) infinite;
+  animation: cc-shimmer var(--dur-shimmer) var(--ease-in-out) infinite;
 }
 
-.grid-skeleton-cell:first-child {
-  width: 18px;
-  height: 18px;
-  border-radius: 4px;
+// Variedad de anchos para que no se vea como una planilla de barras iguales.
+.grid-skeleton-cell:nth-child(3n + 2) {
+  width: 54%;
+}
+
+.grid-skeleton-cell:nth-child(3n) {
+  width: 86%;
 }
 
 .grid-skeleton-row-head .grid-skeleton-cell {
-  height: 10px;
-  width: 60%;
+  width: 44%;
+  height: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid-skeleton-row {
+    opacity: 1;
+    animation: none;
+  }
+
+  .grid-skeleton-cell {
+    animation: none;
+  }
 }

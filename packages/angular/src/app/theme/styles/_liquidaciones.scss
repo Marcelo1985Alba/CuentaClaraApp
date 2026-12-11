@@ -268,6 +268,26 @@ $icono-tilde: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
   }
 }
 
+/* Revisión (SPEC 10, J2): el pie queda a la vista mientras se recorren los conceptos, pegado abajo dentro de la
+   tarjeta (llega a sus bordes y cierra sus esquinas). Solo con alto suficiente: en pantallas bajas taparía filas
+   (S7-F35). */
+@media (min-height: 760px) {
+  .cc-wizard-panel[data-paso="revision"] > .cc-wizard-acciones {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    margin: 24px -24px -24px;
+    padding: 16px 24px 20px;
+    border-radius: 0 0 15px 15px;
+    background-color: var(--base-bg);
+
+    .screen-x-small & {
+      margin: 24px -16px -16px;
+      padding: 12px 16px 16px;
+    }
+  }
+}
+
 // ---------- Paso 1: tarjetas de procesadora ----------
 
 .cc-procesadoras {
@@ -1046,20 +1066,7 @@ $icono-tilde: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
   color: var(--cc-liq-muted);
 }
 
-/* Fila de la liquidación abierta: un tinte esmeralda de la paleta en los dos temas (Fluent ponía menta en claro y
-   azul en oscuro; Impeccable, SPEC 07). La celda con pendientes conserva el ámbar. */
-.cc-historial .dx-datagrid-rowsview .dx-row-focused.dx-data-row > td:not(.dx-focused):not(.dx-cell-modified):not(.dx-datagrid-invalid) {
-  background-color: color-mix(in srgb, var(--accent-color) 14%, var(--base-bg));
-  color: var(--base-text-color);
-}
-
-.cc-historial .dx-datagrid-rowsview .dx-row-focused:not(.dx-row-lines) > td {
-  border-bottom-color: color-mix(in srgb, var(--accent-color) 14%, var(--base-bg));
-}
-
-.cc-historial .dx-datagrid-rowsview .dx-row-focused.dx-data-row.cc-row-con-pendientes > td.cc-col-sin-clasificar:not(.dx-focused) {
-  background-color: color-mix(in srgb, var(--warning-color) 22%, var(--base-bg));
-}
+// La fila de la liquidación abierta (fila elegida) se pinta en _grillas.scss (SPEC 10, G6).
 
 // El destino del Morph se abre sin su transición propia (como contact-panel en _motion.scss y usuario-panel en _admin.scss).
 html.cc-morphing liquidacion-panel .panel {
@@ -1093,12 +1100,14 @@ html.cc-morphing liquidacion-panel .panel {
   min-height: 280px;
 }
 
-// Filtros del encabezado: período, procesadora, pendientes, búsqueda y columnas (a la derecha).
+/* Filtros del encabezado: período, procesadora, pendientes, búsqueda y columnas (a la derecha). Alineados por abajo:
+   los selects con etiqueta flotante suman arriba la mitad de la etiqueta, y centrados quedaban 3 px más abajo que la
+   búsqueda. El switch se centra en una caja de 32 px, el alto de los editores (SPEC 10, B6). */
 .cc-historial-filtros {
   display: flex;
   flex: 1 1 100%;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   gap: 8px 12px;
   min-width: 0;
 
@@ -1114,6 +1123,7 @@ html.cc-morphing liquidacion-panel .panel {
 
   .cc-filtro-pendientes {
     flex: none;
+    min-height: 32px;
   }
 
   .cc-filtro-busqueda {
@@ -1389,7 +1399,7 @@ button.cc-kpi {
       color-mix(in srgb, var(--base-text-color) 7%, transparent) 75%
     );
     background-size: 200% 100%;
-    animation: cc-shimmer calc(var(--dur-spring) * 2) var(--ease-in-out) infinite;
+    animation: cc-shimmer var(--dur-shimmer) var(--ease-in-out) infinite;
   }
 
   > span:first-child {

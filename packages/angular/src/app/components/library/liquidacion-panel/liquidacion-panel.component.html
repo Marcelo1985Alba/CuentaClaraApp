@@ -20,7 +20,7 @@
     <dx-button
       icon="close"
       stylingMode="text"
-      [elementAttr]="{ 'aria-label': textos.cerrar }"
+      [elementAttr]="{ 'aria-label': textos.cerrar, class: 'cc-panel-cerrar' }"
       (onClick)="cerrar()"
     ></dx-button>
   </div>
@@ -40,24 +40,8 @@
 
     <!-- Con el panel abierto, otra liquidación entra con un fundido (SPEC 07, H1). -->
     <div *ngIf="detalle && totales && !isLoading" class="cc-liq-panel-contenido" [class.cc-liq-panel-fundido]="fundir">
+      <!-- Mismo orden que los pies de los otros paneles (SPEC 10, J2): [Borrar] a la izquierda y el primario a la derecha. -->
       <div class="cc-liq-panel-acciones">
-        <dx-button
-          text="Descargar Excel"
-          i18n-text
-          type="default"
-          stylingMode="contained"
-          icon="exportxlsx"
-          [disabled]="descargando === 'excel'"
-          (onClick)="descargarExcel()"
-        ></dx-button>
-        <dx-button
-          text="Descargar original"
-          i18n-text
-          stylingMode="outlined"
-          icon="download"
-          [disabled]="descargando === 'original'"
-          (onClick)="descargarOriginal()"
-        ></dx-button>
         <dx-button
           *ngIf="puedeBorrar"
           class="cc-boton-borrar"
@@ -69,6 +53,25 @@
           [disabled]="borrando"
           (onClick)="borrar()"
         ></dx-button>
+        <div class="cc-panel-acciones-grupo">
+          <dx-button
+            text="Descargar original"
+            i18n-text
+            stylingMode="outlined"
+            icon="download"
+            [disabled]="descargando === 'original'"
+            (onClick)="descargarOriginal()"
+          ></dx-button>
+          <dx-button
+            text="Descargar Excel"
+            i18n-text
+            type="default"
+            stylingMode="contained"
+            icon="exportxlsx"
+            [disabled]="descargando === 'excel'"
+            (onClick)="descargarExcel()"
+          ></dx-button>
+        </div>
       </div>
 
       <dl class="cc-cabecera cc-cabecera-compacta">
@@ -138,10 +141,13 @@
       </div>
 
       <dx-data-grid
-        class="cc-conceptos-grid"
+        class="cc-grilla cc-conceptos-grid"
         keyExpr="id"
         [dataSource]="detalle.conceptos"
-        [showBorders]="true"
+        [showBorders]="false"
+        [showColumnLines]="false"
+        [showRowLines]="true"
+        [rowAlternationEnabled]="false"
         [columnAutoWidth]="true"
         [wordWrapEnabled]="true"
         [hoverStateEnabled]="true"
@@ -156,14 +162,15 @@
         <dxo-editing mode="cell" [allowUpdating]="true"></dxo-editing>
         <dxo-sorting mode="none"></dxo-sorting>
         <dxo-paging [pageSize]="25"></dxo-paging>
-        <dxo-pager [visible]="true" [showInfo]="true"></dxo-pager>
+        <!-- "auto": el paginador aparece recién con más de una página (SPEC 10, G10). -->
+        <dxo-pager visible="auto" [showInfo]="true"></dxo-pager>
 
         <dxi-column dataField="orden" caption="N.º" i18n-caption dataType="number" [width]="56" [allowEditing]="false"></dxi-column>
         <dxi-column
           caption="Fecha"
           i18n-caption
           dataType="date"
-          format="shortDate"
+          [format]="formatoFecha"
           [calculateCellValue]="fechaConcepto"
           [allowEditing]="false"
           [hidingPriority]="2"
@@ -189,6 +196,7 @@
           [calculateCellValue]="clasificacionConcepto"
           [allowEditing]="false"
           [hidingPriority]="0"
+          [minWidth]="112"
         ></dxi-column>
       </dx-data-grid>
     </div>

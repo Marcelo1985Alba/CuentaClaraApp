@@ -1,0 +1,341 @@
+/* Grillas de las pantallas internas (SPEC 10, G1–G11). Guía: docs/diseno/botones-y-grillas.md.
+
+   Sobrias, tipo Linear/Stripe: sin marco ni líneas verticales, encabezado de etiquetas chicas, filas de 44 px (56 px con
+   dos líneas), hover neutro y la fila elegida con una barra esmeralda.
+
+   Aire horizontal: 12 px por lado en cada celda y 16 px contra los bordes de la superficie (primera y última columna).
+   Con 16 px en todas, o con el encabezado en mayúsculas, Historial truncaba la mitad de los títulos a 1440 px. Se activan con la clase `cc-grilla` en el
+   dx-data-grid, y con showBorders=false / showColumnLines=false / showRowLines=true / rowAlternationEnabled=false.
+
+   Va en el bundle del tema (variables-mixin.scss), después del CSS de DevExtreme, como _accesibilidad.scss y _botones.scss. */
+
+@mixin reglas($mode) {
+  /* Hover y fila elegida: mezcla del color del texto (sirve en los dos temas, sin tokens extra). En oscuro el hover
+     sube al 6 %: con el 4 % casi no se veía sobre el marino. */
+  $hover: 4%;
+
+  @if $mode == "dark" {
+    $hover: 6%;
+  }
+
+  html[data-zona="app"] .cc-grilla {
+    --cc-grilla-hover: color-mix(in srgb, var(--base-text-color) #{$hover}, transparent);
+    --cc-grilla-elegida: color-mix(in srgb, var(--base-text-color) 7%, transparent);
+
+    font-variant-numeric: tabular-nums;
+
+    .dx-datagrid {
+      color: var(--base-text-color);
+    }
+
+    /* ---------- Encabezado de columnas (G3) ---------- */
+
+    .dx-datagrid-headers {
+      border-bottom: 1px solid var(--border-color);
+      color: var(--subtitle-text-color);
+
+      .dx-header-row > td {
+        height: 36px;
+        padding: 0 12px;
+        border-right: 0;
+        border-left: 0;
+        border-bottom: 0;
+        vertical-align: middle;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 16px;
+        letter-spacing: 0.01em;
+        color: var(--subtitle-text-color);
+
+        .dx-datagrid-text-content {
+          font-weight: 600;
+        }
+
+        .dx-sort,
+        .dx-header-filter {
+          color: var(--subtitle-text-color);
+        }
+
+        /* La columna ordenada, en color texto (con su flecha). */
+        &[aria-sort="ascending"],
+        &[aria-sort="descending"] {
+          color: var(--base-text-color);
+
+          .dx-sort {
+            color: var(--base-text-color);
+          }
+        }
+      }
+    }
+
+    /* ---------- Filas (G4) ---------- */
+
+    .dx-datagrid-rowsview {
+      border-top: 0;
+
+      .dx-row > td {
+        border-right: 0;
+        border-left: 0;
+      }
+
+      /* 44 px: 12 + 20 + 11 de la celda más la línea de 1 px. El alto de la fila es un mínimo (crece con el texto). */
+      .dx-data-row {
+        height: 44px;
+      }
+
+      .dx-data-row > td {
+        padding: 12px 12px 11px;
+        vertical-align: middle;
+        font-size: 13px;
+        line-height: 20px;
+      }
+
+      .dx-row-lines > td,
+      .dx-data-row.dx-row-lines > td {
+        border-bottom: 1px solid var(--border-color);
+      }
+
+      /* Solo en las grillas con hoverStateEnabled (las que abren o editan algo): Registro no tiene hover. Con los :not()
+         le gana al hover de Fluent (0,8,1); la fila elegida conserva su tinte. */
+      .dx-data-row.dx-state-hover:not(.dx-row-focused):not(.cc-fila-elegida):not(.dx-selection) > td:not(.dx-focused) {
+        background-color: var(--cc-grilla-hover);
+      }
+
+      /* El ámbar se conserva con el hover, un poco más intenso: la fila sin clasificar y la celda de pendientes. */
+      .dx-data-row.dx-state-hover.cc-row-sin-clasificar:not(.dx-row-focused):not(.dx-selection) > td:not(.dx-focused) {
+        background-color: color-mix(in srgb, var(--warning-color) 24%, transparent);
+      }
+
+      .dx-data-row.dx-state-hover.cc-row-con-pendientes:not(.dx-row-focused) > td.cc-col-sin-clasificar:not(.dx-focused) {
+        background-color: color-mix(in srgb, var(--warning-color) 22%, transparent);
+      }
+
+      /* ---------- Fila elegida (G6): Historial (focusedRow) y la fila con el panel abierto (Usuarios, Clientes) ---------- */
+
+      .dx-data-row.dx-row-focused > td:not(.dx-focused):not(.dx-cell-modified):not(.dx-datagrid-invalid),
+      .dx-data-row.cc-fila-elegida > td {
+        background-color: var(--cc-grilla-elegida);
+        color: var(--base-text-color);
+      }
+
+      .dx-data-row.dx-row-focused > td:first-child,
+      .dx-data-row.cc-fila-elegida > td:first-child {
+        box-shadow: inset 3px 0 0 var(--dx-color-primary);
+      }
+
+      .dx-data-row.dx-row-focused:not(.dx-row-lines) > td {
+        border-bottom-color: var(--border-color);
+      }
+
+      /* Con pendientes, la celda conserva el ámbar también en la fila elegida. */
+      .dx-data-row.dx-row-focused.cc-row-con-pendientes > td.cc-col-sin-clasificar:not(.dx-focused) {
+        background-color: color-mix(in srgb, var(--warning-color) 22%, var(--base-bg));
+      }
+    }
+
+    /* Contra los bordes de la superficie, 16 px (encabezado, filas y grupos). */
+    .dx-datagrid-headers .dx-header-row > td:first-child,
+    .dx-datagrid-rowsview .dx-row > td:first-child {
+      padding-left: 16px;
+    }
+
+    .dx-datagrid-headers .dx-header-row > td:last-child,
+    .dx-datagrid-rowsview .dx-row > td:last-child {
+      padding-right: 16px;
+    }
+
+    /* "…" de las columnas ocultas: un chevron de 28 px (el kebab prometía acciones que no hay), que gira al abrir el
+       detalle. La columna adaptativa mide 38 px. */
+    .dx-datagrid-adaptive-more {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      font-size: 16px;
+      line-height: 1;
+      color: var(--cc-boton-terciario-texto);
+      transition: background-color var(--dur-fast) var(--ease-out);
+
+      &::before {
+        content: "\f016";
+        transition: transform var(--dur-fast) var(--ease-out);
+      }
+
+      &:hover {
+        background-color: var(--cc-boton-hover);
+      }
+    }
+
+    /* Sin columnas ocultas, DevExtreme deja la columna en 0 px con la clase -hidden: el botón no se ve ni se enfoca. */
+    .dx-command-adaptive-hidden .dx-datagrid-adaptive-more {
+      visibility: hidden;
+    }
+
+    .dx-data-row:has(+ .dx-adaptive-detail-row) .dx-datagrid-adaptive-more::before {
+      transform: rotate(180deg);
+    }
+
+    /* Filas de grupo (Plan de cuentas, G9): la etiqueta con el estilo del encabezado, el chip de tipo y la cantidad. */
+    .dx-group-row > td {
+      height: 44px;
+      padding: 8px 16px;
+      border-top: 0;
+      background-color: var(--background-gray-color);
+      vertical-align: middle;
+      color: var(--subtitle-text-color);
+    }
+
+    /* ---------- Paginador (G10) ---------- */
+
+    .dx-datagrid-pager {
+      border-top: 0;
+      padding: 10px 0 4px;
+    }
+
+    .dx-pages .dx-page,
+    .dx-page-sizes .dx-page-size {
+      min-width: 28px;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 8px;
+      line-height: 28px;
+      font-size: 13px;
+      color: var(--cc-boton-terciario-texto);
+      text-align: center;
+
+      &:hover {
+        background-color: var(--cc-boton-hover);
+      }
+
+      /* Neutro: el color del primario queda para la acción de la zona ("Confirmar y guardar", "Descargar Excel"). */
+      &.dx-selection {
+        background-color: var(--cc-boton-hover);
+        box-shadow: inset 0 0 0 1px var(--cc-boton-borde);
+        color: var(--base-text-color);
+        font-weight: 600;
+      }
+    }
+
+    .dx-info {
+      font-size: 13px;
+      color: var(--subtitle-text-color);
+      opacity: 1;
+    }
+
+    /* ---------- Colores forzados ---------- */
+
+    @media (forced-colors: active) {
+      .dx-data-row.dx-row-focused > td:first-child,
+      .dx-data-row.cc-fila-elegida > td:first-child {
+        box-shadow: none;
+        border-left: 3px solid Highlight;
+      }
+    }
+  }
+
+  /* Conceptos (Revisión y panel de liquidación): la grilla va dentro de una tarjeta, no contra el borde de una
+     superficie. Con 10 px por lado entran los títulos ("Referencia", "Clasificación") a 1440 px. */
+  html[data-zona="app"] .cc-grilla.cc-conceptos-grid {
+    .dx-datagrid-headers .dx-header-row > td,
+    .dx-datagrid-rowsview .dx-data-row > td {
+      padding-right: 10px;
+      padding-left: 10px;
+    }
+
+    .dx-datagrid-headers .dx-header-row > td:first-child,
+    .dx-datagrid-rowsview .dx-row > td:first-child {
+      padding-left: 12px;
+    }
+
+    .dx-datagrid-headers .dx-header-row > td:last-child,
+    .dx-datagrid-rowsview .dx-row > td:last-child {
+      padding-right: 12px;
+    }
+
+    /* La categoría reserva el lugar de su chevron (_liquidaciones.scss). */
+    .dx-datagrid-rowsview .dx-data-row > td.cc-col-categoria:not(.dx-editor-cell) {
+      padding-right: 24px;
+    }
+  }
+
+  /* Dos líneas (avatar o nombre más email): 56 px. */
+  html[data-zona="app"] .cc-grilla.cc-usuarios-grilla,
+  html[data-zona="app"] .cc-grilla.cc-clientes-grilla {
+    .dx-datagrid-rowsview .dx-data-row {
+      height: 56px;
+    }
+
+    .dx-datagrid-rowsview .dx-data-row > td {
+      padding-top: 8px;
+      padding-bottom: 7px;
+    }
+  }
+
+  /* Superficie (G2): en las pantallas, la grilla es una superficie redondeada sobre el fondo de la página, con el radio
+     de las tarjetas. La superficie abraza las filas: con pocas filas termina en la última (bordes redondeados) y debajo
+     se ve el fondo de la página, en lugar de una caja vacía hasta el pie. */
+  html[data-zona="app"] .cc-grilla-zona > .cc-grilla {
+    /* Hover y fila elegida opacos: la celda reemplaza la superficie, no se apoya en ella. */
+    --cc-grilla-hover: color-mix(in srgb, var(--base-text-color) #{$hover}, var(--dx-component-color-bg));
+    --cc-grilla-elegida: color-mix(in srgb, var(--base-text-color) 7%, var(--dx-component-color-bg));
+
+    border-radius: 14px;
+    overflow: hidden;
+    background-color: transparent;
+
+    .dx-datagrid,
+    .dx-datagrid-rowsview {
+      background-color: transparent;
+    }
+
+    .dx-datagrid-headers {
+      background-color: var(--dx-component-color-bg);
+    }
+  }
+
+  /* Con :where() la superficie de las celdas queda con la especificidad mínima: el hover, la fila elegida, el ámbar de
+     "sin clasificar" y los destellos le ganan sin pelear. */
+  :where(html[data-zona="app"] .cc-grilla-zona > .cc-grilla) {
+    .dx-data-row > td,
+    .dx-virtual-row > td {
+      background-color: var(--dx-component-color-bg);
+    }
+
+  }
+
+  /* La última fila (la que sigue el espacio libre) cierra la superficie: sin la línea de abajo, que corría recta por
+     debajo de las esquinas, y con los radios de la tarjeta. Con la fila elegida en ese lugar, la esquina izquierda queda
+     recta para que la barra no se curve. */
+  html[data-zona="app"] .cc-grilla-zona > .cc-grilla .dx-datagrid-rowsview .dx-data-row:has(+ .dx-freespace-row) {
+    > td {
+      border-bottom-color: transparent;
+    }
+
+    > td:first-child {
+      border-bottom-left-radius: 14px;
+    }
+
+    > td:last-child {
+      border-bottom-right-radius: 14px;
+    }
+
+    &.dx-row-focused > td:first-child,
+    &.cc-fila-elegida > td:first-child {
+      border-bottom-left-radius: 0;
+    }
+  }
+
+  html[data-zona="app"] .cc-grilla-zona > grid-skeleton {
+    border-radius: 14px;
+  }
+
+  /* La celda del chevron, sin aire (como la deja DevExtreme): mide 38 px con columnas ocultas y 0 sin ellas, y con el
+     aire de las celdas la tabla quedaba más ancha que la grilla. El botón de 28 px va centrado. */
+  html[data-zona="app"] .cc-grilla .dx-datagrid-rowsview .dx-data-row > td.dx-command-adaptive.dx-command-adaptive,
+  html[data-zona="app"] .cc-grilla .dx-datagrid-headers .dx-header-row > td.dx-command-adaptive.dx-command-adaptive {
+    padding: 0;
+    text-align: center;
+  }
+}

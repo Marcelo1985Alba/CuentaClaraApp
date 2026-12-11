@@ -136,6 +136,9 @@ export class SideNavOuterToolbarComponent implements OnInit, AfterViewInit, OnDe
   }
 
   ngOnInit(): void {
+    // Zona interna (SPEC 10, B1): los botones y las grillas nuevos cuelgan de html[data-zona="app"]. Va en <html> y no en
+    // el layout porque los popups y los diálogos se dibujan en <body>; las pantallas de /auth/* quedan afuera.
+    document.documentElement.setAttribute('data-zona', 'app');
     this.subs.add(this.sesion.usuario$.subscribe((usuario) => {
       this.items = navegacionPara(usuario);
       this.admin = esAdmin(usuario);
@@ -162,6 +165,7 @@ export class SideNavOuterToolbarComponent implements OnInit, AfterViewInit, OnDe
   }
 
   ngOnDestroy(): void {
+    document.documentElement.removeAttribute('data-zona');
     this.subs.unsubscribe();
   }
 

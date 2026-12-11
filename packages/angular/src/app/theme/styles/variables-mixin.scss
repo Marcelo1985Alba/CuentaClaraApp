@@ -26,7 +26,10 @@ $theme-mode: null !default;
 @use "sass:math";
 @use "sass:color";
 @use "sass:map";
+@use "sass:string";
 @use "accesibilidad" as accesibilidad;
+@use "botones" as botones;
+@use "grillas" as grillas;
 
 :root {
   --dark-warning-color: #{darken(adjust-hue($base-warning, -12), 3.73)};
@@ -100,8 +103,17 @@ $theme-mode: null !default;
     --cc-tipo-#{$name}: #{$value};
   }
 
+  // Botones (SPEC 10, B2): --cc-boton-primario, --cc-boton-borde, --cc-boton-hover, --cc-boton-exito, etc.
+  @each $name, $value in map.get(palette.$cc-modes, $theme-mode) {
+    @if string.index($name, "boton-") == 1 {
+      --cc-#{$name}: #{$value};
+    }
+  }
+
   // Texto ámbar de alerta (KPI "Con conceptos sin clasificar", SPEC 07, H1): 5,70:1 en claro y 8,08:1 en oscuro sobre su tinte.
   --cc-alerta-text: #{if($theme-mode == dark, #fbbf24, #92400e)};
 }
 
 @include accesibilidad.reglas($theme-mode);
+@include botones.reglas($theme-mode);
+@include grillas.reglas($theme-mode);

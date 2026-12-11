@@ -262,7 +262,7 @@ test.describe('SPEC 09: pantalla Clientes', () => {
     await panel.locator('.cc-cliente-borrar').click();
     await expect(dialogo(page)).toContainText('Kiosco Sur');
     const borrado = page.waitForRequest((r) => r.method() === 'DELETE');
-    await dialogo(page).getByRole('button', { name: 'Sí' }).click();
+    await dialogo(page).getByRole('button', { name: 'Borrar', exact: true }).click();
     expect((await borrado).url()).toBe(`${API}/api/Clientes/${clientesDemo()[2].id}`);
     await expect(aviso(page, 'Cliente borrado.', 'exito')).toBeVisible();
     await expect(filaCliente(page, 'Kiosco Sur')).toHaveCount(0);
@@ -277,7 +277,7 @@ test.describe('SPEC 09: pantalla Clientes', () => {
     await panel.locator('.cc-cliente-suspender').click();
     await expect(dialogo(page)).toContainText(`¿Suspender a ${CLIENTE_DEMO.nombre}?`);
     const put = page.waitForRequest((r) => r.method() === 'PUT');
-    await dialogo(page).getByRole('button', { name: 'Sí' }).click();
+    await dialogo(page).getByRole('button', { name: 'Suspender', exact: true }).click();
     expect((await put).url()).toBe(`${API}/api/Clientes/${CLIENTE_DEMO.id}/suspender`);
     await expect(aviso(page, 'Cliente suspendido. Sus usuarios ya no pueden entrar.', 'aviso')).toBeVisible();
     await expect(panel.locator('.cc-cliente-reactivar')).toBeVisible();

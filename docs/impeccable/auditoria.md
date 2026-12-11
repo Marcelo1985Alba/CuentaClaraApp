@@ -729,3 +729,93 @@ Las correcciones van sobre esos dos últimos frentes.
 3. **Roles:** ¿muestra qué permite cada rol y avisa que un rol propio entra como Cliente y que los cambios se aplican en el próximo inicio de sesión? (S7-F22 y S7-F23)
 4. **Plan de cuentas:** ¿marca las categorías que exportan sin código? (S7-F9)
 5. **Estados de error:** ¿traducen el mensaje por status (sin conexión, error del servidor) como el login y el popup de rol, en lugar de mostrar el texto de la API? (S7-F21)
+
+## SPEC 10 — Botones y grillas modernas
+
+### Método
+
+Fecha: 2026-12-11. Alcance: solo los botones y las grillas de la zona interna, en 7 pantallas:
+- Historial, con el panel abierto y el diálogo de borrar;
+- Importar, en los pasos Archivo y Revisión;
+- Plan de cuentas;
+- Usuarios, al ver y al editar;
+- Roles;
+- Clientes, con el panel abierto;
+- Registro.
+
+Quedan afuera el login, el sidebar, el toolbar (salvo tema, idioma y selector de cliente) y los formularios (salvo los filtros del encabezado).
+
+- **Corridas delegadas, de solo lectura**, con `critique-rubric.md` y `audit.md`. La revisión de diseño se cerró antes de leer el detector.
+- **Tres pasadas:** ANTES (sobre `main`), DESPUÉS 1 (con los pasos 2 a 9 implementados) y DESPUÉS 2 (con las correcciones de la primera).
+- **Evidencia:**
+  - en cada pasada, 31 capturas con la API mockeada: 14 estados en claro y oscuro a 1440×900, y 3 a 390×844 en claro;
+  - muestreo de píxeles con Pillow;
+  - contrastes calculados sobre los tokens;
+  - `impeccable detect --json` sobre los 13 templates tocados.
+- También se leyó el `SKILL.md` de frontend-design (Anthropic) desde el clon del marketplace, sin instalarlo. De ahí sale, entre otras cosas, que las etiquetas no van en mayúsculas (G3).
+- Las capturas, los informes y el spec temporal de capturas quedaron fuera del repo.
+
+### Puntaje
+
+| | Antes | Después 1 | Después 2 | Meta |
+| --- | :---: | :---: | :---: | :---: |
+| Critique (Nielsen, 10 heurísticas) | 25/40 | 30/40 | **34/40** | 32 |
+| Audit (5 dimensiones) | 13/20 | 15/20 | **18/20** | 18 |
+| P0 / P1 abiertos | 2 P1 | 0 / 0 | **0 / 0** | 0 |
+| `detect --json` sobre los templates | 0 | 0 | **0** | no sumar |
+
+Detalle de la DESPUÉS 2:
+- **Critique.** Visibilidad 4, mundo real 4, control 3, consistencia 3, prevención de errores 4, reconocimiento 3, flexibilidad 2, estética 4, recuperación 4 y ayuda 3.
+  - Control queda en 3 porque no hay "Deshacer", que está fuera de alcance.
+  - Flexibilidad queda en 2 porque las acciones por fila y los atajos también están fuera de alcance.
+- **Audit.** Accesibilidad 4, rendimiento 4, theming 3, responsive 3 e integridad 4.
+
+Después de la DESPUÉS 2 se aplicaron E1 a E4 (ver abajo), que apuntan a theming y responsive. No se volvió a puntuar.
+
+### Hallazgos del ANTES (F)
+
+| N° | Hallazgo | Sev. | Estado | Acción o motivo |
+| --- | --- | :---: | --- | --- |
+| S10-F1 | Los 6 `confirm()` decían "Sí"/"No" en esmeralda, con el foco en "Sí", aun para borrar | P1 | Corregido | `confirmar()`: `[Cancelar] [Verbo]`, peligro relleno al borrar, foco en "Cancelar" y Esc cancela (J4). |
+| S10-F2 | Botones de 24 px, texto de 12 px y radio de 4 px en toda la zona interna | P1 | Corregido | 32 px, 13 px y radio de 8 px con `dx-button.dx-button` (B3). |
+| S10-F3 | Grillas de 12 px y un encabezado igual a las filas | P2 | Corregido | Encabezado de etiquetas de 36 px y filas de 44 / 56 px (G3, G4). |
+| S10-F4 | Dos primarios visibles por zona | P2 | Corregido | Un primario por zona; el estado vacío de Historial queda en secundario (J1). |
+| S10-F5 | "Reintentar" con 3 aspectos | P2 | Corregido | Siempre secundario. |
+| S10-F6 | El secundario se leía como texto suelto (borde de 1,23:1) y "Elegir archivo" era un gris único | P2 | Corregido | Borde `--cc-boton-borde`; "Elegir archivo" es secundario. |
+| S10-F7 | La fila elegida no se marcaba y el hover oscuro no se veía | P2 | Corregido | Barra esmeralda de 3 px y tinte del texto al 7 %; hover del texto al 4 % (6 % en oscuro). |
+| S10-F8 | El "…" adaptativo a 1440 parecía un menú de acciones, y "Teléfono" estaba oculta | P2 | Corregido | Chevron de 28 px con nombre accesible. "Teléfono" y "Alta" se ven a 1440 (anchos fijos en las columnas cortas). |
+| S10-F9 | Marco de grilla vacío hasta el pie | P2 | Corregido | La superficie termina en la última fila, sin separador y con las esquinas de 14 px. |
+| S10-F10 | El paginador de conceptos pesaba más que la acción | P2 | Corregido | `visible="auto"` y página actual neutra. |
+| S10-F11 | Esmeralda en todo; en oscuro, el primario en menta saturado | P2 | Corregido | Primario marino, invertido en oscuro; el esmeralda queda para foco, éxito y selección. |
+| S10-F12 | 7 acciones del mismo peso en el panel de cliente | P2 | Corregido | Atajos terciarios; "Operar como este cliente" queda secundario. |
+| S10-F13 | "Borrar" a 4 px de "Editar" en la tarjeta de rol | P2 | Corregido | Borrar a la derecha, separado; pie en grilla con la nota reservada. |
+| S10-F14 | El borde vivo del login en 5 botones de uso diario | P2 | Corregido | Solo "Iniciar sesión" (B5). |
+| S10-F15 | El skeleton no coincidía con la grilla | P2 | Corregido | Mismas medidas, con el input `alto` (56 en Usuarios y Clientes, 48 en Registro); ±2 px en el e2e. |
+| S10-F16 | Tres convenciones de orden en los pies | P3 | Corregido | `[Borrar] … [secundarios] [Cancelar] [Primario]` en paneles y popups, incluido el panel de liquidación. |
+| S10-F17 | Tres íconos de alta y "Anterior"/"Volver" para lo mismo | P3 | Corregido | `plus` y "Anterior". |
+| S10-F18 | 9 radios distintos | P3 | Corregido | Escala de 8 / 14 / 999 (10 en el toolbar). |
+| S10-F19 | Filtros de 24 y 30 px con etiquetas desparejas | P3 | Corregido | 32 px, alineados por abajo, borde slate y "Todo el período" en Registro. |
+| S10-F20 | Filas de 37 a 53 px | P3 | Corregido | 44 px como mínimo común; Revisión entra en una línea a 1440. |
+| S10-F21 | Plan de cuentas: sangría vacía y celdas editables sin marca | P3 | Descartado | La sangría marca la jerarquía de los grupos. Un "Sin código" sumaría texto nuevo (ya estaba en las preguntas abiertas del SPEC 07, S7-F9). |
+| S10-F22 | Presión de 600 ms con resorte | P3 | Corregido | `--dur-fast` con `--ease-out`. |
+| S10-F23 | "Borrar" en claro con unos 4,4:1 en hover | P3 | Corregido | `#B91C1C` sobre `#FEF2F2` (token `boton-peligro-suave`). |
+| S10-F24 | Fechas sin cero inicial ni cifras tabulares | P3 | Corregido | `tabular-nums` en las grillas, y día y mes con dos dígitos en grillas, paneles y fichas (`FORMATO_FECHA` / `FORMATO_FECHA_HORA` y `formatFecha` / `formatFechaHora`, con Intl). Reabre el S7-F32. |
+| S10-F25 | "Confirmar y guardar" cortado por el pie en Revisión | P3 | Corregido | Pie sticky dentro de la tarjeta, con 760 px de alto o más. |
+
+### Hallazgos de las pasadas DESPUÉS (D y E)
+
+Los D1 a D20 de la DESPUÉS 1 son, en su mayoría, los F que quedaban a medias:
+- D1 paginador, D2 "…", D3 títulos truncados en Revisión, D4 pie de Revisión, D5 orden del panel de liquidación y D6 atajos del panel de cliente;
+- D7 anillo del selector de vista, D8 foco del pie, D9 línea bajo la última fila y D11/D12 filtros;
+- D13 hover, D14 tarjetas de rol, D15 skeleton, D16 presión, D17 `escaparHtml`, D18 estados de grilla, D19 `aria-selected` y D20 fechas.
+
+Todos quedaron corregidos salvo D10 (= S10-F21, descartado). Lo que cambió el diseño acordado está en "Ajustes durante la implementación" del spec. La DESPUÉS 2 sumó estos:
+
+| N° | Hallazgo | Sev. | Estado | Acción o motivo |
+| --- | --- | :---: | --- | --- |
+| S10-E1 | Revisión a 1440 escondía Referencia y Clasificación y dejaba visible "Código de cuenta", casi siempre vacía | P2 | Corregido | Código y nombre en una sola columna "Cuenta" ("código · nombre"), como en el panel. Referencia vuelve a entrar. Clasificación sigue en el detalle, porque no se cambian prioridades (G13). |
+| S10-E2 | El switch de los filtros seguía con el azulado de Fluent, y `_botones.scss` tenía hex sueltos | P3 | Corregido | Switch apagado en el color de etiqueta; tokens `boton-borde-hover`, `boton-borde-fuerte` y `boton-anillo`. |
+| S10-E3 | El contorno de los filtros quedaba por debajo de 3:1 | P3 | Corregido | Línea de abajo en `--cc-boton-borde-fuerte` (`#64748B`), como el patrón de Fluent. |
+| S10-E4 | El brillo del skeleton derivaba de `--dur-spring` (falso positivo `bounce-easing`) | P3 | Corregido | Token `--dur-shimmer` (1,2 s) en los 3 skeletons. |
+| S10-E5 | A 390 px, Historial muestra N.º en lugar de Neto, y Clientes no muestra Estado | P3 | Descartado | Son las prioridades de ocultamiento: el G13 las deja como estaban, y el orden de Historial es una decisión del SPEC 03. |
+| S10-E6 | Las filas de conceptos del panel de liquidación crecen a 64 px con conceptos largos | P3 | Descartado | El panel mide unos 760 px. Con más `minWidth`, la grilla escondería la Fecha antes que el Tipo. Las grillas de conceptos crecen con el texto a propósito (G4). |

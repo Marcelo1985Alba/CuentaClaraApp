@@ -15,7 +15,6 @@
         icon="upload"
         type="default"
         stylingMode="contained"
-        [elementAttr]="{ class: 'cc-borde-vivo' }"
         (onClick)="importar()"
       ></dx-button>
       <dx-button
@@ -101,7 +100,7 @@
       <!-- Con un estado que la tapa entera (error o vacío), la grilla queda inert: ni el teclado ni los lectores de pantalla
            llegan a lo que no se ve (Impeccable, SPEC 07). -->
       <dx-data-grid
-        class="grid theme-dependent cc-grilla-encabezado"
+        class="cc-grilla grid theme-dependent cc-grilla-encabezado"
         height="100%"
         [dataSource]="origen"
         [remoteOperations]="remoteOperations"
@@ -110,9 +109,13 @@
         [allowColumnResizing]="true"
         [columnAutoWidth]="true"
         [focusedRowEnabled]="true"
+        [hoverStateEnabled]="true"
         [autoNavigateToFocusedRow]="false"
         [errorRowEnabled]="false"
-        [showBorders]="true"
+        [showBorders]="false"
+        [showColumnLines]="false"
+        [showRowLines]="true"
+        [rowAlternationEnabled]="false"
         [focusedRowKey]="liquidacionId"
         [attr.inert]="error !== null || estado === 'vacio' ? '' : null"
         (onRowClick)="rowClick($event)"
@@ -136,7 +139,7 @@
           caption="Fecha de liquidación"
           i18n-caption
           dataType="date"
-          format="shortDate"
+          [format]="formatoFecha"
           calculateSortValue="fechaLiquidacion"
           [calculateCellValue]="fechaLiquidacion"
           [hidingPriority]="8"
@@ -210,8 +213,8 @@
           caption="Fecha de carga"
           i18n-caption
           dataType="datetime"
-          format="shortDateShortTime"
           sortOrder="desc"
+          [format]="formatoFechaHora"
           calculateSortValue="fechaCarga"
           [calculateCellValue]="fechaCarga"
           [hidingPriority]="1"
@@ -220,7 +223,7 @@
 
       <div *ngIf="error !== null" class="cc-grilla-estado">
         <cc-estado-vacio tipo="error" titulo="No pudimos cargar el historial." i18n-titulo [texto]="error">
-          <dx-button text="Reintentar" i18n-text icon="refresh" type="default" stylingMode="contained" (onClick)="actualizar()"></dx-button>
+          <dx-button text="Reintentar" i18n-text icon="refresh" stylingMode="outlined" (onClick)="actualizar()"></dx-button>
         </cc-estado-vacio>
       </div>
       <div *ngIf="estado === 'vacio'" class="cc-grilla-estado">
@@ -235,8 +238,7 @@
             text="Importar liquidación"
             i18n-text
             icon="upload"
-            type="default"
-            stylingMode="contained"
+            stylingMode="outlined"
             (onClick)="importar()"
           ></dx-button>
         </cc-estado-vacio>

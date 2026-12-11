@@ -29,7 +29,13 @@ import {
   ResumenLiquidacionesDto,
 } from 'src/app/core/liquidaciones/liquidaciones.models';
 import { PROCESADORAS, nombreProcesadora } from 'src/app/core/liquidaciones/categorias';
-import { FORMATO_IMPORTE, parseFecha, parseFechaHoraUtc } from 'src/app/core/liquidaciones/liquidaciones.formato';
+import {
+  FORMATO_FECHA,
+  FORMATO_FECHA_HORA,
+  FORMATO_IMPORTE,
+  parseFecha,
+  parseFechaHoraUtc,
+} from 'src/app/core/liquidaciones/liquidaciones.formato';
 import {
   CampoOrdenLiquidaciones,
   LiquidacionesService,
@@ -126,6 +132,10 @@ export class LiquidacionesHistorialComponent implements OnInit, OnDestroy {
   ];
 
   readonly formatoImporte = FORMATO_IMPORTE;
+
+  readonly formatoFecha = FORMATO_FECHA;
+
+  readonly formatoFechaHora = FORMATO_FECHA_HORA;
 
   readonly textos = {
     actualizar: $localize`Actualizar`,

@@ -562,7 +562,9 @@ selector-cliente {
   border-radius: 10px;
   transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
 
-  .dx-texteditor-input {
+  /* Con la especificidad de la clase contenedora: la regla de padding de Fluent (en el bundle del tema, que carga
+     después) le ganaba y la marca tapaba la primera letra del cliente. */
+  .cc-selector-cliente & .dx-texteditor-input {
     padding-left: 38px;
     font-weight: 600;
   }

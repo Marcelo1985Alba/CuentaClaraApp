@@ -63,7 +63,8 @@ export class AdminRegistroComponent implements OnInit, OnDestroy {
     porAdmin: $localize`Lo hizo un administrador`,
   };
 
-  readonly periodos = [...PERIODOS];
+  // Sin etiqueta flotante, "Todo" solo no dice de qué: acá es "Todo el período".
+  readonly periodos = PERIODOS.map((p) => (p.valor === 'todo' ? { ...p, etiqueta: $localize`Todo el período` } : p));
 
   readonly opcionesAccion: { valor: TipoAccion | typeof TODOS; texto: string }[] = [
     { valor: TODOS, texto: $localize`Todas las acciones` },

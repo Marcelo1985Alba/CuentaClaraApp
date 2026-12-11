@@ -6,7 +6,6 @@ import { Subscription, finalize } from 'rxjs';
 import { DxButtonModule } from 'devextreme-angular/ui/button';
 import { DxDataGridModule, DxDataGridTypes } from 'devextreme-angular/ui/data-grid';
 import { DxLoadIndicatorModule } from 'devextreme-angular/ui/load-indicator';
-import { confirm } from 'devextreme/ui/dialog';
 import {
   CategoriaConcepto,
   ConceptoDto,
@@ -21,6 +20,7 @@ import {
   tipoCategoria,
 } from 'src/app/core/liquidaciones/categorias';
 import {
+  FORMATO_FECHA,
   FORMATO_IMPORTE,
   calcularTotales,
   contarSinClasificar,
@@ -30,6 +30,7 @@ import { LiquidacionesPipesModule } from 'src/app/core/liquidaciones/liquidacion
 import { ContadorModule } from 'src/app/core/liquidaciones/contador.directive';
 import { destacarFilaGuardada } from 'src/app/core/liquidaciones/filas';
 import { avisar } from 'src/app/core/avisos/avisos';
+import { confirmar, escaparHtml } from 'src/app/core/avisos/confirmar';
 import { LiquidacionesService, mensajeApi } from 'src/app/core/liquidaciones/liquidaciones.service';
 
 /** Lo que el historial necesita para actualizar su fila sin volver a pedir la lista. */
@@ -47,10 +48,6 @@ function camposClasificacion(concepto: CamposClasificacion): CamposClasificacion
     cuentaCodigo: concepto.cuentaCodigo,
     cuentaNombre: concepto.cuentaNombre,
   };
-}
-
-function escaparHtml(texto: string): string {
-  return texto.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
 /**
@@ -82,6 +79,8 @@ export class LiquidacionPanelComponent implements OnChanges, OnDestroy {
   readonly categorias = CATEGORIAS;
 
   readonly formatoImporte = FORMATO_IMPORTE;
+
+  readonly formatoFecha = FORMATO_FECHA;
 
   readonly textos = {
     cerrar: $localize`Cerrar el detalle`,
@@ -244,10 +243,12 @@ export class LiquidacionPanelComponent implements OnChanges, OnDestroy {
       return;
     }
     const numero = escaparHtml(detalle.numeroLiquidacion);
-    const confirmado = await confirm(
-      $localize`¿Borrar la liquidación ${numero}:numero:? También se borran sus conceptos y el archivo original. Esta acción no se puede deshacer.`,
-      $localize`Borrar liquidación`,
-    );
+    const confirmado = await confirmar({
+      titulo: $localize`Borrar liquidación`,
+      mensaje: $localize`¿Borrar la liquidación ${numero}:numero:? También se borran sus conceptos y el archivo original. Esta acción no se puede deshacer.`,
+      accion: $localize`Borrar`,
+      peligro: true,
+    });
     if (!confirmado) {
       return;
     }

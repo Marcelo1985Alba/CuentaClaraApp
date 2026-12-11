@@ -17,6 +17,9 @@
   --dur-base: 240ms;
   --dur-slow: 420ms;
   --dur-spring: 600ms;
+
+  // Brillo de los skeletons: una pasada lenta y pareja (no es un resorte).
+  --dur-shimmer: 1200ms;
   --stagger-step: 40ms;
   --shadow-lift: 0 12px 28px -12px rgba(15, 23, 42, 0.28), 0 4px 10px -4px rgba(15, 23, 42, 0.12);
 }
@@ -299,13 +302,9 @@ task-kanban-card .card {
   }
 }
 
-// Filas de grilla: hover suave.
+// Filas de grilla: el fondo cambia con suavidad (el hover neutro y la fila elegida están en _grillas.scss, SPEC 10).
 .dx-datagrid-rowsview .dx-data-row > td {
   transition: background-color var(--dur-fast) var(--ease-out);
-}
-
-.dx-datagrid-rowsview .dx-data-row:hover > td {
-  background-color: color-mix(in srgb, var(--dx-color-primary) 7%, transparent);
 }
 
 // Foco visible animado en esmeralda (solo navegación por teclado).

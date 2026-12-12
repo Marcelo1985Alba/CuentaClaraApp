@@ -48,6 +48,13 @@ namespace CuentaClara.Application.Interfaces
         /// <summary>El Admin pone una contraseña nueva a un usuario (SPEC 09, K2).</summary>
         Task<(bool Success, TipoError Error, string? ErrorMessage, IReadOnlyList<string> Errores)> RestablecerClaveAsync(
             string id, RestablecerClaveDto dto);
+
+        /// <summary>
+        /// Mi cuenta (SPEC 11, M3): el usuario de la sesión cambia su nombre, apellido, teléfono y foto (nada más).
+        /// NoEncontrado (404), Validacion (400). Si algo cambió, deja PerfilEditado en el registro.
+        /// </summary>
+        Task<(bool Success, UserDto? User, TipoError Error, string? ErrorMessage, IReadOnlyList<string> Errores)> ActualizarPerfilAsync(
+            string idUsuario, ActualizarPerfilDto dto);
         Task<(bool Success, string? ErrorMessage)> LogOutAsync(string token);
     }
 }

@@ -196,7 +196,7 @@ test.describe('Cartel de cookies y analítica', () => {
 
     const logout = page.waitForRequest((request) => request.url() === `${API}/api/Users/logout`);
     await page.locator('.layout-header .user-button').click();
-    await page.locator('.user-info-list .dx-list-item').first().click();
+    await page.locator('.user-info-list .dx-list-item').filter({ hasText: 'Cerrar sesión' }).click();
     await logout;
     await expect(page).toHaveURL(/#\/auth\/login/);
 

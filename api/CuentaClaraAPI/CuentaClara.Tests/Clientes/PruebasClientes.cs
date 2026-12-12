@@ -1,9 +1,11 @@
 ﻿using CuentaClara.Application.Clientes;
+using CuentaClara.Application.Notificaciones;
 using CuentaClara.Application.Registro;
 using CuentaClara.Domain.Entities.Clientes;
 using CuentaClara.Domain.Entities.Liquidaciones;
 using CuentaClara.Infrastructure.Clientes;
 using CuentaClara.Infrastructure.Data;
+using CuentaClara.Infrastructure.Notificaciones;
 using CuentaClara.Infrastructure.Registro;
 using CuentaClara.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -70,5 +72,9 @@ namespace CuentaClara.Tests.Clientes
         /// <summary>El escritor real del registro de acciones sobre el mismo contexto de EF.</summary>
         public static IRegistroAcciones Registro(ApplicationDbContext db, IContextoCliente contexto) =>
             new RegistroAcciones(new RegistroAccionRepository(db), contexto, new ClienteRepository(db), NullLogger<RegistroAcciones>.Instance);
+
+        /// <summary>El notificador real (SPEC 11, N2) sobre el mismo contexto de EF.</summary>
+        public static INotificador Notificador(ApplicationDbContext db) =>
+            new Notificador(new NotificacionRepository(db), new ClienteRepository(db), NullLogger<Notificador>.Instance);
     }
 }

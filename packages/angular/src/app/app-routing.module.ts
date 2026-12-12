@@ -19,6 +19,7 @@ import { CookiePolicyComponent } from './pages/cookie-policy/cookie-policy.compo
 import { LiquidacionesImportarComponent } from './pages/liquidaciones-importar/liquidaciones-importar.component';
 import { LiquidacionesHistorialComponent } from './pages/liquidaciones-historial/liquidaciones-historial.component';
 import { PlanCuentasComponent } from './pages/plan-cuentas/plan-cuentas.component';
+import { MiCuentaComponent } from './pages/mi-cuenta/mi-cuenta.component';
 
 const routes: Routes = [
   {
@@ -66,6 +67,12 @@ const routes: Routes = [
       {
         path: 'liquidaciones/plan-cuentas',
         component: PlanCuentasComponent,
+        canActivate: [AuthGuardService],
+      },
+      // Mi cuenta (SPEC 11, M1): cualquier rol, desde el menú de usuario (no está en el menú lateral).
+      {
+        path: 'mi-cuenta',
+        component: MiCuentaComponent,
         canActivate: [AuthGuardService],
       },
       // Administración (SPEC 06, N5): solo Admin. La API también lo exige (B3).

@@ -12,6 +12,7 @@ import type { TextEditorButton } from 'devextreme/common';
 import { ClavesService } from 'src/app/core/auth/claves.service';
 import { AnalyticsService } from 'src/app/core/analytics/analytics.service';
 import { avisar } from 'src/app/core/avisos/avisos';
+import { cerrarConEscape } from 'src/app/core/avisos/cerrar-con-escape';
 import { mensajeApi } from 'src/app/core/liquidaciones/liquidaciones.service';
 import { BotonEstadoModule, EstadoBoton } from '../../utils/boton-estado/boton-estado.component';
 import { ReglaClave, reglasClave } from '../usuario-panel/clave';
@@ -89,6 +90,9 @@ export class CambiarClavePopupComponent implements OnChanges {
   /** Cambia para volver a crear el formulario (editores y validación limpios) en cada apertura. */
   claveFormulario = 0;
 
+  /** Quita el listener de Esc al ocultarse el popup. */
+  private quitarEscape: (() => void) | null = null;
+
   constructor(private claves: ClavesService, private analytics: AnalyticsService) { }
 
   get ocupado(): boolean {
@@ -126,12 +130,16 @@ export class CambiarClavePopupComponent implements OnChanges {
     this.alCambiarVisible(false);
   }
 
-  /** Al terminar de mostrarse: el foco va a la contraseña actual. */
+  /** Al terminar de mostrarse: el foco va a la contraseña actual y Esc cierra desde cualquier campo (si no guarda). */
   alMostrar(): void {
-    this.formulario?.nativeElement.querySelector<HTMLInputElement>('.dx-texteditor-input')?.focus();
+    const formulario = this.formulario?.nativeElement;
+    formulario?.querySelector<HTMLInputElement>('.dx-texteditor-input')?.focus();
+    this.quitarEscape?.();
+    this.quitarEscape = cerrarConEscape(formulario, () => this.cerrar(), () => !this.ocupado);
   }
 
   alOcultar(): void {
+    this.quitarEscape?.();
     this.claveActual = '';
     this.claveNueva = '';
     this.claveRepetida = '';

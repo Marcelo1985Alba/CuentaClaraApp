@@ -1,0 +1,124 @@
+<dx-popup
+  height="auto"
+  maxHeight="90vh"
+  [width]="ancho"
+  [visible]="visible"
+  [showTitle]="true"
+  [title]="textos.titulo"
+  [showCloseButton]="true"
+  [dragEnabled]="false"
+  [hideOnOutsideClick]="!ocupado"
+  [wrapperAttr]="{ class: claseWrapper }"
+  (visibleChange)="alCambiarVisible($event)"
+  (onShown)="alMostrar()"
+  (onHidden)="alOcultar()"
+>
+  <div *dxTemplate="let datos of 'content'" #formulario class="cc-anuncio-form">
+    <dx-validation-group *ngFor="let k of [claveFormulario]">
+      <p class="cc-anuncio-bajada" i18n>Les llega a los usuarios como notificación, en la campana y, si las activaron, en su dispositivo.</p>
+
+      <div *ngIf="error" class="cc-admin-alerta" role="alert">
+        <i class="dx-icon-errorcircle" aria-hidden="true"></i>
+        <p class="cc-admin-alerta-texto">{{ error }}</p>
+      </div>
+
+      <dx-select-box
+        label="Para"
+        i18n-label
+        labelMode="floating"
+        stylingMode="outlined"
+        name="para"
+        valueExpr="id"
+        searchExpr="nombre"
+        searchMode="contains"
+        itemTemplate="opcion"
+        [dataSource]="fuente"
+        [displayExpr]="textoOpcion"
+        [(value)]="para"
+        [searchEnabled]="true"
+        [searchTimeout]="300"
+        [minSearchLength]="0"
+        [showDataBeforeSearch]="true"
+        [showClearButton]="false"
+        [readOnly]="ocupado"
+        [noDataText]="textos.sinClientes"
+        [dropDownOptions]="{ wrapperAttr: { class: 'cc-anuncio-para-lista' } }"
+        [elementAttr]="{ class: 'cc-anuncio-para' }"
+      >
+        <div
+          *dxTemplate="let opcion of 'opcion'"
+          class="cc-anuncio-para-opcion"
+          [class.is-especial]="opcion?.especial"
+          [attr.data-cliente-id]="opcion?.id"
+        >{{ textoOpcion(opcion) }}</div>
+      </dx-select-box>
+
+      <div class="cc-anuncio-campo">
+        <dx-text-box
+          label="Título"
+          i18n-label
+          labelMode="floating"
+          stylingMode="outlined"
+          name="titulo"
+          valueChangeEvent="input"
+          [(value)]="titulo"
+          [maxLength]="largoTitulo"
+          [readOnly]="ocupado"
+          [inputAttr]="{ autocomplete: 'off', 'aria-describedby': idContadorTitulo }"
+          [elementAttr]="{ class: 'cc-anuncio-titulo' }"
+        >
+          <dx-validator>
+            <dxi-validation-rule type="required" message="Escribí el título del anuncio." i18n-message></dxi-validation-rule>
+          </dx-validator>
+        </dx-text-box>
+        <p
+          class="cc-anuncio-contador-titulo"
+          [id]="idContadorTitulo"
+          [attr.data-limite]="(titulo?.length ?? 0) >= largoTitulo ? 'si' : null"
+        >
+          {{ contador(titulo, largoTitulo) }}
+        </p>
+      </div>
+
+      <div class="cc-anuncio-campo">
+        <!-- El aviso de validación va abajo: arriba tapaba el borde y la etiqueta del campo. -->
+        <dx-text-area
+          label="Mensaje"
+          i18n-label
+          labelMode="floating"
+          stylingMode="outlined"
+          name="mensaje"
+          valueChangeEvent="input"
+          validationMessagePosition="bottom"
+          [height]="132"
+          [(value)]="mensaje"
+          [maxLength]="largoMensaje"
+          [readOnly]="ocupado"
+          [inputAttr]="{ 'aria-describedby': idContador }"
+          [elementAttr]="{ class: 'cc-anuncio-texto' }"
+        >
+          <dx-validator>
+            <dxi-validation-rule type="required" message="Escribí el mensaje del anuncio." i18n-message></dxi-validation-rule>
+          </dx-validator>
+        </dx-text-area>
+        <p class="cc-anuncio-contador" [id]="idContador" [attr.data-limite]="(mensaje?.length ?? 0) >= largoMensaje ? 'si' : null">
+          {{ contador(mensaje, largoMensaje) }}
+        </p>
+      </div>
+
+      <div class="cc-anuncio-acciones">
+        <dx-button text="Cancelar" i18n-text stylingMode="outlined" [disabled]="ocupado" (onClick)="cerrar()"></dx-button>
+        <cc-boton-estado
+          class="cc-anuncio-enviar"
+          [texto]="textos.enviar"
+          [textoCargando]="textos.enviando"
+          icono="send"
+          tipo="default"
+          [estado]="estado"
+          (estadoChange)="alTerminar($event)"
+          (pulsar)="enviar()"
+        ></cc-boton-estado>
+      </div>
+    </dx-validation-group>
+  </div>
+</dx-popup>

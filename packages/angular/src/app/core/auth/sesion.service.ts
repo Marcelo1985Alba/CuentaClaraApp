@@ -4,7 +4,7 @@ import { BehaviorSubject, Observable, of } from 'rxjs';
 import { catchError, map, shareReplay } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
 import { IApiResponseData } from '../models/response/response';
-import { IUserDto } from '../models/user/user-dto';
+import { IActualizarPerfilDto, IUserDto } from '../models/user/user-dto';
 import { actualizarUsuarioGuardado, leerUsuarioGuardado } from './usuario-guardado';
 
 /**
@@ -28,6 +28,33 @@ export class SesionService {
   establecer(usuario: IUserDto | null): void {
     this.pedido = null;
     this.usuario.next(usuario);
+  }
+
+  /**
+   * Guarda el perfil del usuario de la sesión (PUT /api/Users/me, SPEC 11 M3) y lo establece: el avatar y el nombre
+   * del toolbar se actualizan sin recargar. Lo que la respuesta no trae (roles, empresa) queda como estaba.
+   */
+  guardarPerfil(perfil: IActualizarPerfilDto): Observable<IUserDto> {
+    return this.http.put<IApiResponseData<IUserDto>>(`${environment.apiUrl}/api/Users/me`, perfil).pipe(
+      map((respuesta) => {
+        const actual = this.usuario.value ?? leerUsuarioGuardado();
+        const datos = respuesta?.data;
+        const usuario: IUserDto = {
+          ...(actual as IUserDto),
+          ...(datos ?? {}),
+          firstName: datos?.firstName ?? perfil.firstName,
+          lastName: datos?.lastName ?? perfil.lastName,
+          phoneNumber: datos?.phoneNumber ?? perfil.phoneNumber,
+          imageUrl: datos ? datos.imageUrl ?? null : perfil.imageUrl,
+          roles: datos?.roles ?? actual?.roles,
+          clienteId: datos?.clienteId !== undefined ? datos.clienteId : actual?.clienteId,
+          clienteNombre: datos?.clienteNombre ?? actual?.clienteNombre,
+        };
+        actualizarUsuarioGuardado(usuario);
+        this.establecer(usuario);
+        return usuario;
+      }),
+    );
   }
 
   /**

@@ -1205,7 +1205,7 @@ test.describe('SPEC 07: Historial', () => {
     await expect.poll(() => page.evaluate(() => localStorage.getItem('cc-historial-periodo'))).toBe('este-anio');
 
     await page.locator('.layout-header .user-button').click();
-    await page.locator('.user-info-list .dx-list-item').first().click();
+    await page.locator('.user-info-list .dx-list-item').filter({ hasText: 'Cerrar sesión' }).click();
     await expect(page).toHaveURL(/#\/auth\/login/);
     expect(await page.evaluate(() => localStorage.getItem('cc-historial-periodo'))).toBe('este-anio');
 

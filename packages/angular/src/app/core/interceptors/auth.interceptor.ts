@@ -18,6 +18,9 @@ import {
 } from '../clientes/cliente';
 import { ClienteSeleccionadoService } from '../clientes/cliente-seleccionado.service';
 
+/** Encabezado que el service worker de Angular reconoce para no interceptar un pedido (SPEC 11, P2). */
+export const ENCABEZADO_SW_BYPASS = 'ngsw-bypass';
+
 /** Códigos de `errors` de la respuesta (ApiResult), si el cuerpo es JSON. */
 function codigosDeError(error: HttpErrorResponse): string[] {
   const cuerpo = error.error as { errors?: unknown } | null;
@@ -33,7 +36,8 @@ function codigosDeError(error: HttpErrorResponse): string[] {
  * - 401: borra el usuario guardado y vuelve al login;
  * - 403 con `sin-cliente` o `cliente-suspendido` (SPEC 09, F5): lo mismo que un 401, con el motivo en la URL del login
  *   (salvo en el propio login, que muestra el mensaje de la API);
- * - 404 con `cliente-inexistente`: vuelve a "Todos los clientes" y avisa.
+ * - 404 con `cliente-inexistente`: vuelve a "Todos los clientes" y avisa;
+ * - con el service worker (solo `environment.production`), agrega `ngsw-bypass` a los pedidos a la API (SPEC 11, P2).
  */
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
@@ -69,9 +73,16 @@ export class AuthInterceptor implements HttpInterceptor {
     }
 
     // Cliente elegido por el administrador (SPEC 09, F2). La API lo ignora para el resto de los usuarios.
-    const cliente = this.esDeLaApi(request.url) ? leerClienteElegido() : null;
+    const deLaApi = this.esDeLaApi(request.url);
+    const cliente = deLaApi ? leerClienteElegido() : null;
     if (cliente) {
       request = request.clone({ setHeaders: { [ENCABEZADO_CLIENTE]: cliente.id } });
+    }
+
+    // La API no pasa por el service worker (SPEC 11, P2): solo existe en el build de producción, y con este encabezado
+    // deja pasar el pedido sin tocarlo (no se cachea nada de /api).
+    if (deLaApi && environment.production) {
+      request = request.clone({ setHeaders: { [ENCABEZADO_SW_BYPASS]: 'true' } });
     }
 
     // Continuar con la solicitud y manejar errores

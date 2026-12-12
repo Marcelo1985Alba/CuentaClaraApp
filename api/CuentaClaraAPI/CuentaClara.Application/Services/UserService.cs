@@ -2,6 +2,7 @@
 using CuentaClara.Application.DTOs;
 using CuentaClara.Application.DTOs.Comun;
 using CuentaClara.Application.Interfaces;
+using CuentaClara.Application.Notificaciones;
 using CuentaClara.Application.Registro;
 using CuentaClara.Domain.Entities;
 using CuentaClara.Domain.Entities.Registro;
@@ -12,7 +13,8 @@ namespace CuentaClara.Application.Services
     /// <summary>
     /// Usuarios, login y contraseñas. Cada usuario que no es Admin pertenece a un cliente y los administradores a
     /// ninguno (SPEC 09, A6); el login corta a los usuarios de un cliente suspendido o sin cliente (A4). Las
-    /// modificaciones quedan en el registro de acciones (R1) después de que Identity las guarda.
+    /// modificaciones quedan en el registro de acciones (R1) después de que Identity las guarda. Cambiar o restablecer
+    /// una contraseña le avisa al dueño de la cuenta (SPEC 11, N2) y el usuario edita su perfil en Mi cuenta (M3).
     /// </summary>
     public class UserService : IUserService
     {
@@ -23,16 +25,18 @@ namespace CuentaClara.Application.Services
         private readonly IJwtGenerator _jwtGenerator;
         private readonly IClienteRepository _clientes;
         private readonly IRegistroAcciones _registro;
+        private readonly INotificador _notificador;
 
         public UserService(
             IUserRepository userRepository, IRoleRepository roleRepository, IJwtGenerator jwtGenerator,
-            IClienteRepository clientes, IRegistroAcciones registro)
+            IClienteRepository clientes, IRegistroAcciones registro, INotificador notificador)
         {
             _userRepository = userRepository;
             _roleRepository = roleRepository;
             _jwtGenerator = jwtGenerator;
             _clientes = clientes;
             _registro = registro;
+            _notificador = notificador;
         }
 
         public async Task<(bool Success, UserDto? User, string? ErrorMessage)> GetByIdAsync(string id)
@@ -254,6 +258,8 @@ namespace CuentaClara.Application.Services
                 return (false, TipoError.Validacion, MensajesClientes.ClaveNoCambiada, errores.Select(e => e.Descripcion).ToList());
 
             await _registro.RegistrarAsync(TipoAccion.ClaveCambiada, user.Id, $"{user.UserName} cambió su contraseña.", ClienteDe(user));
+            // Aviso de seguridad (SPEC 11, N2): Identity ya guardó la contraseña; si la notificación falla, solo queda en el log.
+            await _notificador.ClaveCambiadaAsync(user.Id, porAdmin: false);
             return (true, TipoError.Ninguno, null, SinErrores);
         }
 
@@ -271,7 +277,47 @@ namespace CuentaClara.Application.Services
                 return (false, TipoError.Validacion, MensajesClientes.ClaveNoCambiada, errores.Select(e => e.Descripcion).ToList());
 
             await _registro.RegistrarAsync(TipoAccion.ClaveRestablecida, user.Id, $"Contraseña de {user.UserName} restablecida.", ClienteDe(user));
+            await _notificador.ClaveCambiadaAsync(user.Id, porAdmin: true);
             return (true, TipoError.Ninguno, null, SinErrores);
+        }
+
+        public async Task<(bool Success, UserDto? User, TipoError Error, string? ErrorMessage, IReadOnlyList<string> Errores)> ActualizarPerfilAsync(
+            string idUsuario, ActualizarPerfilDto dto)
+        {
+            var user = string.IsNullOrEmpty(idUsuario) ? null : await _userRepository.GetByIdAsync(idUsuario);
+            if (user == null)
+                return (false, null, TipoError.NoEncontrado, MensajesAdministracion.UsuarioNoEncontrado, SinErrores);
+
+            // Las mismas reglas que UpdateUserDto (el controlador ya las aplica con el modelo): nombre y apellido obligatorios.
+            var firstName = dto?.FirstName?.Trim() ?? "";
+            var lastName = dto?.LastName?.Trim() ?? "";
+            if (firstName.Length == 0)
+                return (false, null, TipoError.Validacion, MensajesAdministracion.NombreObligatorio, [MensajesAdministracion.NombreObligatorio]);
+            if (lastName.Length == 0)
+                return (false, null, TipoError.Validacion, MensajesAdministracion.ApellidoObligatorio, [MensajesAdministracion.ApellidoObligatorio]);
+            var phoneNumber = dto!.PhoneNumber?.Trim() ?? "";
+            var imageUrl = dto.ImageUrl?.Trim() ?? "";
+
+            var cambios = new List<string>();
+            if (user.FirstName != firstName) cambios.Add("nombre");
+            if (user.LastName != lastName) cambios.Add("apellido");
+            if ((user.PhoneNumber ?? "") != phoneNumber) cambios.Add("teléfono");
+            if ((user.ImageUrl ?? "") != imageUrl) cambios.Add("foto");
+            if (cambios.Count == 0)
+                return (true, MapToDto(user), TipoError.Ninguno, null, SinErrores);
+
+            var (actualizado, errores) = await _userRepository.ActualizarPerfilAsync(user.Id, firstName, lastName, phoneNumber, imageUrl);
+            if (!actualizado)
+                return (false, null, TipoError.Validacion, MensajesAdministracion.UsuarioNoActualizado,
+                    errores.Select(e => e.Descripcion).ToList());
+
+            user.FirstName = firstName;
+            user.LastName = lastName;
+            user.PhoneNumber = phoneNumber;
+            user.ImageUrl = imageUrl;
+            await _registro.RegistrarAsync(TipoAccion.PerfilEditado, user.Id,
+                $"{user.UserName} editó su perfil ({string.Join(", ", cambios)}).", ClienteDe(user));
+            return (true, MapToDto(user), TipoError.Ninguno, null, SinErrores);
         }
 
         // Login, /me, listado y detalle devuelven el mismo UserDto, con la imagen y los roles (SPEC 06).

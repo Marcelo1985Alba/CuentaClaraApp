@@ -9,6 +9,9 @@ namespace CuentaClara.API.Middleware
     /// </summary>
     public class ErrorHandlerMiddleware
     {
+        /// <summary>Mensaje de un 500: fijo, sin datos de la excepción.</summary>
+        public const string MensajeErrorInterno = "El servidor tuvo un problema. Intentá de nuevo en unos minutos.";
+
         private readonly RequestDelegate _next;
         private readonly ILogger<ErrorHandlerMiddleware> _logger;
 
@@ -34,7 +37,9 @@ namespace CuentaClara.API.Middleware
         private static Task HandleExceptionAsync(HttpContext context, Exception exception)
         {
             var code = HttpStatusCode.InternalServerError; // 500
-            var result = ApiResult.Fail($"Error interno del servidor: {exception.Message}");
+            // Sin el mensaje de la excepción: venía en inglés y con detalles internos (EF, SQL), y la pantalla lo
+            // mostraba tal cual (SPEC 11, S11-E2). El detalle queda en el log.
+            var result = ApiResult.Fail(MensajeErrorInterno);
 
             // Puedes personalizar respuestas para diferentes tipos de excepciones
             if (exception is KeyNotFoundException)

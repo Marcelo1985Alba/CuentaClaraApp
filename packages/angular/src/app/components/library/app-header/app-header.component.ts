@@ -2,6 +2,7 @@ import {
   Component, ElementRef, EventEmitter, HostBinding, Input, NgModule, OnDestroy, OnInit, Output, ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 
 import { AuthService, ThemeService } from 'src/app/services';
@@ -11,9 +12,18 @@ import { LogoModule } from 'src/app/components/utils/logo/logo.component';
 import { SesionService } from 'src/app/core/auth/sesion.service';
 import { esAdmin } from 'src/app/core/auth/roles';
 import { IUserDto } from 'src/app/core/models/user/user-dto';
-import { UserPanelModule } from '../user-panel/user-panel.component';
+import { InstalacionService } from 'src/app/core/pwa/instalacion';
+import { UserPanelComponent, UserPanelModule } from '../user-panel/user-panel.component';
 import { CambiarClavePopupModule } from '../cambiar-clave-popup/cambiar-clave-popup.component';
 import { SelectorClienteModule } from '../selector-cliente/selector-cliente.component';
+import { CentroNotificacionesModule } from '../centro-notificaciones/centro-notificaciones.component';
+
+/** Ítem del menú de usuario (dx-list: el onClick lo ejecuta la lista). */
+interface ItemMenuUsuario {
+  text: string;
+  icon: string;
+  onClick: () => void;
+}
 
 /**
  * Toolbar de la app (SPEC 06, T1–T4): solo sobre el contenido. Sigue el tema (data-tema), muestra la ubicación
@@ -21,6 +31,9 @@ import { SelectorClienteModule } from '../selector-cliente/selector-cliente.comp
  *
  * SPEC 09: en escritorio, el administrador tiene el selector de cliente (en el cajón va arriba del menú del sidebar),
  * y el menú de usuario suma "Cambiar contraseña" (K1).
+ *
+ * SPEC 11: la campana de notificaciones va antes del selector de idioma (F1). El menú de usuario empieza con "Mi cuenta"
+ * (M1) y suma "Instalar app" cuando el navegador ofrece instalarla (P6).
  */
 @Component({
   selector: 'app-header',
@@ -29,6 +42,8 @@ import { SelectorClienteModule } from '../selector-cliente/selector-cliente.comp
 })
 export class AppHeaderComponent implements OnInit, OnDestroy {
   @ViewChild('botonMenu') botonMenu?: ElementRef<HTMLButtonElement>;
+
+  @ViewChild(UserPanelComponent) panelUsuario?: UserPanelComponent;
 
   @Input() conMenu = false;
 
@@ -53,26 +68,61 @@ export class AppHeaderComponent implements OnInit, OnDestroy {
   /** Popup "Cambiar contraseña" (SPEC 09, K1). */
   cambiandoClave = false;
 
-  // "Cerrar sesión" es el primer ítem de la lista: lo usan consent-analytics.spec.ts y layout.spec.ts.
-  userMenuItems = [
-    {
-      text: $localize`Cerrar sesión`,
-      icon: 'runner',
-      onClick: () => {
-        this.authService.logOut();
-      },
+  /**
+   * Menú de usuario (SPEC 11, M1 y P6): "Mi cuenta" primero, "Cambiar contraseña", "Instalar app" (solo si el navegador
+   * ofrece instalarla) y "Cerrar sesión" al final.
+   */
+  userMenuItems: ItemMenuUsuario[] = [];
+
+  private instalable = false;
+
+  private readonly itemMiCuenta: ItemMenuUsuario = {
+    text: $localize`Mi cuenta`,
+    icon: 'user',
+    onClick: () => {
+      this.panelUsuario?.cerrar();
+      this.router.navigateByUrl('/mi-cuenta');
     },
-    {
-      text: $localize`Cambiar contraseña`,
-      icon: 'key',
-      onClick: () => {
-        this.cambiandoClave = true;
-      },
-    }];
+  };
+
+  private readonly itemClave: ItemMenuUsuario = {
+    text: $localize`Cambiar contraseña`,
+    icon: 'key',
+    onClick: () => {
+      this.panelUsuario?.cerrar();
+      this.cambiandoClave = true;
+    },
+  };
+
+  private readonly itemInstalar: ItemMenuUsuario = {
+    text: $localize`Instalar app`,
+    icon: 'download',
+    onClick: () => {
+      this.panelUsuario?.cerrar();
+      this.instalacion.instalar();
+    },
+  };
+
+  private readonly itemSalir: ItemMenuUsuario = {
+    text: $localize`Cerrar sesión`,
+    icon: 'runner',
+    onClick: () => {
+      this.panelUsuario?.cerrar();
+      this.authService.logOut();
+    },
+  };
 
   private subs = new Subscription();
 
-  constructor(private authService: AuthService, private sesion: SesionService, private theme: ThemeService) { }
+  constructor(
+    private authService: AuthService,
+    private sesion: SesionService,
+    private theme: ThemeService,
+    private router: Router,
+    private instalacion: InstalacionService,
+  ) {
+    this.armarMenu();
+  }
 
   /** Selector de cliente en el toolbar: administrador en escritorio. */
   get conSelector(): boolean {
@@ -94,6 +144,10 @@ export class AppHeaderComponent implements OnInit, OnDestroy {
     this.subs.add(this.theme.isDark.subscribe((oscuro) => {
       this.oscuro = oscuro;
     }));
+    this.subs.add(this.instalacion.instalable$.subscribe((instalable) => {
+      this.instalable = instalable;
+      this.armarMenu();
+    }));
   }
 
   ngOnDestroy(): void {
@@ -110,6 +164,15 @@ export class AppHeaderComponent implements OnInit, OnDestroy {
   enfocarBotonMenu(): void {
     setTimeout(() => this.botonMenu?.nativeElement.focus());
   }
+
+  private armarMenu(): void {
+    this.userMenuItems = [
+      this.itemMiCuenta,
+      this.itemClave,
+      ...(this.instalable ? [this.itemInstalar] : []),
+      this.itemSalir,
+    ];
+  }
 }
 
 @NgModule({
@@ -121,6 +184,7 @@ export class AppHeaderComponent implements OnInit, OnDestroy {
     UserPanelModule,
     CambiarClavePopupModule,
     SelectorClienteModule,
+    CentroNotificacionesModule,
   ],
   declarations: [AppHeaderComponent],
   exports: [AppHeaderComponent],

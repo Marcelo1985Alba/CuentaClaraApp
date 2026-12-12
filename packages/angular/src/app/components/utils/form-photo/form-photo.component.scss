@@ -6,6 +6,7 @@
 }
 
 .photo {
+  position: relative;
   border-radius: 8px;
   background-repeat: no-repeat;
   background-size: cover;
@@ -32,6 +33,8 @@
 
   &::before {
     content: '';
+    position: relative;
+    z-index: 1;
     opacity: 0;
     width: 100%;
     height: 100%;
@@ -42,7 +45,22 @@
     opacity: 0;
     display: block;
     position: absolute;
+    z-index: 2;
     color: white;
     font-size: 28px;
   }
+}
+
+// Sin foto: las iniciales como en user-avatar (blanco sobre #047857, 5,5:1).
+.photo-iniciales {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #047857;
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
 }

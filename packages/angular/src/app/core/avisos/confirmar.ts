@@ -24,6 +24,7 @@ export interface OpcionesConfirmar {
  *
  * - Resuelve `true` solo con el botón de acción; "Cancelar" y Esc resuelven `false`.
  * - El foco inicial queda en "Cancelar" (DevExtreme enfoca el primer botón): lo seguro es lo que se activa con Enter.
+ * - Al cerrarse, el foco vuelve a donde estaba (el botón que lo abrió), si sigue en la página y nadie lo movió.
  * - Estilos en theme/styles/_botones.scss (`.dx-dialog-wrapper`); animación de apertura en core/motion/popups.ts.
  */
 export function confirmar({ titulo, mensaje, accion, peligro = false }: OpcionesConfirmar): Promise<boolean> {
@@ -44,8 +45,16 @@ export function confirmar({ titulo, mensaje, accion, peligro = false }: Opciones
     }
   };
   document.addEventListener('keydown', alTeclear, true);
+  const previo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
   return Promise.resolve(dialogo.show())
     .then((resultado: unknown) => resultado === true)
-    .finally(() => document.removeEventListener('keydown', alTeclear, true));
+    .finally(() => {
+      document.removeEventListener('keydown', alTeclear, true);
+      // DevExtreme deja el foco en <body> al cerrar el diálogo (S11-D5).
+      const actual = document.activeElement;
+      if (previo?.isConnected && (!actual || actual === document.body)) {
+        previo.focus();
+      }
+    });
 }

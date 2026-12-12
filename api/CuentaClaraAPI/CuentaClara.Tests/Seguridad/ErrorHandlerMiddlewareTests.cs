@@ -41,6 +41,17 @@ namespace CuentaClara.Tests.Seguridad
         }
 
         [Fact]
+        public async Task ErrorNoManejado_Responde500SinElMensajeDeLaExcepcion()
+        {
+            var (status, cuerpo) = await EjecutarAsync(_ =>
+                throw new InvalidOperationException("An exception has been raised that is likely due to a transient failure."));
+
+            Assert.Equal(StatusCodes.Status500InternalServerError, status);
+            Assert.False(cuerpo.GetProperty("success").GetBoolean());
+            Assert.Equal(ErrorHandlerMiddleware.MensajeErrorInterno, cuerpo.GetProperty("message").GetString());
+        }
+
+        [Fact]
         public async Task OrdenDesconocido_ExplicaLosCamposPermitidos()
         {
             var consulta = new ConsultaLiquidaciones { Orden = "-foo" };

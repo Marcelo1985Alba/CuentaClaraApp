@@ -8,6 +8,7 @@
 //   src/assets/icons/apple-touch-icon.png              (180×180, a sangre)
 //   src/assets/icons/icon-192.png, icon-512.png        (web manifest)
 //   src/assets/icons/icon-maskable-512.png             (web manifest, purpose "maskable")
+//   src/assets/icons/badge-96.png                      (insignia de las notificaciones push, blanca y transparente)
 //   src/assets/og/og-image-{es,en,pt}.png              (1200×630, uno por idioma porque lleva texto)
 // Los textos (SVG, TS, HTML) solo se reescriben si cambian, y la salida es determinística.
 // Uso: npm run brand   (si no está el Chromium de Playwright: npx playwright install chromium, o PW_CHANNEL=chrome)
@@ -17,7 +18,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import {
-  AZUL_MARINO, componer, documentoSvg, iconoSvg, REMATES, SIMBOLO, TONOS, VARIANTES, wordmark,
+  AZUL_MARINO, componer, documentoSvg, iconoSvg, insigniaSvg, REMATES, SIMBOLO, TONOS, VARIANTES, wordmark,
 } from './logo.mjs';
 
 const require = createRequire(import.meta.url);
@@ -314,6 +315,8 @@ try {
     ['icon-192.png', 192, iconoSvg(SIMBOLO, { ocupacion: 66, radio: 22 })],
     ['icon-512.png', 512, iconoSvg(SIMBOLO, { ocupacion: 66, radio: 22 })],
     ['icon-maskable-512.png', MASKABLE.lado, iconoSvg(SIMBOLO, { ocupacion: 66, radio: 0 })],
+    // Insignia de las notificaciones push (SPEC 11, P3): blanca sobre transparente, para la barra de estado de Android.
+    ['badge-96.png', 96, insigniaSvg(SIMBOLO)],
   ];
   for (const [nombre, size, svg] of raster) {
     const png = await renderSvg(page, svg, size);

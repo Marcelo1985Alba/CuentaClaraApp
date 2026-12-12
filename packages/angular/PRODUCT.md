@@ -4,7 +4,7 @@
 
 ## Platform
 
-web
+web, instalable como PWA (SPEC 11): abre sin conexión, avisa las versiones nuevas y recibe notificaciones push
 
 ## Users
 

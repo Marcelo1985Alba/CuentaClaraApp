@@ -2,7 +2,7 @@ import { firstValueFrom } from 'rxjs';
 import CustomStore from 'devextreme/data/custom_store';
 import DataSource from 'devextreme/data/data_source';
 import type { LoadOptions } from 'devextreme/common/data';
-import { IClienteResumen, nombreConEstado } from './cliente';
+import { EstadoCliente, IClienteResumen, nombreConEstado } from './cliente';
 import { ClientesService } from './clientes.service';
 
 /**
@@ -27,6 +27,10 @@ export interface OpcionesFuenteClientes {
    * sin pedirlos. Con un `Map`, quien crea la fuente puede sumar otros después; la fuente suma los que carga.
    */
   conocidos?: OpcionCliente[] | Map<string, OpcionCliente>;
+  /** Solo los clientes en ese estado (por ejemplo, los activos para un anuncio, SPEC 11 F4). Sin valor, todos. */
+  estado?: EstadoCliente;
+  /** Se llama con el `total` de cada carga sin búsqueda (cuántos clientes hay en ese estado). */
+  alContar?: (total: number) => void;
 }
 
 function opcionDe(cliente: Pick<IClienteResumen, 'id' | 'nombre' | 'activo'>): OpcionCliente {
@@ -60,9 +64,14 @@ export function crearFuenteClientes(clientes: ClientesService, opciones: Opcione
         const busqueda = typeof carga.searchValue === 'string' ? carga.searchValue.trim() : '';
         const fijas = busqueda ? extras.filter((e) => coincide(e, busqueda)) : extras;
         try {
-          const pagina = await firstValueFrom(clientes.listar({ skip: 0, take: CLIENTES_POR_BUSQUEDA, orden: 'nombre', busqueda }));
+          const pagina = await firstValueFrom(clientes.listar({
+            skip: 0, take: CLIENTES_POR_BUSQUEDA, orden: 'nombre', busqueda, estado: opciones.estado,
+          }));
           const lista = pagina.items.map(opcionDe);
           lista.forEach((c) => conocidos.set(c.id, c));
+          if (!busqueda) {
+            opciones.alContar?.(pagina.total);
+          }
           return [...fijas, ...lista];
         } catch {
           return fijas;

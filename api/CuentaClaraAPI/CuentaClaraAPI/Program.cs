@@ -2,6 +2,7 @@ using CuentaClara.API.Extensions;
 using CuentaClara.API.Middleware;
 using CuentaClara.Application.Clientes;
 using CuentaClara.Application.Interfaces;
+using CuentaClara.Application.Notificaciones;
 using CuentaClara.Application.Registro;
 using CuentaClara.Application.Services;
 using CuentaClara.Domain.Interfaces;
@@ -10,6 +11,8 @@ using CuentaClara.Infrastructure.Data;
 using CuentaClara.Infrastructure.Liquidaciones;
 using CuentaClara.Infrastructure.Liquidaciones.Lectores;
 using CuentaClara.Infrastructure.Models;
+using CuentaClara.Infrastructure.Notificaciones;
+using CuentaClara.Infrastructure.Notificaciones.Push;
 using CuentaClara.Infrastructure.Registro;
 using CuentaClara.Infrastructure.Repositories;
 using CuentaClara.Infrastructure.Security;
@@ -29,11 +32,20 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = RequireSetting(builder.Configuration, "ConnectionStrings:DefaultConnection");
 var jwtKey = RequireSetting(builder.Configuration, "JwtSettings:Key");
 
+// Push (SPEC 11, E1): opcional, sin RequireSetting. Si falta Push:ClavePublica, Push:ClavePrivada o Push:Asunto
+// (o no son válidas), el push queda apagado, la API arranca igual y se avisa en el log.
+var (opcionesPush, problemaPush) = OpcionesPush.Crear(
+    builder.Configuration["Push:ClavePublica"], builder.Configuration["Push:ClavePrivada"], builder.Configuration["Push:Asunto"]);
+
 // Add services to the container.
 // Configurar conexión a SQL Server. Reintenta los errores transitorios (SPEC 08, D2): la base gratis de
 // Azure SQL se pausa sin uso y la primera conexión al despertar falla. No hay transacciones explícitas.
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
+// SPEC 11, E2: el interceptor (singleton) encola en ColaPush las notificaciones que cada SaveChanges guarda.
+builder.Services.AddSingleton<ColaPush>();
+builder.Services.AddSingleton<NotificacionesGuardadasInterceptor>();
+builder.Services.AddDbContext<ApplicationDbContext>((servicios, options) =>
+    options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure())
+        .AddInterceptors(servicios.GetRequiredService<NotificacionesGuardadasInterceptor>()));
 
 // Agregar HttpContextAccessor para acceder al contexto desde servicios
 builder.Services.AddHttpContextAccessor();
@@ -194,6 +206,18 @@ builder.Services.AddScoped<ILectorLiquidacion, GetnetPdfLector>();
 builder.Services.AddScoped<ILectorLiquidacion, GetnetPlanillaLector>();
 builder.Services.AddScoped<IExportadorLiquidacionExcel, ExportadorLiquidacionExcel>();
 builder.Services.AddScoped<IGeneradorEjemplos, GeneradorEjemplos>();
+// Notificaciones y push (SPEC 11): la campana, los anuncios, las suscripciones y el envío en segundo plano.
+builder.Services.AddScoped<INotificacionRepository, NotificacionRepository>();
+builder.Services.AddScoped<ISuscripcionPushRepository, SuscripcionPushRepository>();
+builder.Services.AddScoped<INotificador, Notificador>();
+builder.Services.AddScoped<INotificacionService, NotificacionService>();
+builder.Services.AddScoped<ISuscripcionPushService, SuscripcionPushService>();
+builder.Services.AddScoped<IDespachadorPush, DespachadorPush>();
+builder.Services.AddSingleton(opcionesPush);
+builder.Services.AddSingleton<IEnviadorPush, EnviadorPushWebPush>();
+builder.Services.AddHostedService<ServicioEnvioPush>();
+// Purga (SPEC 11, N4): en segundo plano, un minuto después de arrancar y cada 24 h, sin demorar el arranque en frío.
+builder.Services.AddHostedService<ServicioPurgaNotificaciones>();
 
 
 builder.Services.AddAuthorization();
@@ -306,10 +330,18 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+if (problemaPush != null)
+{
+    app.Logger.LogWarning("Notificaciones push apagadas: {Motivo} Configurá Push:ClavePublica, Push:ClavePrivada y Push:Asunto " +
+        "(node tools/push/generar-claves.mjs).", problemaPush);
+}
+
 // Front publicado (SPEC 08, D1): la API lo sirve desde wwwroot en el mismo origen.
 // UseDefaultFiles hace que / y /es/, /en/, /pt/ sirvan su index.html.
 app.UseDefaultFiles();
-app.UseStaticFiles(); // Front publicado e imágenes de wwwroot
+// Front publicado e imágenes de wwwroot. Caché HTTP (SPEC 11, P7): no-cache para index.html, los archivos del
+// service worker y el manifest (application/manifest+json); un año (immutable) para los .js y .css con hash.
+app.UseStaticFiles(CacheFront.OpcionesArchivosEstaticos());
 // Imágenes subidas (SPEC 08, D3): con Uploads:Ruta viven fuera del sitio, con las mismas URL /uploads/...
 var rutaUploads = RutaUploads.Resolver(app.Configuration, app.Environment);
 Directory.CreateDirectory(rutaUploads);

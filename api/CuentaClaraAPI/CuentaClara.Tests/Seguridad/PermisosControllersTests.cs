@@ -18,7 +18,10 @@ namespace CuentaClara.Tests.Seguridad
         private static readonly string[] Anonimas = { nameof(UsersController.Login), nameof(UsersController.Logout) };
 
         /// <summary>Acciones que solo piden sesión, sin rol.</summary>
-        private static readonly string[] SoloSesion = { nameof(UsersController.Me), nameof(UsersController.CambiarClave) };
+        private static readonly string[] SoloSesion =
+        {
+            nameof(UsersController.Me), nameof(UsersController.CambiarClave), nameof(UsersController.ActualizarPerfil)
+        };
 
         public static TheoryData<Type> Controladores => new()
         {
@@ -67,14 +70,14 @@ namespace CuentaClara.Tests.Seguridad
         {
             // Si se agrega o renombra una acción, este test obliga a revisar sus permisos.
             var nombres = Acciones(typeof(UsersController)).Select(a => a.Name).OrderBy(n => n).ToArray();
+            // SPEC 11: sin debug-auth ni UserLoggedIn (L2) y con PUT me (M3).
             Assert.Equal(new[]
             {
+                nameof(UsersController.ActualizarPerfil),
                 nameof(UsersController.CambiarClave),
-                nameof(UsersController.DebugAuth),
                 nameof(UsersController.Delete),
                 nameof(UsersController.GetAll),
                 nameof(UsersController.GetById),
-                nameof(UsersController.GetUserLoggedIn),
                 nameof(UsersController.Login),
                 nameof(UsersController.Logout),
                 nameof(UsersController.Me),

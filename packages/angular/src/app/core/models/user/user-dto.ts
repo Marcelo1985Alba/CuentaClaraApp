@@ -70,6 +70,17 @@ export interface IUpdateUserDto {
   clienteId: string | null;
 }
 
+/**
+ * Lo que el usuario edita de su cuenta (PUT /api/Users/me, SPEC 11 M3): nombre y apellido obligatorios; teléfono e
+ * imagen opcionales. Usuario, email, roles y cliente los cambia solo el administrador.
+ */
+export interface IActualizarPerfilDto {
+  firstName: string;
+  lastName: string;
+  phoneNumber: string;
+  imageUrl: string | null;
+}
+
 /** Usuario de un rol, para los avatares apilados de la tarjeta de Roles (hasta 5 por rol). */
 export interface IUsuarioMiniatura {
   id: string;

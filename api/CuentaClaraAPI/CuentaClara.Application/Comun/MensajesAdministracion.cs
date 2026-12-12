@@ -8,6 +8,8 @@
         public const string UsuarioNoCreado = "No se pudo crear el usuario.";
         public const string UsuarioNoActualizado = "No se pudo actualizar el usuario.";
         public const string UsuarioNoBorrado = "No se pudo borrar el usuario.";
+        public const string NombreObligatorio = "Escribí el nombre.";
+        public const string ApellidoObligatorio = "Escribí el apellido.";
 
         public const string NoPodesBorrarteATiMismo = "No podés borrar tu propio usuario.";
         public const string NoPodesQuitarteAdmin = "No podés quitarte el rol de administrador.";

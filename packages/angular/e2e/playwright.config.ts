@@ -27,7 +27,8 @@ export default defineConfig({
   projects: [
     {
       name: 'e2e',
-      testIgnore: /sin-measurement-id/,
+      // pwa.spec.ts corre sobre el build, con su propia configuración (npm run e2e:pwa).
+      testIgnore: /sin-measurement-id|pwa\.spec/,
       use: { baseURL: `http://localhost:${E2E_PORT}/` },
     },
     {

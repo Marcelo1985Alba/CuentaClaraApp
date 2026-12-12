@@ -211,6 +211,22 @@ namespace CuentaClara.Infrastructure.Repositories
             return result.Succeeded ? (true, []) : (false, Errores(result));
         }
 
+        public async Task<(bool Succeeded, IReadOnlyList<ErrorUsuario> Errores)> ActualizarPerfilAsync(
+            string id, string firstName, string lastName, string phoneNumber, string imageUrl)
+        {
+            var appUser = await _userManager.FindByIdAsync(id);
+            if (appUser == null)
+                return (false, [new ErrorUsuario("UsuarioNoEncontrado", "Usuario no encontrado.")]);
+
+            appUser.FirstName = firstName;
+            appUser.LastName = lastName;
+            appUser.PhoneNumber = phoneNumber;
+            appUser.ImageUrl = imageUrl;
+
+            var result = await _userManager.UpdateAsync(appUser);
+            return result.Succeeded ? (true, []) : (false, Errores(result));
+        }
+
         public async Task<int> ContarEnRolAsync(string rol)
         {
             var normalizado = _userManager.NormalizeName(rol);

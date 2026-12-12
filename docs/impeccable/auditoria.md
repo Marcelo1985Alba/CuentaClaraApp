@@ -819,3 +819,82 @@ Todos quedaron corregidos salvo D10 (= S10-F21, descartado). Lo que cambió el d
 | S10-E4 | El brillo del skeleton derivaba de `--dur-spring` (falso positivo `bounce-easing`) | P3 | Corregido | Token `--dur-shimmer` (1,2 s) en los 3 skeletons. |
 | S10-E5 | A 390 px, Historial muestra N.º en lugar de Neto, y Clientes no muestra Estado | P3 | Descartado | Son las prioridades de ocultamiento: el G13 las deja como estaban, y el orden de Historial es una decisión del SPEC 03. |
 | S10-E6 | Las filas de conceptos del panel de liquidación crecen a 64 px con conceptos largos | P3 | Descartado | El panel mide unos 760 px. Con más `minWidth`, la grilla escondería la Fecha antes que el Tipo. Las grillas de conceptos crecen con el texto a propósito (G4). |
+
+## SPEC 11 — PWA, notificaciones y Mi cuenta
+
+### Método
+
+Fecha: 2026-12-12. Alcance: las superficies nuevas del SPEC 11:
+- el panel de la campana (con ítems, vacío, con error y "Cargar más");
+- Mi cuenta, como Cliente y como Admin, con push y sin push;
+- la banda de estado ("Sin conexión", "Hay una versión nueva" y la de versión irrecuperable);
+- el popup "Enviar anuncio", con la validación y la confirmación.
+
+- **Corridas delegadas, de solo lectura**, con `critique-rubric.md` y `audit.md`. La revisión de diseño se cerró antes de leer el detector.
+- **Tres pasadas:** ANTES (con los pasos 1 a 15 implementados), DESPUÉS 1 (con el pulido) y DESPUÉS 2 (con las correcciones de la DESPUÉS 1).
+- **Evidencia:** el build de producción servido con `http-server` y la API mockeada con `page.route`, en Chrome real; claro y oscuro a 1440×900 y 390×844, más 320, 360, 1280×600 y 844×390 donde importaba. Se midieron contrastes con los colores calculados, el foco con el teclado real, la rueda y el tacto (eventos táctiles crudos por CDP), movimiento reducido y colores forzados. `impeccable detect --json` sobre los templates y estilos del SPEC 11, y sobre el DOM renderizado.
+- Las capturas y los informes quedaron fuera del repo.
+
+### Puntaje
+
+| | Antes | Después 1 | Después 2 | Meta |
+| --- | :---: | :---: | :---: | :---: |
+| Critique (Nielsen, 10 heurísticas) | 29/40 | 33/40 | **35/40** | 32 |
+| Audit (5 dimensiones) | 16/20 | 17/20 | **18/20** | 18 |
+| P0 / P1 abiertos | 1 / 0 | 1 / 0 | 0 / 1 (corregido después) | 0 / 0 |
+| `detect --json` sobre las fuentes | 0 | 0 | **0** | no sumar |
+
+Detalle de la DESPUÉS 2:
+- **Critique.** Visibilidad 3, mundo real 4, control 3, consistencia 4, prevención de errores 3, reconocimiento 4, flexibilidad 3, estética 4, recuperación 3 y ayuda 4.
+  - Control queda en 3 por la decisión S11-D6 (Esc descarta el anuncio escrito).
+  - Visibilidad, prevención y flexibilidad bajaban por S11-E1; recuperación, por S11-E2.
+- **Audit.** Accesibilidad 3, rendimiento 4, theming 4, responsive 4 e integridad 3.
+- **Meta:** los puntajes la cumplen, pero quedaba un P1 (S11-E1), que lo había introducido el arreglo de S11-D2. Según la evaluación, con E1 corregido quedaba en 36/40 y 18/20, y con E2 también, en 37/40 y 19/20.
+
+Después de la DESPUÉS 2 se corrigieron E1 a E4 (ver abajo), cada uno con su e2e. No se volvió a puntuar.
+
+### Hallazgos del ANTES
+
+| N° | Hallazgo | Sev. | Estado | Acción o motivo |
+| --- | --- | :---: | --- | --- |
+| S11-01 | La lista del panel de la campana no se desplazaba con la rueda: una regla de DevExtreme (`display: flow-root`) le ganaba al `flex` del panel, y "Cargar más" quedaba fuera de alcance | P0 | Corregido | Regla con más especificidad y alto máximo; scrollea el cuerpo con la cabecera fija. e2e con `page.mouse.wheel` a 1366 y 390 px. |
+| S11-02 | Esc no cerraba "Enviar anuncio" con el foco en un campo o en el botón cerrar | P2 | Corregido | `cerrarConEscape()` (`core/avisos/cerrar-con-escape.ts`), también en `cambiar-clave-popup` y `rol-popup`. |
+| S11-03 | El botón cerrar de los popups se anunciaba "Cerca" (paquete español de DevExtreme) | P2 | Corregido | "Cerrar" / "Close" / "Fechar" en `main.ts`. |
+| S11-04 | Con el panel abierto, el foco salía a la página | P2 | Corregido | Tab y Shift+Tab en los bordes cierran el panel y vuelven a la campana; el foco que sale a otro control lo cierra. |
+| S11-05 | El glifo `bell` de Fluent trae un punto fijo: con 0 sin leer parecía haber novedades | P2 | Corregido | `belloutline` en la campana y en Mi cuenta. |
+| S11-06 | El título de un anuncio era más chico que su mensaje | P2 | Corregido | 14 px / 600 (en la DESPUÉS 1 pasó a Inter, ver S11-D8). |
+| S11-07 | A 320 px la campana dejaba la ubicación del toolbar en una letra | P2 | Corregido | Por debajo de 400 px el idioma queda solo con el globo (con su nombre accesible). |
+| S11-08 | Al entrar a Mi cuenta desde el menú de usuario, el sidebar dejaba "Importar" resaltado | P2 | Corregido | Además de `unselectAll()`, `focusedElement` en `null`. |
+| S11-09 | En claro no se veía que la campana estaba abierta (1,0:1) | P3 | Corregido | Fondo del texto al 8 %. |
+| S11-10 | Abierto con el mouse, el primer ítem mostraba el anillo de foco | P3 | Corregido | El foco va al primer ítem (F2) sin anillo; vuelve con la primera tecla. |
+| S11-11 | Con error, "Marcar todas" seguía habilitado; vacío, ocupaba la cabecera | P3 | Corregido | "Marcar todas" solo con ítems. El punto final del estado vacío se mantiene, como en los otros estados vacíos. |
+| S11-12 | "N.º 0001-48213" se cortaba en el guion | P3 | Corregido | Guion que no corta (U+2011) y espacio duro. |
+| S11-13 | Sin foto, Mi cuenta mostraba un círculo gris | P3 | Corregido | Input `iniciales` en `form-photo`. |
+| S11-14 | El switch del push quedaba a 670 px de su etiqueta, y la etiqueta no lo activaba | P3 | Corregido | Al lado de la etiqueta, que lo alterna y lo enfoca. |
+| S11-15 | La casilla de "Contraseña cambiada" tenía el tilde en 2,4:1 | P3 | Corregido | Sin la opacidad de Fluent, con candado y "Siempre se avisa.". |
+| S11-16 | "Guardar" siempre habilitado y el teléfono aceptaba letras | P3 | Corregido | "Guardar" solo con cambios; `mode="tel"`, formato y largo (6 a 20). |
+| S11-17 | Editores de 24 px con etiquetas de 10 px en Mi cuenta y en el anuncio | P3 | Descartado | Decisión del SPEC 10: los formularios siguen compactos. |
+| S11-18 | Anuncio: "si la activaron", Título sin contador, la confirmación no decía a cuántos llegaba y el tooltip tapaba el Mensaje | P3 | Corregido | "si las activaron", contador, "…de los N clientes activos." y validación debajo del campo (`mantenerDescripcion()` conserva el contador en `aria-describedby`). |
+| S11-19 | La banda en claro casi no se distinguía (1,02:1) y en colores forzados el ícono quedaba marrón | P3 | Corregido | Fondo al 15 % del acento, borde de 6,47:1, texto corto en celular y `CanvasText`. |
+
+### Hallazgos de la DESPUÉS 1
+
+| N° | Hallazgo | Sev. | Estado | Acción o motivo |
+| --- | --- | :---: | --- | --- |
+| S11-D1 | Enter y Espacio no activaban `cc-boton-estado` ("Guardar", "Enviar", "Cambiar contraseña" y, fuera del SPEC 11, los demás botones con estado). Con `template`, DevExtreme hace `click()` sobre un nodo que Angular ya reemplazó. Venía del SPEC 07 | P0 | Corregido | El componente atiende Enter y Espacio (`alTeclear`); un solo `pulsar` por evento. e2e con `keyboard.press`. |
+| S11-D2 | Las casillas de tipos perdían el foco al guardar (`disabled` hace que DevExtreme quite el `tabindex`) | P2 | Corregido | No se deshabilitan: revierten un cambio de mientras tanto. Lo mismo el switch del push (con `aria-busy`). e2e. |
+| S11-D3 | "Marcar todas como leídas" fallaba en silencio | P3 | Corregido | Aviso de error; el botón no se deshabilita mientras marca. |
+| S11-D4 | Si "Cargar más" fallaba, el foco caía a `<body>` | P3 | Corregido | No se deshabilita (el método ya ignora los clics mientras carga). |
+| S11-D5 | Al cancelar `confirmar()`, el foco caía a `<body>` (sistémico del SPEC 10) | P3 | Corregido | `confirmar()` devuelve el foco a donde estaba. |
+| S11-D6 | Esc o un clic afuera descartan el anuncio escrito sin avisar | P3 | Descartado | El cierre con Esc es lo que pidió S11-02 y el anuncio es un texto corto (80 + 500 caracteres); pedir confirmación sumaría un diálogo a cada cierre. |
+| S11-D7 | Los íconos de la banda medían 18 y 14 px | P3 | Corregido | Los glifos de DevExtreme a 18 px, como el SVG. |
+| S11-D8 | Plus Jakarta 600 a 14 px dejaba espacios de 2,4 px en el título del anuncio | P3 | Corregido | Inter 14 / 600. |
+
+### Hallazgos de la DESPUÉS 2
+
+| N° | Hallazgo | Sev. | Estado | Acción o motivo |
+| --- | --- | :---: | --- | --- |
+| S11-E1 | Si se tocaba una casilla de tipos mientras se guardaba otra, el cambio no llegaba al servidor pero la casilla quedaba cambiada (DevExtreme ignora la reversión dentro de `onValueChanged`) | P1 | Corregido | Los guardados se encolan: un cambio de mientras tanto se guarda al terminar el anterior, gana el último, y un error vuelve a lo último confirmado. e2e con dos casillas seguidas y con un 500. |
+| S11-E2 | Un 500 mostraba el mensaje de la excepción, en inglés ("An exception has been raised…"), en la campana, en "Marcar todas" y en el anuncio | P2 | Corregido | `ErrorHandlerMiddleware` responde un texto fijo en el 500 (el detalle queda en el log; test xUnit), y el front usa `mensajeError()` (`core/avisos/mensaje-error.ts`: mensaje propio para sin conexión y 5xx). |
+| S11-E3 | El foco caía a `<body>` en "Quitar foto" (desaparece), en "Enviar una de prueba" (se deshabilitaba) y en "Guardar" después del éxito | P3 | A medias | "Quitar foto" pasa el foco a "Cambiar foto"; "Enviar una de prueba" no se deshabilita (lleva `aria-busy`). "Guardar" se deshabilita sin cambios a propósito (S11-16); Chrome conserva el punto de partida y el Tab siguiente cae bien. |
+| S11-E4 | "Cargar más" no mostraba nada mientras cargaba | P3 | Corregido | Dice "Cargando…" y lleva `aria-busy`. |

@@ -24,6 +24,8 @@ export * from './library/rol-popup/rol-popup.component';
 export * from './library/selector-cliente/selector-cliente.component';
 export * from './library/cambiar-clave-popup/cambiar-clave-popup.component';
 export * from './library/cliente-panel/cliente-panel.component';
+export * from './library/centro-notificaciones/centro-notificaciones.component';
+export * from './library/anuncio-popup/anuncio-popup.component';
 
 export * from './utils/contact-status/contact-status.component';
 export * from './utils/conversion-card/conversion-card.component';
@@ -57,3 +59,4 @@ export * from './utils/encabezado-pagina/encabezado-pagina.component';
 export * from './utils/estado-vacio/estado-vacio.component';
 export * from './utils/anillo/anillo.component';
 export * from './utils/boton-estado/boton-estado.component';
+export * from './utils/banda-app/banda-app.component';

@@ -533,7 +533,14 @@ export const ROLES_MOCK = [
  * Sin override, las listas responden con el contrato paginado del SPEC 07 (`{ items, total }`), el resumen de
  * liquidaciones viene vacío y los roles traen su resumen.
  */
-export async function setupPage(page: Page, overrides: ApiOverrides = {}) {
+/** Preferencias de notificaciones con el push apagado en el servidor (sin claves VAPID): el valor por defecto. */
+export const PREFERENCIAS_SIN_PUSH = { pushHabilitado: false, clavePublica: null, silenciadas: [] as string[] };
+
+/**
+ * API mockeada, gtag.js stubeado y los datos demo de DevExpress. `api`: el origen de la API (el de ng serve por
+ * defecto; el build usa el mismo origen que la app, SPEC 08).
+ */
+export async function setupPage(page: Page, overrides: ApiOverrides = {}, api: string = API) {
   const requests: string[] = [];
   page.on('request', (request) => requests.push(request.url()));
 
@@ -546,7 +553,8 @@ export async function setupPage(page: Page, overrides: ApiOverrides = {}) {
   // Datos demo de DevExpress (páginas de la plantilla): vacíos y sin red.
   await page.route('https://js.devexpress.com/**', (route) => fulfillJson(route, 200, []));
 
-  await page.route(`${API}/**`, async (route) => {
+  // La API de ng serve tiene su propio origen (todo lo que vaya ahí se mockea); en el build, solo /api.
+  await page.route(api === API ? `${API}/**` : `${api}/api/**`, async (route) => {
     const request = route.request();
     const origin = request.headers().origin ?? '*';
     if (request.method() === 'OPTIONS') {
@@ -587,6 +595,13 @@ export async function setupPage(page: Page, overrides: ApiOverrides = {}) {
       await mockLiquidaciones()(route);
     } else if (key === 'GET /api/Liquidaciones/resumen') {
       await mockResumen(RESUMEN_VACIO)(route);
+    } else if (key === 'GET /api/Notificaciones/no-leidas') {
+      // SPEC 11: la campana consulta al entrar y cada 60 s. Por defecto, sin notificaciones.
+      await fulfillJson(route, 200, ok({ cantidad: 0 }));
+    } else if (key === 'GET /api/Notificaciones') {
+      await fulfillJson(route, 200, ok({ items: [], total: 0, noLeidas: 0 }));
+    } else if (key === 'GET /api/Notificaciones/preferencias') {
+      await fulfillJson(route, 200, ok(PREFERENCIAS_SIN_PUSH));
     } else {
       await fulfillJson(route, 200, ok(null));
     }
@@ -765,4 +780,95 @@ export function contraste(locator: Locator, fondoDe?: string): Promise<number> {
 /** Estado actual de la pantalla de carga visible (requiere registrarPantallaDeCarga). */
 export async function estadoSplash(page: Page): Promise<EstadoSplash> {
   return page.locator('#cc-splash').evaluate((splash) => (window as unknown as { __estadoSplash: (s: Element) => EstadoSplash }).__estadoSplash(splash));
+}
+
+// ---------- Notificaciones (SPEC 11) ----------
+
+export type TipoNotificacionMock =
+  'LiquidacionNueva' | 'ConceptosSinClasificar' | 'LiquidacionBorrada' | 'ClienteReactivado' | 'ClaveCambiada' | 'Anuncio';
+
+/** Ítem de `GET /api/Notificaciones` (NotificacionDto). */
+export interface NotificacionMock {
+  id: number;
+  tipo: TipoNotificacionMock;
+  datos: Record<string, unknown>;
+  enlace: string | null;
+  fecha: string;
+  leida: boolean;
+}
+
+/** Hace `minutos` minutos, en UTC (ISO 8601). */
+export function haceMinutos(minutos: number): string {
+  return new Date(Date.now() - minutos * 60_000).toISOString();
+}
+
+/** `LiquidacionNueva` sintética número `i` (la más nueva es la 0), sobre `liquidacionSintetica(i)`. */
+export function notificacionSintetica(i: number, extra: Partial<NotificacionMock> = {}): NotificacionMock {
+  const liquidacion = liquidacionSintetica(i);
+  return {
+    id: 1000 - i,
+    tipo: 'LiquidacionNueva',
+    datos: {
+      liquidacionId: liquidacion.id,
+      procesadora: liquidacion.procesadora,
+      numero: liquidacion.numeroLiquidacion,
+      autor: 'Ana Pérez',
+    },
+    enlace: `/liquidaciones/historial?id=${liquidacion.id}`,
+    fecha: haceMinutos(5 + i),
+    leida: false,
+    ...extra,
+  };
+}
+
+/** Lista en memoria de la API de notificaciones y los pedidos que recibió (`MÉTODO /ruta?query`). */
+export interface EstadoNotificaciones {
+  lista: NotificacionMock[];
+  pedidos: string[];
+}
+
+/**
+ * API de notificaciones sobre una lista en memoria (SPEC 11, N3): listado paginado (`skip`/`take`, 1 a 50),
+ * `no-leidas`, marcar una (`/{id}/leida`, 404 si no existe) y marcar todas. Las claves son rutas sin origen: sirven
+ * con `setupPage` (API de ng serve) y con la API del build (mismo origen).
+ */
+export function mockNotificaciones(lista: NotificacionMock[]): { api: ApiOverrides; estado: EstadoNotificaciones } {
+  const estado: EstadoNotificaciones = { lista, pedidos: [] };
+  const registrar = (route: Route) => {
+    const url = new URL(route.request().url());
+    estado.pedidos.push(`${route.request().method()} ${url.pathname}${url.search}`);
+  };
+  const noLeidas = () => estado.lista.filter((n) => !n.leida).length;
+  const api: ApiOverrides = {
+    'GET /api/Notificaciones/no-leidas': async (route) => {
+      registrar(route);
+      await fulfillJson(route, 200, ok({ cantidad: noLeidas() }));
+    },
+    'GET /api/Notificaciones': async (route) => {
+      registrar(route);
+      const consulta = new URL(route.request().url()).searchParams;
+      const skip = Number(consulta.get('skip') ?? 0);
+      const take = Number(consulta.get('take') ?? 20);
+      if (!Number.isInteger(skip) || skip < 0 || !Number.isInteger(take) || take < 1 || take > 50) {
+        await fulfillJson(route, 400, fail('El paginado no es válido.'));
+        return;
+      }
+      const items = estado.lista.slice(skip, skip + take);
+      await fulfillJson(route, 200, ok({ items, total: estado.lista.length, noLeidas: noLeidas() }));
+    },
+    'POST /api/Notificaciones/leidas': async (route) => {
+      registrar(route);
+      const marcadas = noLeidas();
+      estado.lista = estado.lista.map((n) => ({ ...n, leida: true }));
+      await fulfillJson(route, 200, ok({ marcadas }));
+    },
+  };
+  for (const n of lista) {
+    api[`POST /api/Notificaciones/${n.id}/leida`] = async (route) => {
+      registrar(route);
+      estado.lista = estado.lista.map((item) => (item.id === n.id ? { ...item, leida: true } : item));
+      await fulfillJson(route, 200, ok(null));
+    };
+  }
+  return { api, estado };
 }

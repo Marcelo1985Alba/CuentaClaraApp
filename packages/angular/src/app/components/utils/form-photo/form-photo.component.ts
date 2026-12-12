@@ -24,6 +24,9 @@ export class FormPhotoComponent implements OnInit {
 
   @Input() uploadUrl = `${environment.apiUrl}/api/Upload/image/users`;
 
+  /** Sin foto, estas letras en un círculo esmeralda, como `user-avatar` (SPEC 11, Mi cuenta). Vacío: el fondo solo. */
+  @Input() iniciales = '';
+
   imageUrl: SafeStyle;
 
 

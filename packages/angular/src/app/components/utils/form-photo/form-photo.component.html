@@ -17,6 +17,7 @@
 [style.max-height.px]="size"
 class="photo"
 [class.editable]="editable">
+<span *ngIf="!link && iniciales" class="photo-iniciales" aria-hidden="true" [style.font-size.px]="size * 0.36">{{ iniciales }}</span>
 <i *ngIf="editable" class="edit-icon dx-icon-photooutline"></i>
 </div>
 <dx-file-uploader

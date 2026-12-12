@@ -28,6 +28,7 @@
 
   <div class="cc-toolbar-acciones">
     <selector-cliente *ngIf="conSelector" class="cc-toolbar-selector" variante="toolbar"></selector-cliente>
+    <cc-centro-notificaciones></cc-centro-notificaciones>
     <language-switcher [onDark]="oscuro"></language-switcher>
     <theme-switcher></theme-switcher>
     <user-panel [user]="user" [menuItems]="userMenuItems" menuMode="context"></user-panel>

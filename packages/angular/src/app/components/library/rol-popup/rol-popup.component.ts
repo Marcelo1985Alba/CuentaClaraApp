@@ -13,6 +13,7 @@ import { IRoleDTO } from 'src/app/core/models/role/role-dto';
 import { IRolResumen } from 'src/app/core/models/user/user-dto';
 import { AnalyticsService } from 'src/app/core/analytics/analytics.service';
 import { mensajeApi } from 'src/app/core/liquidaciones/liquidaciones.service';
+import { cerrarConEscape } from 'src/app/core/avisos/cerrar-con-escape';
 import { RolesService } from 'src/app/pages/admin-roles-list/roles.service';
 import { BotonEstadoModule, EstadoBoton } from '../../utils/boton-estado/boton-estado.component';
 
@@ -84,6 +85,9 @@ export class RolPopupComponent implements OnChanges {
   /** Cambia para volver a crear el formulario (editores y validación limpios) en cada apertura. */
   claveFormulario = 0;
 
+  /** Quita el listener de Esc al ocultarse el popup. */
+  private quitarEscape: (() => void) | null = null;
+
   constructor(private roles: RolesService, private analytics: AnalyticsService) { }
 
   get titulo(): string {
@@ -120,13 +124,17 @@ export class RolPopupComponent implements OnChanges {
     this.alCambiarVisible(false);
   }
 
-  /** Al terminar de mostrarse: el foco va al primer campo editable. */
+  /** Al terminar de mostrarse: el foco va al primer campo editable y Esc cierra desde cualquier campo (si no guarda). */
   alMostrar(): void {
-    const campos = this.formulario?.nativeElement.querySelectorAll<HTMLElement>('.dx-texteditor-input:not([readonly])');
+    const formulario = this.formulario?.nativeElement;
+    const campos = formulario?.querySelectorAll<HTMLElement>('.dx-texteditor-input:not([readonly])');
     campos?.[0]?.focus();
+    this.quitarEscape?.();
+    this.quitarEscape = cerrarConEscape(formulario, () => this.cerrar(), () => !this.ocupado);
   }
 
   alOcultar(): void {
+    this.quitarEscape?.();
     this.cerrado.emit();
   }
 

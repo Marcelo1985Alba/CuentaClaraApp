@@ -8,6 +8,7 @@ import { environment } from 'src/environments/environment';
 import { borrarUsuarioGuardado, guardarUsuario, leerUsuarioGuardado } from '../core/auth/usuario-guardado';
 import { SesionService } from '../core/auth/sesion.service';
 import { ClienteSeleccionadoService } from '../core/clientes/cliente-seleccionado.service';
+import { CLAVE_PUSH, PushService } from '../core/notificaciones/push.service';
 
 export interface IResponse {
   isOk: boolean;
@@ -40,6 +41,7 @@ export class AuthService {
     private router: Router,
     private sesion: SesionService,
     private clienteSeleccionado: ClienteSeleccionadoService,
+    private push: PushService,
   ) { }
 
   // async logIn(username: string, password: string) {
@@ -86,6 +88,10 @@ export class AuthService {
   async logOut() {
     this.router.navigate(['/auth/login']);
 
+    // Push (SPEC 11, M4): antes del logout (todavía hay sesión) se da de baja la suscripción de este dispositivo, con
+    // 2 s como máximo y sin frenar el logout si falla. En una PC compartida, quien entra después no recibe los avisos.
+    await this.push.bajaAlSalir();
+
     try {
     // 1. Llamar al endpoint de logout del servidor (si existe)
       await this.http.post(`${environment.apiUrl}/api/Users/logout`, {}).toPromise();
@@ -105,6 +111,8 @@ private clearSessionData() {
   this.sesion.establecer(null);
   this.clienteSeleccionado.elegir(null);
   localStorage.removeItem('token');
+  // El push de este dispositivo (SPEC 11, M4) no sobrevive al logout.
+  localStorage.removeItem(CLAVE_PUSH);
 
   // Limpiar sessionStorage
   sessionStorage.clear();

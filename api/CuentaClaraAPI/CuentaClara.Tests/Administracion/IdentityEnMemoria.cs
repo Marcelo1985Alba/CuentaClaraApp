@@ -88,11 +88,12 @@ namespace CuentaClara.Tests.Administracion
             var roles = new RoleRepository(roleManager, contexto);
             var clientes = new ClienteRepository(contexto);
             var registro = PruebasClientes.Registro(contexto, cliente);
+            var notificador = PruebasClientes.Notificador(contexto);
             return new Servicios(scope, contexto, userManager, roleManager, usuarios, roles,
-                new UserService(usuarios, roles, new JwtFalso(), clientes, registro),
+                new UserService(usuarios, roles, new JwtFalso(), clientes, registro, notificador),
                 new RoleService(roles))
             {
-                ClienteService = new ClienteService(clientes, registro),
+                ClienteService = new ClienteService(clientes, registro, notificador),
                 RegistroService = new RegistroService(new RegistroAccionRepository(contexto))
             };
         }

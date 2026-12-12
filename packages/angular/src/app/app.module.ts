@@ -2,6 +2,7 @@ import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 
+import { ServiceWorkerModule } from '@angular/service-worker';
 import { DxHttpModule } from 'devextreme-angular/http';
 
 import { AppComponent } from './app.component';
@@ -23,6 +24,7 @@ import { CookiePolicyModule } from './pages/cookie-policy/cookie-policy.componen
 import { LiquidacionesImportarModule } from './pages/liquidaciones-importar/liquidaciones-importar.component';
 import { LiquidacionesHistorialModule } from './pages/liquidaciones-historial/liquidaciones-historial.component';
 import { PlanCuentasModule } from './pages/plan-cuentas/plan-cuentas.component';
+import { environment } from '../environments/environment';
 
 @NgModule({
   declarations: [
@@ -49,6 +51,14 @@ import { PlanCuentasModule } from './pages/plan-cuentas/plan-cuentas.component';
     PlanCuentasModule,
 
     AppRoutingModule,
+
+    // Service worker de Angular (SPEC 11, P1): solo en el build de producción (los 3 idiomas de npm run build). ng serve
+    // y la configuración e2e no registran ninguno. Se registra con la app estable (el sondeo de la campana corre fuera
+    // de la zona) o, como mucho, a los 30 s.
+    ServiceWorkerModule.register('ngsw-worker.js', {
+      enabled: environment.production,
+      registrationStrategy: 'registerWhenStable:30000',
+    }),
   ],
   providers: [AuthService, ScreenService, AppInfoService, ThemeService, {
     provide: HTTP_INTERCEPTORS,

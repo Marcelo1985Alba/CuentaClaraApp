@@ -33,6 +33,7 @@ import {
 import {
   ModoUsuarioPanel, UsuarioGuardado, UsuarioPanelModule,
 } from 'src/app/components/library/usuario-panel/usuario-panel.component';
+import { AnuncioPopupModule } from 'src/app/components/library/anuncio-popup/anuncio-popup.component';
 
 /** Página de la grilla con scroll virtual (como mucho 200, el `take` máximo de la API). */
 const PAGINA_GRILLA = 50;
@@ -117,6 +118,12 @@ export class AdminClientesComponent implements OnInit, DoCheck, OnDestroy {
   usuarioPanel: IUserDto | null = null;
 
   clienteDelUsuario: IClienteElegido | null = null;
+
+  /** Popup "Enviar anuncio" (SPEC 11, F4). */
+  anuncioAbierto = false;
+
+  /** "Enviar anuncio": recibe el foco al cerrar el popup. */
+  private botonAnuncio: HTMLElement | null = null;
 
   private turno = 0;
 
@@ -241,6 +248,19 @@ export class AdminClientesComponent implements OnInit, DoCheck, OnDestroy {
     }
     evento.preventDefault();
     this.abrirCliente(visible.data as IClienteResumen, fila, evento.target as HTMLElement);
+  }
+
+  // ---------- Anuncios (SPEC 11, F4) ----------
+
+  abrirAnuncio(e: DxButtonTypes.ClickEvent): void {
+    this.botonAnuncio = e.element as HTMLElement;
+    this.anuncioAbierto = true;
+  }
+
+  alCerrarAnuncio(): void {
+    const boton = this.botonAnuncio;
+    this.botonAnuncio = null;
+    window.setTimeout(() => boton?.focus({ preventScroll: true }));
   }
 
   // ---------- Panel de cliente ----------
@@ -494,6 +514,7 @@ export class AdminClientesComponent implements OnInit, DoCheck, OnDestroy {
     SalidaModule,
     ClientePanelModule,
     UsuarioPanelModule,
+    AnuncioPopupModule,
   ],
   declarations: [AdminClientesComponent],
 })

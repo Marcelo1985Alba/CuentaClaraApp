@@ -522,6 +522,29 @@ app-header.layout-header[data-scroll="si"] .cc-toolbar {
   }
 }
 
+/* Celulares chicos (SPEC 11, S11-07): con la campana, la ubicación quedaba en 11 px a 320. El idioma queda solo con el
+   globo, de 32 px como el tema: el código ("ES") sigue para los lectores de pantalla y el nombre del menú es el
+   aria-label "Idioma". Le gana al terciario de _botones.scss. */
+@media (max-width: 399.98px) {
+  html[data-zona="app"] app-header .cc-toolbar-acciones .language-switcher .dx-button.dx-button-has-icon.dx-button-has-text:not([iconposition="right"]) {
+    width: 32px;
+
+    .dx-button-content {
+      padding: 0;
+    }
+
+    .dx-button-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+  }
+}
+
 // ---------- Selector de cliente (SPEC 09, F2) ----------
 
 /* Solo para el administrador: en escritorio en el toolbar (sigue el tema) y en el cajón arriba del menú, sobre el azul

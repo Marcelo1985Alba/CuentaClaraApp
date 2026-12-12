@@ -1,0 +1,285 @@
+<div class="cc-mi-cuenta">
+  <div class="cc-mi-cuenta-columna">
+    <cc-encabezado-pagina
+      titulo="Mi cuenta"
+      i18n-titulo
+      descripcion="Tus datos, la seguridad de tu cuenta y los avisos que recibís."
+      i18n-descripcion
+    ></cc-encabezado-pagina>
+
+    <div class="cc-mi-cuenta-tarjetas cc-stagger">
+      <!-- 1. Perfil (M2): foto, nombre, apellido y teléfono; el resto lo cambia CuentaClara. -->
+      <section class="cc-tarjeta cc-cuenta-tarjeta cc-cuenta-perfil" aria-labelledby="cc-cuenta-perfil-titulo">
+        <header class="cc-cuenta-cabecera">
+          <h2 id="cc-cuenta-perfil-titulo" class="cc-cuenta-titulo" i18n>Perfil</h2>
+          <p class="cc-cuenta-bajada" i18n>Tu foto y tu nombre aparecen en el menú y en lo que guardás.</p>
+        </header>
+
+        <dx-validation-group *ngFor="let k of [claveFormulario]">
+          <div *ngIf="errorPerfil" class="cc-admin-alerta" role="alert">
+            <i class="dx-icon-errorcircle" aria-hidden="true"></i>
+            <p class="cc-admin-alerta-texto">{{ errorPerfil }}</p>
+          </div>
+
+          <div class="cc-cuenta-foto">
+            <ng-container *ngFor="let f of [claveFoto]">
+              <form-photo
+                [link]="perfil.imageUrl ?? ''"
+                [editable]="!guardando"
+                [size]="88"
+                [iniciales]="iniciales"
+                (linkChange)="perfil.imageUrl = $event || null"
+              ></form-photo>
+            </ng-container>
+            <div class="cc-cuenta-foto-acciones">
+              <dx-button
+                #botonCambiarFoto
+                text="Cambiar foto"
+                i18n-text
+                icon="photooutline"
+                stylingMode="outlined"
+                [disabled]="guardando"
+                (onClick)="cambiarFoto()"
+              ></dx-button>
+              <dx-button
+                *ngIf="perfil.imageUrl"
+                text="Quitar foto"
+                i18n-text
+                stylingMode="text"
+                [disabled]="guardando"
+                (onClick)="quitarFoto()"
+              ></dx-button>
+            </div>
+          </div>
+
+          <div class="cc-cuenta-campos">
+            <dx-text-box
+              label="Nombre"
+              i18n-label
+              labelMode="floating"
+              stylingMode="outlined"
+              name="firstName"
+              valueChangeEvent="input"
+              [(value)]="perfil.firstName"
+              [readOnly]="guardando"
+              [inputAttr]="{ autocomplete: 'given-name' }"
+              [elementAttr]="{ class: 'cc-cuenta-nombre' }"
+            >
+              <dx-validator>
+                <dxi-validation-rule type="required" message="Escribí el nombre." i18n-message></dxi-validation-rule>
+              </dx-validator>
+            </dx-text-box>
+            <dx-text-box
+              label="Apellido"
+              i18n-label
+              labelMode="floating"
+              stylingMode="outlined"
+              name="lastName"
+              valueChangeEvent="input"
+              [(value)]="perfil.lastName"
+              [readOnly]="guardando"
+              [inputAttr]="{ autocomplete: 'family-name' }"
+              [elementAttr]="{ class: 'cc-cuenta-apellido' }"
+            >
+              <dx-validator>
+                <dxi-validation-rule type="required" message="Escribí el apellido." i18n-message></dxi-validation-rule>
+              </dx-validator>
+            </dx-text-box>
+            <dx-text-box
+              label="Teléfono"
+              i18n-label
+              labelMode="floating"
+              stylingMode="outlined"
+              mode="tel"
+              name="phoneNumber"
+              valueChangeEvent="input"
+              [(value)]="perfil.phoneNumber"
+              [readOnly]="guardando"
+              [inputAttr]="{ autocomplete: 'tel' }"
+              [elementAttr]="{ class: 'cc-cuenta-telefono' }"
+            >
+              <dx-validator>
+                <dxi-validation-rule
+                  type="pattern"
+                  [pattern]="patronTelefono"
+                  message="Usá solo números, espacios, +, - y paréntesis."
+                  i18n-message
+                ></dxi-validation-rule>
+                <dxi-validation-rule
+                  type="stringLength"
+                  [min]="6"
+                  [max]="20"
+                  [ignoreEmptyValue]="true"
+                  message="El teléfono lleva entre 6 y 20 caracteres."
+                  i18n-message
+                ></dxi-validation-rule>
+              </dx-validator>
+            </dx-text-box>
+          </div>
+
+          <dl class="cc-cuenta-datos">
+            <div class="cc-cuenta-dato">
+              <dt i18n>Usuario</dt>
+              <dd data-dato="usuario">{{ usuario?.userName }}</dd>
+            </div>
+            <div class="cc-cuenta-dato">
+              <dt i18n>Email</dt>
+              <dd data-dato="email">{{ usuario?.email }}</dd>
+            </div>
+            <div *ngIf="empresa" class="cc-cuenta-dato">
+              <dt i18n>Empresa</dt>
+              <dd data-dato="empresa">{{ empresa }}</dd>
+            </div>
+            <div class="cc-cuenta-dato">
+              <dt i18n>Roles</dt>
+              <dd data-dato="roles">{{ roles }}</dd>
+            </div>
+          </dl>
+          <p class="cc-cuenta-nota">
+            <i class="dx-icon-lock" aria-hidden="true"></i>
+            <span i18n>Estos datos los cambia un administrador de CuentaClara.</span>
+          </p>
+
+          <div class="cc-cuenta-acciones">
+            <cc-boton-estado
+              class="cc-cuenta-guardar"
+              [texto]="textos.guardar"
+              icono="save"
+              tipo="default"
+              [deshabilitado]="!guardando && !hayCambios"
+              [estado]="estadoGuardar"
+              (estadoChange)="estadoGuardar = $event"
+              (pulsar)="guardarPerfil()"
+            ></cc-boton-estado>
+          </div>
+        </dx-validation-group>
+      </section>
+
+      <!-- 2. Seguridad (M2): el popup que ya existe. -->
+      <section class="cc-tarjeta cc-cuenta-tarjeta cc-cuenta-seguridad" aria-labelledby="cc-cuenta-seguridad-titulo">
+        <header class="cc-cuenta-cabecera">
+          <h2 id="cc-cuenta-seguridad-titulo" class="cc-cuenta-titulo" i18n>Seguridad</h2>
+          <p class="cc-cuenta-bajada" i18n>Cada vez que cambia tu contraseña te avisamos en la campana.</p>
+        </header>
+        <div class="cc-cuenta-acciones cc-cuenta-acciones-inicio">
+          <dx-button
+            #botonClave
+            text="Cambiar contraseña"
+            i18n-text
+            icon="key"
+            stylingMode="outlined"
+            [elementAttr]="{ class: 'cc-cuenta-clave' }"
+            (onClick)="cambiandoClave = true"
+          ></dx-button>
+        </div>
+      </section>
+
+      <!-- 3. Notificaciones (M2 y M4): push de este dispositivo y qué tipos llegan como push. -->
+      <section class="cc-tarjeta cc-cuenta-tarjeta cc-cuenta-notificaciones" aria-labelledby="cc-cuenta-notificaciones-titulo">
+        <header class="cc-cuenta-cabecera">
+          <h2 id="cc-cuenta-notificaciones-titulo" class="cc-cuenta-titulo" i18n>Notificaciones</h2>
+          <p class="cc-cuenta-bajada" i18n>Avisos del sistema en este dispositivo, aunque CuentaClara esté cerrada.</p>
+        </header>
+
+        <div *ngIf="cargandoPreferencias" class="cc-cuenta-esqueleto" aria-hidden="true">
+          <span></span><span></span>
+        </div>
+
+        <div *ngIf="!cargandoPreferencias && errorPreferencias" class="cc-cuenta-error" role="alert">
+          <p i18n>No pudimos cargar tus preferencias de notificaciones.</p>
+          <dx-button text="Reintentar" i18n-text icon="refresh" stylingMode="outlined" (onClick)="cargarPreferencias()"></dx-button>
+        </div>
+
+        <ng-container *ngIf="!cargandoPreferencias && !errorPreferencias">
+          <p *ngIf="mensajePush as mensaje; else conSwitch" class="cc-cuenta-aviso" data-push="sin-switch" role="note">
+            <i class="dx-icon-info" aria-hidden="true"></i>
+            <span>{{ mensaje }}</span>
+          </p>
+          <ng-template #conSwitch>
+            <div class="cc-cuenta-push" data-push="con-switch">
+              <div class="cc-cuenta-push-fila">
+                <!-- Como un <label>: tocar la etiqueta alterna el switch (un dx-switch no se puede asociar a un label).
+                     Mientras procesa no se deshabilita ni pasa a solo lectura: DevExtreme le quita el tabindex al cambiar
+                     esas opciones y el foco se iba a <body>. alCambiarPush revierte los toques de mientras tanto. -->
+                <span id="cc-cuenta-push-etiqueta" class="cc-cuenta-push-etiqueta" (click)="alTocarEtiquetaPush()" i18n>Notificaciones en este dispositivo</span>
+                <dx-switch
+                  #switchPush
+                  [value]="pushActivo"
+                  [attr.aria-busy]="procesandoPush || null"
+                  [elementAttr]="{ class: 'cc-cuenta-push-switch', 'aria-labelledby': 'cc-cuenta-push-etiqueta' }"
+                  (onValueChanged)="alCambiarPush($event)"
+                ></dx-switch>
+              </div>
+              <dx-button
+                *ngIf="pushActivo"
+                text="Enviar una de prueba"
+                i18n-text
+                icon="belloutline"
+                stylingMode="text"
+                [disabled]="procesandoPush"
+                [attr.aria-busy]="enviandoPrueba || null"
+                [elementAttr]="{ class: 'cc-cuenta-push-prueba' }"
+                (onClick)="enviarPrueba()"
+              ></dx-button>
+            </div>
+          </ng-template>
+
+          <fieldset *ngIf="preferencias?.pushHabilitado" class="cc-cuenta-tipos">
+            <legend class="cc-cuenta-tipos-titulo" i18n>Qué llega como notificación del sistema</legend>
+            <div *ngFor="let tipo of tipos" class="cc-cuenta-tipo" [attr.data-tipo]="tipo">
+              <dx-check-box
+                [text]="nombreTipo(tipo)"
+                [value]="llega(tipo)"
+                [disabled]="tipo === siempreAvisado"
+                [elementAttr]="{ class: 'cc-cuenta-tipo-casilla', 'data-tipo': tipo }"
+                (onValueChanged)="alCambiarTipo(tipo, $event)"
+              ></dx-check-box>
+              <span *ngIf="tipo === siempreAvisado" class="cc-cuenta-tipo-nota">
+                <i class="dx-icon-lock" aria-hidden="true"></i>
+                <span i18n>Siempre se avisa.</span>
+              </span>
+            </div>
+          </fieldset>
+          <p class="cc-cuenta-nota">
+            <i class="dx-icon-belloutline" aria-hidden="true"></i>
+            <span i18n>En la campana vas a ver todas, aunque no lleguen como push.</span>
+          </p>
+        </ng-container>
+      </section>
+
+      <!-- 4. App (M2 y P6). -->
+      <section class="cc-tarjeta cc-cuenta-tarjeta cc-cuenta-app" aria-labelledby="cc-cuenta-app-titulo">
+        <header class="cc-cuenta-cabecera">
+          <h2 id="cc-cuenta-app-titulo" class="cc-cuenta-titulo" i18n>App</h2>
+          <p class="cc-cuenta-bajada" i18n>Instalada, CuentaClara abre en su propia ventana, con su ícono y sin la barra del navegador.</p>
+        </header>
+        <ng-container [ngSwitch]="estadoApp">
+          <p *ngSwitchCase="'instalada'" class="cc-cuenta-aviso" data-app="instalada">
+            <i class="dx-icon-check" aria-hidden="true"></i>
+            <span i18n>Estás usando la app instalada.</span>
+          </p>
+          <div *ngSwitchCase="'instalable'" class="cc-cuenta-acciones cc-cuenta-acciones-inicio" data-app="instalable">
+            <dx-button
+              text="Instalar app"
+              i18n-text
+              icon="download"
+              stylingMode="outlined"
+              [elementAttr]="{ class: 'cc-cuenta-instalar' }"
+              (onClick)="instalar()"
+            ></dx-button>
+          </div>
+          <p *ngSwitchCase="'safari-ios'" class="cc-cuenta-aviso" data-app="safari-ios">
+            <i class="dx-icon-info" aria-hidden="true"></i>
+            <span i18n>En Safari, tocá Compartir y después Agregar a inicio.</span>
+          </p>
+          <p *ngSwitchDefault class="cc-cuenta-aviso" data-app="menu">
+            <i class="dx-icon-info" aria-hidden="true"></i>
+            <span i18n>Si tu navegador lo permite, buscá Instalar en su menú.</span>
+          </p>
+        </ng-container>
+      </section>
+    </div>
+  </div>
+</div>
+
+<cambiar-clave-popup [(visible)]="cambiandoClave" (cerrado)="alCerrarClave()"></cambiar-clave-popup>

@@ -102,6 +102,24 @@ export function iconoSvg(simbolo, { ocupacion = 80, radio = 20, alto } = {}) {
 }
 
 /**
+ * Insignia de las notificaciones push (SPEC 11, P3), para la barra de estado de Android: el símbolo entero en blanco
+ * sobre fondo transparente (Android solo usa el canal alfa). `ocupacion`: alto del símbolo en % del lado.
+ */
+export function insigniaSvg(simbolo, { ocupacion = 84 } = {}) {
+  const [x1, y1, x2, y2] = simbolo.caja;
+  const k = ocupacion / Math.max(x2 - x1, y2 - y1);
+  const tx = 50 - ((x1 + x2) / 2) * k;
+  const ty = 50 - ((y1 + y2) / 2) * k;
+  const formas = simbolo.formas
+    .map((forma) => (forma.anchoTrazo
+      ? `<path d="${forma.d}" fill="none" stroke="#FFFFFF" stroke-width="${n(forma.anchoTrazo)}" stroke-linecap="${REMATES[forma.remate ?? 'redondo']}" stroke-linejoin="round"/>`
+      : `<path d="${forma.d}" fill="#FFFFFF"/>`))
+    .join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="CuentaClara">`
+    + `<g transform="translate(${n(tx)} ${n(ty)}) scale(${Math.round(k * 10000) / 10000})">${formas}</g></svg>`;
+}
+
+/**
  * Las formas del símbolo como elementos SVG, con los colores del tono (o `currentColor`).
  * Con `animable`, cada forma lleva la clase de su animación (`cc-logo-forma-trazo|revelado`),
  * su índice en `--i` y, si es un trazo, `pathLength="1"` para animar `stroke-dashoffset` de 1 a 0.

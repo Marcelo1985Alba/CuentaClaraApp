@@ -4,6 +4,9 @@
 // - Completa __SITE_URL__ y __LOCALE__ y los metadatos por idioma en build/<idioma>/index.html.
 // - Escribe build/<idioma>/manifest.webmanifest con los textos de cada idioma (SPEC 04, P2).
 // - Escribe en la raíz del sitio: index.html (redirige al idioma), robots.txt y sitemap.xml.
+// - Actualiza en build/<idioma>/ngsw.json el hash de los archivos que reescribe (SPEC 11, P1): el service worker
+//   compara el SHA-1 de cada archivo con hashTable y, si no coincide, no guarda esa versión en caché.
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -71,8 +74,30 @@ function localizeIndex(html, locale, meta, siteUrl) {
 }
 
 /**
+ * Atajos del manifest (SPEC 11, P3): la clave de meta.json con el nombre de cada uno, según la pantalla a la que van.
+ * Un atajo nuevo tiene que sumar su clave acá y en los 3 idiomas de meta.json.
+ */
+const SHORTCUT_KEYS = {
+  './#/liquidaciones/importar': 'atajoImportar',
+  './#/liquidaciones/historial': 'atajoHistorial',
+};
+
+/** Falla si a algún idioma de meta.json le falta una clave de los atajos (o está vacía). */
+function assertShortcutKeys(meta) {
+  for (const locale of LOCALES) {
+    for (const key of Object.values(SHORTCUT_KEYS)) {
+      const value = meta[locale]?.[key];
+      if (typeof value !== 'string' || !value.trim()) {
+        fail(`tools/seo/meta.json: falta "${key}" en "${locale}" (nombre del atajo del manifest).`);
+      }
+    }
+  }
+}
+
+/**
  * Web manifest por idioma (SPEC 04, P2): name, description y lang salen de meta.json (lang desde ogLocale, con guion).
- * Falla si el manifest no es JSON válido o si falta alguno de sus íconos.
+ * Los atajos (SPEC 11, P3) toman su nombre de meta.json (`atajoImportar`, `atajoHistorial`).
+ * Falla si el manifest no es JSON válido, si un atajo no tiene clave o si falta alguno de sus íconos.
  */
 function localizeManifest(locale, meta) {
   const file = join(buildDir, locale, 'manifest.webmanifest');
@@ -89,7 +114,15 @@ function localizeManifest(locale, meta) {
   manifest.name = data.title;
   manifest.description = data.description;
   manifest.lang = data.ogLocale.replace('_', '-');
-  for (const icon of manifest.icons ?? []) {
+  for (const shortcut of manifest.shortcuts ?? []) {
+    const key = SHORTCUT_KEYS[shortcut.url];
+    if (!key) {
+      fail(`${file}: el atajo "${shortcut.url}" no tiene clave en SHORTCUT_KEYS (tools/postbuild.mjs).`);
+    }
+    shortcut.name = data[key];
+  }
+  const icons = [...(manifest.icons ?? []), ...(manifest.shortcuts ?? []).flatMap((shortcut) => shortcut.icons ?? [])];
+  for (const icon of icons) {
     if (!existsSync(join(buildDir, locale, icon.src))) {
       fail(`${file}: no existe el ícono ${icon.src}.`);
     }
@@ -97,6 +130,27 @@ function localizeManifest(locale, meta) {
   const content = `${JSON.stringify(manifest, null, 2)}\n`;
   JSON.parse(content);
   writeFileSync(file, content);
+}
+
+/**
+ * El service worker de Angular (SPEC 11, P1) guarda cada archivo solo si su SHA-1 coincide con el de ngsw.json: si
+ * postbuild cambia un archivo después de ng build, hay que actualizar su hash o la versión queda sin caché ("Hash
+ * mismatch") y la app no abre sin red. Sin ngsw.json (build sin service worker) no hace nada.
+ */
+function updateNgswHashes(locale, names) {
+  const file = join(buildDir, locale, 'ngsw.json');
+  if (!existsSync(file)) {
+    return;
+  }
+  const ngsw = JSON.parse(readFileSync(file, 'utf8'));
+  for (const name of names) {
+    const key = Object.keys(ngsw.hashTable ?? {}).find((url) => url.replace(/^\.?\//, '') === name);
+    if (!key) {
+      fail(`${file}: "${name}" no está en hashTable (¿cambió ngsw-config.json?).`);
+    }
+    ngsw.hashTable[key] = createHash('sha1').update(readFileSync(join(buildDir, locale, name))).digest('hex');
+  }
+  writeFileSync(file, `${JSON.stringify(ngsw, null, 2)}\n`);
 }
 
 function assertNoPlaceholders(file, content) {
@@ -108,6 +162,7 @@ function assertNoPlaceholders(file, content) {
 
 const siteUrl = readSiteUrl();
 const meta = JSON.parse(readFileSync(join(seoDir, 'meta.json'), 'utf8'));
+assertShortcutKeys(meta);
 const buildDate = new Date().toISOString().slice(0, 10);
 
 for (const locale of LOCALES) {
@@ -119,6 +174,7 @@ for (const locale of LOCALES) {
   assertNoPlaceholders(file, html);
   writeFileSync(file, html);
   localizeManifest(locale, meta);
+  updateNgswHashes(locale, ['index.html', 'manifest.webmanifest']);
 }
 
 const rootFiles = {

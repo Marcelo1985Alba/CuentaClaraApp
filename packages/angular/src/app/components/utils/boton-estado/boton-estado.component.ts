@@ -31,6 +31,8 @@ export const EXITO_BOTON_MS = 1200;
  * ></cc-boton-estado>
  * ```
  * `pulsar` emite el `ClickEvent` del `dx-button` (con `e.element`, para un Morph) solo en `inicial`.
+ * Enter y Espacio los atiende el componente (`alTeclear`): con `template`, DevExtreme activa el botón con
+ * `contentRef.current.click()` sobre un nodo que Angular ya reemplazó, y la tecla no hacía nada (SPEC 11, S11-D1).
  * Estilos en theme/styles/_pantallas.scss.
  */
 @Component({
@@ -44,6 +46,7 @@ export const EXITO_BOTON_MS = 1200;
       [elementAttr]="atributos"
       template="contenido"
       (onClick)="alPulsar($event)"
+      (keydown)="alTeclear($event)"
     >
       <div *dxTemplate="let datos of 'contenido'" class="cc-boton-estado-contenido">
         <span *ngIf="icono || estadoActual !== 'inicial'" class="cc-boton-estado-marca" aria-hidden="true">
@@ -55,7 +58,7 @@ export const EXITO_BOTON_MS = 1200;
           ></cc-anillo>
         </span>
         <span class="dx-button-text">{{ texto }}</span>
-        <span *ngIf="estadoActual === 'cargando'" class="cc-sr-only">{{ textoGuardando }}</span>
+        <span *ngIf="estadoActual === 'cargando'" class="cc-sr-only">{{ textoCargando }}</span>
       </div>
     </dx-button>
   `,
@@ -81,19 +84,26 @@ export class BotonEstadoComponent implements OnChanges, OnDestroy {
   /** `width` del `dx-button` (por ejemplo, `'100%'`). */
   @Input() ancho: number | string | undefined = undefined;
 
+  /** Lo que anuncia el lector de pantalla en `cargando` ("Enviando…" en un anuncio, SPEC 11). */
+  @Input() textoCargando = $localize`Guardando…`;
+
   /** Clic en `inicial` (en `cargando` y `exito` se ignora). */
   @Output() pulsar = new EventEmitter<DxButtonTypes.ClickEvent>();
 
   /** Vuelta automática a `inicial` después del éxito. */
   @Output() estadoChange = new EventEmitter<EstadoBoton>();
 
-  readonly textoGuardando = $localize`Guardando…`;
-
   estadoActual: EstadoBoton = 'inicial';
 
   atributos: Record<string, string> = BotonEstadoComponent.atributosPara('inicial', false);
 
   private vuelta = 0;
+
+  /**
+   * `true` durante la tarea en la que se emitió `pulsar`: si DevExtreme también llegara a disparar el clic por la misma
+   * tecla, no se emite dos veces. Se libera con un `setTimeout(0)`, así cada clic o tecla nueva cuenta.
+   */
+  private pulsoEnCurso = false;
 
   constructor(private cambios: ChangeDetectorRef) { }
 
@@ -125,9 +135,21 @@ export class BotonEstadoComponent implements OnChanges, OnDestroy {
   }
 
   alPulsar(e: DxButtonTypes.ClickEvent): void {
-    if (this.estadoActual === 'inicial' && !this.deshabilitado) {
+    if (this.estadoActual === 'inicial' && !this.deshabilitado && !this.pulsoEnCurso) {
+      this.pulsoEnCurso = true;
+      window.setTimeout(() => { this.pulsoEnCurso = false; });
       this.pulsar.emit(e);
     }
+  }
+
+  /** Enter y Espacio activan el botón, como en un `<button>` (ver la nota de la clase). */
+  alTeclear(evento: KeyboardEvent): void {
+    if ((evento.key !== 'Enter' && evento.key !== ' ') || evento.repeat || evento.altKey || evento.ctrlKey || evento.metaKey) {
+      return;
+    }
+    evento.preventDefault();
+    const elemento = evento.currentTarget as HTMLElement;
+    this.alPulsar({ element: elemento, event: evento } as unknown as DxButtonTypes.ClickEvent);
   }
 
   private aplicar(estado: EstadoBoton): void {

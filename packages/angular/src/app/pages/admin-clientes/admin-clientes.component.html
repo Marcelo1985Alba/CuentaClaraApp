@@ -5,6 +5,16 @@
     descripcion="Las empresas que usan CuentaClara. Cada una ve solo sus usuarios, sus liquidaciones y su plan de cuentas."
     i18n-descripcion
   >
+    <!-- Anuncios (SPEC 11, F4): secundario, al lado del primario. -->
+    <dx-button
+      acciones
+      text="Enviar anuncio"
+      i18n-text
+      icon="message"
+      stylingMode="outlined"
+      [elementAttr]="{ class: 'cc-clientes-anuncio' }"
+      (onClick)="abrirAnuncio($event)"
+    ></dx-button>
     <dx-button
       acciones
       text="Agregar cliente"
@@ -216,4 +226,6 @@
       (borrado)="alBorrarUsuario()"
     ></usuario-panel>
   </div>
+
+  <anuncio-popup [(visible)]="anuncioAbierto" (cerrado)="alCerrarAnuncio()"></anuncio-popup>
 </div>

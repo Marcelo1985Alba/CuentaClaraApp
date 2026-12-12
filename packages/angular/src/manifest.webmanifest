@@ -1,16 +1,31 @@
 {
+  "id": "/",
   "name": "CuentaClara — Conciliación bancaria para empresas",
   "short_name": "CuentaClara",
   "description": "CuentaClara es una plataforma web para la conciliación bancaria de empresas: cruza extractos bancarios con registros contables.",
   "lang": "es-AR",
   "start_url": "./",
-  "scope": "./",
+  "scope": "../",
   "display": "standalone",
   "theme_color": "#0F172A",
   "background_color": "#0F172A",
+  "categories": ["business", "finance"],
   "icons": [
     { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/icons/badge-96.png", "sizes": "96x96", "type": "image/png", "purpose": "monochrome" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Importar liquidación",
+      "url": "./#/liquidaciones/importar",
+      "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Historial de liquidaciones",
+      "url": "./#/liquidaciones/historial",
+      "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
   ]
 }

@@ -9,7 +9,9 @@
     "languageName": "Español",
     "ogBank": "Extracto bancario",
     "ogLedger": "Registros contables",
-    "ogMatched": "Conciliado"
+    "ogMatched": "Conciliado",
+    "atajoImportar": "Importar liquidación",
+    "atajoHistorial": "Historial de liquidaciones"
   },
   "en": {
     "ogLocale": "en_US",
@@ -21,7 +23,9 @@
     "languageName": "English",
     "ogBank": "Bank statement",
     "ogLedger": "Accounting records",
-    "ogMatched": "Reconciled"
+    "ogMatched": "Reconciled",
+    "atajoImportar": "Import settlement",
+    "atajoHistorial": "Settlement history"
   },
   "pt": {
     "ogLocale": "pt_BR",
@@ -33,6 +37,8 @@
     "languageName": "Português",
     "ogBank": "Extrato bancário",
     "ogLedger": "Registros contábeis",
-    "ogMatched": "Conciliado"
+    "ogMatched": "Conciliado",
+    "atajoImportar": "Importar liquidação",
+    "atajoHistorial": "Histórico de liquidações"
   }
 }

@@ -22,11 +22,14 @@ import { AppInfoService } from '../../services';
 import { ConsentService } from '../../core/consent/consent.service';
 import { SesionService } from '../../core/auth/sesion.service';
 import { esAdmin } from '../../core/auth/roles';
+import { NotificacionesService } from '../../core/notificaciones/notificaciones.service';
+import { PushService } from '../../core/notificaciones/push.service';
 import { navegacionPara, ubicacion } from '../../app-navigation';
 import {
   SideNavigationMenuModule, AppHeaderModule, AppFooterModule, AppHeaderComponent,
 } from '../../components';
 import { ItemMenu } from '../../components/library/side-navigation-menu/side-navigation-menu.component';
+import { BandaAppModule } from '../../components/utils/banda-app/banda-app.component';
 
 /** Estado del menú lateral en escritorio (SPEC 06, L3). Sobrevive al logout, como el idioma y el tema. */
 export const CLAVE_SIDEBAR = 'cc-sidebar';
@@ -100,6 +103,8 @@ export class SideNavOuterToolbarComponent implements OnInit, AfterViewInit, OnDe
     private consent: ConsentService,
     private zone: NgZone,
     private elemento: ElementRef<HTMLElement>,
+    private notificaciones: NotificacionesService,
+    private push: PushService,
   ) {
     // El dx-drawer llama a closeOnOutsideClick sin contexto.
     this.cerrarAlTocarFuera = this.cerrarAlTocarFuera.bind(this);
@@ -144,6 +149,10 @@ export class SideNavOuterToolbarComponent implements OnInit, AfterViewInit, OnDe
       this.admin = esAdmin(usuario);
     }));
     this.subs.add(this.sesion.refrescar().subscribe());
+    // Notificaciones (SPEC 11, F1 y M4): la campana consulta mientras haya sesión (el logout y el 401 desmontan el
+    // layout) y el push de este dispositivo se renueva una vez por carga.
+    this.notificaciones.iniciar();
+    this.push.renovar();
     this.subs.add(this.breakpoints.observe(MEDIA_ESCRITORIO).subscribe(({ matches }) => {
       if (matches !== this.escritorio) {
         this.escritorio = matches;
@@ -166,6 +175,7 @@ export class SideNavOuterToolbarComponent implements OnInit, AfterViewInit, OnDe
 
   ngOnDestroy(): void {
     document.documentElement.removeAttribute('data-zona');
+    this.notificaciones.detener();
     this.subs.unsubscribe();
   }
 
@@ -254,6 +264,7 @@ export class SideNavOuterToolbarComponent implements OnInit, AfterViewInit, OnDe
     AppHeaderModule,
     CommonModule,
     AppFooterModule,
+    BandaAppModule,
   ],
   exports: [SideNavOuterToolbarComponent],
   declarations: [SideNavOuterToolbarComponent],

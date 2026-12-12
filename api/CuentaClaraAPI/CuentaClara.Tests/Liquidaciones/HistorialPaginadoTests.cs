@@ -39,7 +39,8 @@ namespace CuentaClara.Tests.Liquidaciones
                 new ExportadorLiquidacionExcel(),
                 EjemplosEsperados.Generador,
                 cliente,
-                PruebasClientes.Registro(contexto, cliente));
+                PruebasClientes.Registro(contexto, cliente),
+                PruebasClientes.Notificador(contexto));
         }
 
         /// <summary>

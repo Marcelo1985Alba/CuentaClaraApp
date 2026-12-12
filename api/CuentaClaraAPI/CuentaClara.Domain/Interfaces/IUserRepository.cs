@@ -38,5 +38,9 @@ namespace CuentaClara.Domain.Interfaces
 
         /// <summary>Pone una contraseña nueva sin pedir la actual, con un token de restablecimiento (SPEC 09, K2).</summary>
         Task<(bool Succeeded, IReadOnlyList<ErrorUsuario> Errores)> RestablecerClaveAsync(string id, string claveNueva);
+
+        /// <summary>Mi cuenta (SPEC 11, M3): cambia solo nombre, apellido, teléfono e imagen; no toca email, roles ni cliente.</summary>
+        Task<(bool Succeeded, IReadOnlyList<ErrorUsuario> Errores)> ActualizarPerfilAsync(
+            string id, string firstName, string lastName, string phoneNumber, string imageUrl);
     }
 }

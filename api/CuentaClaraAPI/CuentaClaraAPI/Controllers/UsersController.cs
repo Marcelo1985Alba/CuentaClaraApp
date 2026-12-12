@@ -14,7 +14,7 @@ namespace CuentaClara.API.Controllers
     /// Usuarios y sesión. Los permisos van en cada acción y no en la clase (SPEC 06, B3):
     /// ASP.NET Core exige a la vez el [Authorize] de la clase y el de la acción, así que con
     /// Admin en la clase /me también lo exigiría. Todo exige Admin salvo login y logout
-    /// (anónimos) y me (cualquier usuario con sesión).
+    /// (anónimos) y me, PUT me y me/clave (cualquier usuario con sesión).
     /// </summary>
     [ApiController]
     [Route("api/[controller]")]
@@ -80,6 +80,30 @@ namespace CuentaClara.API.Controllers
                 .ToList();
 
             return this.OkResult(usuario, "Usuario de la sesión obtenido correctamente");
+        }
+
+        /// <summary>
+        /// Mi cuenta (SPEC 11, M3): el usuario de la sesión, con cualquier rol, edita su nombre, apellido, teléfono y
+        /// foto. Usuario, email, roles y cliente no vienen en el DTO: los cambia solo el Admin. Devuelve el UserDto
+        /// con los roles del token, como /me, y deja PerfilEditado en el registro. La ruta literal "me" gana a "{id}".
+        /// </summary>
+        [HttpPut("me")]
+        [Authorize]
+        public async Task<IActionResult> ActualizarPerfil([FromBody] ActualizarPerfilDto dto)
+        {
+            var id = IdUsuarioActual();
+            if (string.IsNullOrEmpty(id)) return this.UnauthorizedResult("Sesión inválida");
+
+            var result = await _userService.ActualizarPerfilAsync(id, dto);
+            if (!result.Success) return this.ErrorResult(result.Error, result.ErrorMessage, result.Errores);
+
+            var usuario = result.User!;
+            usuario.Roles = User.FindAll(ClaimTypes.Role)
+                .Select(c => c.Value)
+                .Distinct()
+                .ToList();
+
+            return this.OkResult(usuario, "Perfil actualizado correctamente.");
         }
 
         /// <summary>
@@ -185,64 +209,6 @@ namespace CuentaClara.API.Controllers
                 return BadRequest(new { success = false, message = "Error en logout" });
             }
         }
-
-
-        [HttpGet("UserLoggedIn")]
-        [Authorize(Roles = NombresRoles.Admin)]
-        public IActionResult GetUserLoggedIn()
-        {
-            var token = Request.Cookies["AuthToken"];
-
-            if (string.IsNullOrEmpty(token))
-                return this.UnauthorizedResult("Credenciales inválidas");
-
-
-            return this.OkResult(new UserDto());
-
-            //return Ok(new { Message = "Bienvenido!", Token = token });
-        }
-
-        [HttpGet("debug-auth")]
-        [Authorize(Roles = NombresRoles.Admin)]
-        public IActionResult DebugAuth()
-        {
-            var token = Request.Cookies["AuthToken"];
-            var cookieExists = !string.IsNullOrEmpty(token);
-            var isAuthenticated = User.Identity?.IsAuthenticated ?? false;
-            var username = User.Identity?.Name;
-
-            // Intentar decodificar el token manualmente
-            object tokenDetails = "No se pudo decodificar";
-            if (cookieExists)
-            {
-                try
-                {
-                    var handler = new JwtSecurityTokenHandler();
-                    var jwtToken = handler.ReadJwtToken(token);
-                    tokenDetails = new
-                    {
-                        jwtToken.ValidFrom,
-                        jwtToken.ValidTo,
-                        jwtToken.Issuer,
-                        Audience = jwtToken.Audiences.FirstOrDefault()
-                    };
-                }
-                catch (Exception ex)
-                {
-                    tokenDetails = $"Error: {ex.Message}";
-                }
-            }
-
-            return Ok(new
-            {
-                CookieExists = cookieExists,
-                IsAuthenticated = isAuthenticated,
-                Username = username,
-                TokenDetails = tokenDetails,
-                CurrentTime = DateTime.UtcNow // Para comparar con las fechas del token
-            });
-        }
-
 
 
         /// <summary>

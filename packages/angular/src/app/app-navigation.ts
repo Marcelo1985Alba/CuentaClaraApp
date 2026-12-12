@@ -12,6 +12,11 @@ export interface ItemNavegacion {
   icon?: string;
   path?: string;
   soloAdmin?: boolean;
+  /**
+   * Pantalla que no va en el menú lateral (SPEC 11, M1): se llega desde el menú de usuario. El toolbar igual muestra
+   * su nombre, sin sección.
+   */
+  fueraDelMenu?: boolean;
 }
 
 /** Única fuente del menú y de la ubicación del toolbar. Solo pantallas que usan la API real (SPEC 06, N1). */
@@ -30,6 +35,8 @@ export const navigation: readonly ItemNavegacion[] = [
   {
     id: 'admin-registro', text: $localize`Registro de acciones`, icon: 'bulletlist', path: '/admin-registro', soloAdmin: true,
   },
+  // Mi cuenta (SPEC 11, M1): para cualquier rol, desde el menú de usuario.
+  { id: 'mi-cuenta', text: $localize`Mi cuenta`, icon: 'user', path: '/mi-cuenta', fueraDelMenu: true },
 ];
 
 /** Pantalla inicial (SPEC 06, N4): destino del login, de la ruta vacía y del comodín. */
@@ -41,7 +48,7 @@ export const RUTA_INICIAL = '/liquidaciones/importar';
  */
 export function navegacionPara(usuario: IUserDto | null): ItemNavegacion[] {
   const admin = esAdmin(usuario);
-  const visibles = navigation.filter((item) => admin || !item.soloAdmin);
+  const visibles = navigation.filter((item) => !item.fueraDelMenu && (admin || !item.soloAdmin));
   return visibles
     .filter((item, i) => !item.seccion || (visibles[i + 1] && !visibles[i + 1].seccion))
     .map((item) => ({ ...item }));
@@ -53,6 +60,9 @@ export function ubicacion(path: string): { seccion: string; pantalla: string } |
   const indice = navigation.findIndex((item) => item.path === limpio);
   if (indice < 0) {
     return null;
+  }
+  if (navigation[indice].fueraDelMenu) {
+    return { seccion: '', pantalla: navigation[indice].text };
   }
   const seccion = [...navigation.slice(0, indice)].reverse().find((item) => item.seccion);
   return { seccion: seccion?.text ?? '', pantalla: navigation[indice].text };

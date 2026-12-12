@@ -122,6 +122,8 @@
                 }
               ],
               "outputHashing": "all",
+              "serviceWorker": true,
+              "ngswConfigPath": "ngsw-config.json",
               "optimization": {
                 "scripts": true,
                 "styles": {

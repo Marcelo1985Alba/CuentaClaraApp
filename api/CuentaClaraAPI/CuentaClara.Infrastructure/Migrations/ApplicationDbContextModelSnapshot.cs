@@ -349,6 +349,126 @@ namespace CuentaClara.Infrastructure.Migrations
                     b.ToTable("LiquidacionArchivos", (string)null);
                 });
 
+            modelBuilder.Entity("CuentaClara.Domain.Entities.Notificaciones.Notificacion", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Datos")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Enlace")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("FechaUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LeidaUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("UsuarioId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "FechaUtc" }, "IX_Notificaciones_FechaUtc");
+
+                    b.HasIndex(new[] { "UsuarioId", "FechaUtc", "Id" }, "IX_Notificaciones_UsuarioId_FechaUtc_Id")
+                        .IsDescending(false, true, true);
+
+                    b.HasIndex(new[] { "UsuarioId" }, "IX_Notificaciones_UsuarioId_NoLeidas")
+                        .HasFilter("[LeidaUtc] IS NULL");
+
+                    b.ToTable("Notificaciones", (string)null);
+                });
+
+            modelBuilder.Entity("CuentaClara.Domain.Entities.Notificaciones.NotificacionSilenciada", b =>
+                {
+                    b.Property<string>("UsuarioId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Tipo")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.HasKey("UsuarioId", "Tipo");
+
+                    b.ToTable("NotificacionesSilenciadas", (string)null);
+                });
+
+            modelBuilder.Entity("CuentaClara.Domain.Entities.Notificaciones.SuscripcionPush", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Auth")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<DateTime>("CreadaUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<string>("EndpointHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("char(64)")
+                        .IsFixedLength();
+
+                    b.Property<string>("Idioma")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(5)");
+
+                    b.Property<string>("P256dh")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<DateTime>("UltimoUsoUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UsuarioId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EndpointHash")
+                        .IsUnique();
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("SuscripcionesPush", (string)null);
+                });
+
             modelBuilder.Entity("CuentaClara.Domain.Entities.Registro.RegistroAccion", b =>
                 {
                     b.Property<long>("Id")
@@ -679,6 +799,33 @@ namespace CuentaClara.Infrastructure.Migrations
                     b.HasOne("CuentaClara.Domain.Entities.Liquidaciones.Liquidacion", null)
                         .WithOne("Archivo")
                         .HasForeignKey("CuentaClara.Domain.Entities.Liquidaciones.LiquidacionArchivo", "LiquidacionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CuentaClara.Domain.Entities.Notificaciones.Notificacion", b =>
+                {
+                    b.HasOne("CuentaClara.Infrastructure.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CuentaClara.Domain.Entities.Notificaciones.NotificacionSilenciada", b =>
+                {
+                    b.HasOne("CuentaClara.Infrastructure.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CuentaClara.Domain.Entities.Notificaciones.SuscripcionPush", b =>
+                {
+                    b.HasOne("CuentaClara.Infrastructure.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

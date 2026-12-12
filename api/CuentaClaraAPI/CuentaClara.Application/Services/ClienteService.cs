@@ -4,6 +4,7 @@ using CuentaClara.Application.Comun;
 using CuentaClara.Application.DTOs.Clientes;
 using CuentaClara.Application.DTOs.Comun;
 using CuentaClara.Application.Interfaces;
+using CuentaClara.Application.Notificaciones;
 using CuentaClara.Application.Registro;
 using CuentaClara.Domain.Entities.Clientes;
 using CuentaClara.Domain.Entities.Registro;
@@ -13,7 +14,7 @@ namespace CuentaClara.Application.Services
 {
     /// <summary>
     /// Alta, edición, suspensión, reactivación y borrado de clientes (SPEC 09, A4 y A5). Cada modificación se
-    /// registra (R1) en el mismo SaveChanges.
+    /// registra (R1) en el mismo SaveChanges. Reactivar les avisa a sus usuarios (SPEC 11, N2), también en ese SaveChanges.
     /// </summary>
     public class ClienteService : IClienteService
     {
@@ -26,11 +27,13 @@ namespace CuentaClara.Application.Services
 
         private readonly IClienteRepository _clientes;
         private readonly IRegistroAcciones _registro;
+        private readonly INotificador _notificador;
 
-        public ClienteService(IClienteRepository clientes, IRegistroAcciones registro)
+        public ClienteService(IClienteRepository clientes, IRegistroAcciones registro, INotificador notificador)
         {
             _clientes = clientes;
             _registro = registro;
+            _notificador = notificador;
         }
 
         public async Task<Pagina<ClienteResumenDto>> ListarAsync(ConsultaClientes consulta)
@@ -161,6 +164,8 @@ namespace CuentaClara.Application.Services
                     cliente.Id.ToString(),
                     $"Cliente {cliente.Nombre} {(activo ? "reactivado" : "suspendido")}.",
                     new ClienteAfectado(cliente.Id, cliente.Nombre));
+                if (activo)
+                    await _notificador.ClienteReactivadoAsync(cliente);
                 await _clientes.GuardarCambiosAsync();
             }
 

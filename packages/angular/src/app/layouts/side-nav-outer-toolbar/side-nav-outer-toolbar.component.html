@@ -36,6 +36,9 @@
       (menuToggle)="alternarCajon()"
     ></app-header>
 
+    <!-- Banda de estado de la app (SPEC 11, P5): sin conexión y versión nueva. -->
+    <cc-banda-app class="layout-banda"></cc-banda-app>
+
     <!-- Landmark principal: así los encabezados de cada pantalla no cuentan como un segundo banner. -->
     <main class="content">
       <router-outlet></router-outlet>

@@ -6,6 +6,7 @@ using CuentaClara.Application.DTOs.Comun;
 using CuentaClara.Application.DTOs.Liquidaciones;
 using CuentaClara.Application.Interfaces;
 using CuentaClara.Application.Liquidaciones;
+using CuentaClara.Application.Notificaciones;
 using CuentaClara.Application.Registro;
 using CuentaClara.Domain.Entities.Liquidaciones;
 using CuentaClara.Domain.Entities.Registro;
@@ -18,6 +19,7 @@ namespace CuentaClara.Application.Services
     /// de las liquidaciones (SPEC 03). Los errores de negocio vuelven en la tupla, sin excepciones.
     /// Cada liquidación es de un cliente (SPEC 09): se guarda en el cliente del contexto, los filtros globales de EF
     /// esconden las de otros clientes y cada modificación (y cada descarga de un Admin) queda en el registro.
+    /// Guardar y borrar generan notificaciones (SPEC 11, N2) en el mismo SaveChanges; recategorizar, no.
     /// </summary>
     public class LiquidacionService : ILiquidacionService
     {
@@ -41,6 +43,7 @@ namespace CuentaClara.Application.Services
         private readonly IGeneradorEjemplos _generador;
         private readonly IContextoCliente _contexto;
         private readonly IRegistroAcciones _registro;
+        private readonly INotificador _notificador;
 
         public LiquidacionService(
             ILiquidacionRepository liquidaciones,
@@ -49,7 +52,8 @@ namespace CuentaClara.Application.Services
             IExportadorLiquidacionExcel exportador,
             IGeneradorEjemplos generador,
             IContextoCliente contexto,
-            IRegistroAcciones registro)
+            IRegistroAcciones registro,
+            INotificador notificador)
         {
             _liquidaciones = liquidaciones;
             _cuentas = cuentas;
@@ -58,6 +62,7 @@ namespace CuentaClara.Application.Services
             _generador = generador;
             _contexto = contexto;
             _registro = registro;
+            _notificador = notificador;
         }
 
         public async Task<(bool Success, LiquidacionPreviewDto? Preview, string? ErrorMessage, Guid? LiquidacionExistenteId)> LeerAsync(
@@ -112,6 +117,8 @@ namespace CuentaClara.Application.Services
             // El registro va en el mismo SaveChanges: si la liquidación no se guarda, tampoco el registro.
             await _registro.AgregarAsync(TipoAccion.LiquidacionGuardada, liquidacion.Id.ToString(),
                 $"{Describir(liquidacion)} ({liquidacion.Conceptos.Count} conceptos).");
+            // Notificaciones (SPEC 11, N2): también en el mismo SaveChanges. Si es un duplicado, se descartan con todo.
+            await _notificador.LiquidacionGuardadaAsync(liquidacion, _contexto.ClienteNombre);
             if (!await _liquidaciones.AgregarAsync(liquidacion))
             {
                 // Otra petición la guardó entre el control de duplicados y el guardado.
@@ -271,6 +278,7 @@ namespace CuentaClara.Application.Services
 
             await _registro.AgregarAsync(TipoAccion.LiquidacionBorrada, liquidacion.Id.ToString(),
                 $"{Describir(liquidacion)}.", new ClienteAfectado(liquidacion.ClienteId, null));
+            await _notificador.LiquidacionBorradaAsync(liquidacion);
             return await _liquidaciones.BorrarAsync(id)
                 ? (true, null)
                 : (false, NoEncontrada);

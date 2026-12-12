@@ -8,6 +8,9 @@ export interface AnalyticsEvents {
   role_create: { result: 'ok' | 'error' };
   form_validation_error: { form: 'login' | 'user' | 'role' | 'cliente' | 'clave'; field: string };
   photo_upload: { result: 'ok' | 'error'; reason?: 'server' | 'network' };
+  // App instalable y push (SPEC 11, P6).
+  pwa_instalar: { resultado: 'aceptada' | 'rechazada' };
+  push_activar: { resultado: 'activado' | 'denegado' | 'error' };
 }
 
 export type AnalyticsEventName = keyof AnalyticsEvents;

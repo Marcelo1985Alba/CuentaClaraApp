@@ -1,0 +1,812 @@
+/* PWA, notificaciones y Mi cuenta (SPEC 11): la campana del toolbar y su panel (cc-centro-notificaciones), la banda
+   de estado de la app (cc-banda-app), el popup "Enviar anuncio" y la pantalla Mi cuenta. Globales por el budget de
+   10 kB por componente y porque el panel y el popup se dibujan fuera de app-root. Toda transition/animation usa
+   var(--ease-*) y var(--dur-*); con movimiento reducido la campana no se mece y el panel aparece sin escala (la
+   animación del popover la resuelve animacionPopup(), core/motion/popups.ts). */
+
+$radio-tarjeta: 14px;
+
+// ---------- Campana (F1) ----------
+
+.cc-campana {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+
+  // Se mece una vez cuando sube la cantidad (--dur-slow; VAIVEN_MS de centro-notificaciones.component.ts lo cubre).
+  &[data-sonando="si"] .cc-campana-boton .dx-icon {
+    transform-origin: 50% 12%;
+    animation: cc-campana-vaiven var(--dur-slow) var(--ease-out);
+  }
+}
+
+/* Abierta: el botón queda marcado como el de un menú desplegado (también con hover o foco). Le gana al terciario de
+   _botones.scss, que es (0,4,2). En claro --cc-boton-hover es el mismo gris del toolbar (1,0:1): lleva el 8 % del
+   texto, como la fila elegida del SPEC 10. */
+html[data-zona="app"] app-header .cc-campana[data-abierta="si"] dx-button.dx-button.cc-campana-boton {
+  background-color: var(--cc-boton-hover);
+}
+
+html[data-zona="app"] app-header[data-tema="claro"] .cc-campana[data-abierta="si"] dx-button.dx-button.cc-campana-boton {
+  background-color: color-mix(in srgb, var(--base-text-color) 8%, transparent);
+}
+
+// La cantidad, sobre la esquina del ícono: esmeralda de éxito con su texto (5,48:1 en claro y 9,29:1 en oscuro).
+.cc-campana-insignia {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  display: grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background-color: var(--cc-boton-exito);
+  color: var(--cc-boton-exito-texto);
+  box-shadow: 0 0 0 2px var(--base-bg);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  pointer-events: none;
+  animation: cc-insignia-entra var(--dur-base) var(--ease-out) both;
+}
+
+@keyframes cc-campana-vaiven {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+
+  20% {
+    transform: rotate(14deg);
+  }
+
+  40% {
+    transform: rotate(-10deg);
+  }
+
+  60% {
+    transform: rotate(6deg);
+  }
+
+  80% {
+    transform: rotate(-3deg);
+  }
+}
+
+@keyframes cc-insignia-entra {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// ---------- Panel (F2) ----------
+
+/* El popover sin flecha, como un menú: superficie de la app con borde y sombra. El contenido maneja su propio scroll
+   (la cabecera queda fija arriba). */
+.cc-notificaciones-popover {
+  .dx-popover-arrow {
+    display: none;
+  }
+
+  .dx-overlay-content {
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background-color: var(--base-bg);
+    box-shadow: var(--shadow-lift);
+  }
+
+  .dx-popup-content {
+    padding: 0;
+  }
+}
+
+/* La raíz de la plantilla es también .dx-template-wrapper: la regla de DevExtreme
+   `.dx-overlay-content .dx-popup-content > .dx-template-wrapper { display: flow-root }` (0,3,0) le ganaba a
+   `.cc-notificaciones` y el que scrolleaba era .dx-popup-content (la cabecera se iba con la lista y la rueda no
+   desplazaba nada). Con (0,4,0) la columna es flex: la cabecera queda fija y scrollea solo el cuerpo. */
+.cc-notificaciones-popover .dx-overlay-content .dx-popup-content > .cc-notificaciones {
+  display: flex;
+  flex-direction: column;
+  max-height: min(478px, calc(100dvh - 76px));
+  outline: none;
+}
+
+// Mismo alto con y sin "Marcar todas como leídas" (solo aparece con ítems): la lista no salta al terminar de cargar.
+.cc-notificaciones-cabecera {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 53px;
+  padding: 10px 8px 10px 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.cc-notificaciones .cc-notificaciones-titulo {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.cc-notificaciones-cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  .cc-estado {
+    padding: 24px 16px;
+  }
+
+  .cc-estado-ilustracion {
+    width: 96px;
+    height: 72px;
+  }
+
+  .cc-estado .cc-estado-titulo {
+    font-size: 15px;
+  }
+}
+
+.cc-notificaciones-esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.cc-notificaciones-esqueleto-fila {
+  display: block;
+  height: 44px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--base-text-color) 7%, transparent) 25%, color-mix(in srgb, var(--base-text-color) 14%, transparent) 50%, color-mix(in srgb, var(--base-text-color) 7%, transparent) 75%);
+  background-size: 200% 100%;
+  animation: cc-shimmer var(--dur-shimmer) var(--ease-in-out) infinite;
+}
+
+.cc-notificaciones-lista {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+
+// Cascada corta: cada página de 20 entra con hasta 8 pasos (--i lo pone el template).
+.cc-notificaciones-item {
+  animation: cc-fade-up var(--dur-base) var(--ease-out) both;
+  animation-delay: calc(var(--stagger-step) * min(var(--i, 0), 8));
+}
+
+.cc-notificacion {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 8px;
+  align-items: start;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 12px 16px;
+  border: 0;
+  background: none;
+  color: var(--base-text-color);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+
+  &:hover {
+    background-color: var(--cc-boton-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--dx-color-primary);
+    outline-offset: -2px;
+    animation: cc-focus-in var(--dur-base) var(--ease-out);
+  }
+}
+
+/* Abierto con el puntero, el foco igual va al primer ítem (F2), pero sin el anillo: si no, parece elegido. El anillo
+   vuelve con la primera tecla (centro-notificaciones.component.ts quita data-puntero). */
+.cc-notificaciones[data-puntero="si"] .cc-notificacion:focus-visible {
+  outline: none;
+  animation: none;
+}
+
+.cc-notificacion-icono {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background-color: color-mix(in srgb, var(--base-text-color) 6%, transparent);
+  color: var(--subtitle-text-color);
+
+  .dx-icon,
+  [class^="dx-icon-"] {
+    font-size: 16px;
+    line-height: 16px;
+  }
+}
+
+.cc-notificacion[data-tipo="ConceptosSinClasificar"] .cc-notificacion-icono {
+  background-color: color-mix(in srgb, var(--warning-color) 14%, transparent);
+  color: var(--cc-alerta-text);
+}
+
+.cc-notificacion[data-tipo="LiquidacionBorrada"] .cc-notificacion-icono {
+  background-color: color-mix(in srgb, var(--cc-danger-text) 10%, transparent);
+  color: var(--cc-danger-text);
+}
+
+.cc-notificacion.is-no-leida .cc-notificacion-icono {
+  color: var(--base-text-color);
+}
+
+.cc-notificacion-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* El título de un anuncio: un paso más que su mensaje (13 px) y en 600. Va en Inter: Plus Jakarta 600 a 14 px deja
+   espacios de 2,4 px entre palabras y se leía pegado (S11-D8). */
+.cc-notificacion-titulo {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.cc-notificacion-texto {
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+// No leída: el texto en semibold (en un anuncio ya lo es el título).
+.cc-notificacion.is-no-leida .cc-notificacion-texto {
+  font-weight: 600;
+}
+
+.cc-notificacion.is-no-leida[data-tipo="Anuncio"] .cc-notificacion-texto {
+  font-weight: 400;
+}
+
+.cc-notificacion-fecha {
+  color: var(--subtitle-text-color);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.cc-notificacion-punto {
+  width: 8px;
+  height: 8px;
+  margin-top: 12px;
+  border-radius: 50%;
+  background-color: var(--accent-color);
+}
+
+.cc-notificaciones .cc-notificaciones-error {
+  margin: 0;
+  padding: 8px 16px;
+  color: var(--cc-danger-text);
+  font-size: 13px;
+}
+
+.cc-notificaciones-mas {
+  display: flex;
+  justify-content: center;
+  padding: 8px 16px 16px;
+}
+
+// ---------- Banda de estado de la app (P5) ----------
+
+cc-banda-app.layout-banda {
+  display: block;
+  flex: none;
+}
+
+/* Fondo con el 15 % del color del aviso (se distingue de la página en los dos temas) y la línea de abajo en el color de
+   texto del aviso (--cc-banda-acento), que pasa 3:1 contra el fondo. */
+.cc-banda {
+  --cc-banda-color: var(--accent-color);
+  --cc-banda-acento: var(--accent-color);
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 44px;
+  padding: 6px var(--page-padding);
+  border-bottom: 1px solid var(--cc-banda-acento);
+  background-color: color-mix(in srgb, var(--cc-banda-color) 15%, var(--base-bg));
+  color: var(--base-text-color);
+  font-size: 13px;
+  animation: cc-banda-entra var(--dur-base) var(--ease-out) both;
+
+  .cc-banda-icono {
+    color: var(--cc-banda-acento);
+  }
+
+  &[data-tipo="sin-conexion"] {
+    --cc-banda-color: var(--warning-color);
+    --cc-banda-acento: var(--cc-alerta-text);
+  }
+
+  &[data-tipo="irrecuperable"] {
+    --cc-banda-color: var(--cc-danger-text);
+    --cc-banda-acento: var(--cc-danger-text);
+  }
+}
+
+/* En celulares, el texto corto y el aire de 16 px del toolbar: un renglón a 390 px (antes 2, y 3 a 320), así la banda
+   empuja menos el contenido. */
+.cc-banda-corto {
+  display: none;
+}
+
+@media (max-width: 599.98px) {
+  .cc-banda {
+    padding-inline: 16px;
+  }
+
+  .cc-banda-largo {
+    display: none;
+  }
+
+  .cc-banda-corto {
+    display: inline;
+  }
+}
+
+.cc-banda-icono {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+  line-height: 18px;
+}
+
+/* Los glifos de DevExtreme ("versión nueva", "irrecuperable") traen su propio tamaño de 14 px: igualan al SVG de
+   "Sin conexión" (S11-D7). */
+.cc-banda i.cc-banda-icono {
+  font-size: 18px;
+  line-height: 18px;
+}
+
+svg.cc-banda-icono {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cc-banda .cc-banda-texto {
+  flex: 1 1 240px;
+  margin: 0;
+  line-height: 1.45;
+}
+
+@keyframes cc-banda-entra {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// ---------- Enviar anuncio (F4) ----------
+
+.cc-anuncio-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  > dx-validation-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+
+.cc-anuncio-form .cc-anuncio-bajada {
+  margin: 0;
+  color: var(--subtitle-text-color);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+// Las opciones de "Para": como las del selector de cliente, con "Todos los clientes activos" en negrita.
+.cc-anuncio-para-lista .cc-anuncio-para-opcion {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &.is-especial {
+    font-weight: 600;
+  }
+}
+
+// Título y Mensaje: el editor con su contador abajo a la derecha.
+.cc-anuncio-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cc-anuncio-form :is(.cc-anuncio-contador, .cc-anuncio-contador-titulo) {
+  align-self: flex-end;
+  margin: 0;
+  color: var(--subtitle-text-color);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+
+  &[data-limite="si"] {
+    color: var(--cc-alerta-text);
+    font-weight: 600;
+  }
+}
+
+.cc-anuncio-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+// ---------- Mi cuenta (M2) ----------
+
+.cc-mi-cuenta {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 0 var(--page-padding) calc(var(--content-padding) * 2);
+}
+
+.cc-mi-cuenta-columna {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.cc-mi-cuenta-tarjetas {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cc-cuenta-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px 24px;
+  border-radius: $radio-tarjeta;
+
+  > .dx-validationgroup {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+}
+
+.cc-cuenta-cabecera {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cc-cuenta-tarjeta .cc-cuenta-titulo {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.cc-cuenta-tarjeta .cc-cuenta-bajada {
+  margin: 0;
+  color: var(--subtitle-text-color);
+  font-size: 13px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.cc-cuenta-foto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+
+  form-photo .photo {
+    border-radius: 50%;
+    background-color: color-mix(in srgb, var(--base-text-color) 6%, var(--base-bg));
+  }
+}
+
+.cc-cuenta-foto-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cc-cuenta-campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.cc-cuenta-datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--base-text-color) 3%, var(--base-bg));
+
+  dt {
+    color: var(--subtitle-text-color);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+}
+
+.cc-cuenta-tarjeta .cc-cuenta-nota {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  color: var(--subtitle-text-color);
+  font-size: 13px;
+  line-height: 1.5;
+
+  .dx-icon-lock,
+  .dx-icon-belloutline {
+    flex: none;
+    margin-top: 1px;
+    font-size: 16px;
+  }
+}
+
+.cc-cuenta-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+
+  &.cc-cuenta-acciones-inicio {
+    justify-content: flex-start;
+  }
+}
+
+.cc-cuenta-tarjeta .cc-cuenta-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--base-text-color) 3%, var(--base-bg));
+  font-size: 14px;
+  line-height: 1.5;
+
+  > [class^="dx-icon-"] {
+    flex: none;
+    margin-top: 2px;
+    color: var(--subtitle-text-color);
+    font-size: 16px;
+  }
+
+  > .dx-icon-check {
+    color: var(--accent-color);
+  }
+}
+
+.cc-cuenta-esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  span {
+    display: block;
+    height: 32px;
+    border-radius: 8px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--base-text-color) 7%, transparent) 25%, color-mix(in srgb, var(--base-text-color) 14%, transparent) 50%, color-mix(in srgb, var(--base-text-color) 7%, transparent) 75%);
+    background-size: 200% 100%;
+    animation: cc-shimmer var(--dur-shimmer) var(--ease-in-out) infinite;
+  }
+}
+
+.cc-cuenta-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  p {
+    margin: 0;
+    color: var(--cc-danger-text);
+    font-size: 14px;
+  }
+}
+
+.cc-cuenta-push {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+// El switch al lado de su etiqueta (no al otro extremo de la tarjeta); tocar la etiqueta también lo alterna.
+.cc-cuenta-push-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+}
+
+.cc-cuenta-push-etiqueta {
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+// Terciario con ícono: su ícono se alinea con el borde de la columna (el botón tiene 10 px de aire a la izquierda).
+.cc-cuenta-push dx-button.cc-cuenta-push-prueba {
+  margin-inline-start: -10px;
+}
+
+.cc-cuenta-tipos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cc-cuenta-tipos .cc-cuenta-tipos-titulo {
+  margin-bottom: 4px;
+  padding: 0;
+  color: var(--subtitle-text-color);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cc-cuenta-tipo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.cc-cuenta-tipo-nota {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--subtitle-text-color);
+  font-size: 12px;
+
+  .dx-icon-lock {
+    font-size: 14px;
+  }
+}
+
+/* "Contraseña cambiada" va marcada y deshabilitada (M2). Deshabilitada, la casilla de Fluent baja la opacidad (el tilde
+   quedaba en 2,5:1): se dibuja entera en el color de las bajadas, que pasa 4,5:1, así se lee como "siempre activo". */
+.cc-cuenta-tipo .dx-checkbox.dx-state-disabled.cc-cuenta-tipo-casilla {
+  opacity: 1;
+
+  .dx-checkbox-icon {
+    border-color: var(--subtitle-text-color);
+    background-color: transparent;
+    color: var(--subtitle-text-color);
+  }
+
+  .dx-checkbox-text {
+    color: var(--subtitle-text-color);
+  }
+}
+
+@media (max-width: 599.98px) {
+  .cc-mi-cuenta {
+    padding: 0 16px 16px;
+  }
+
+  .cc-cuenta-tarjeta {
+    padding: 16px;
+  }
+
+  .cc-cuenta-campos,
+  .cc-cuenta-datos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cc-cuenta-push-fila {
+    min-height: 40px;
+  }
+}
+
+// ---------- Movimiento reducido y colores forzados ----------
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-campana[data-sonando="si"] .cc-campana-boton .dx-icon,
+  .cc-campana-insignia,
+  .cc-notificaciones-esqueleto-fila,
+  .cc-cuenta-esqueleto span {
+    /* stylelint-disable-next-line declaration-no-important */
+    animation-name: none !important;
+  }
+
+  .cc-notificaciones-item,
+  .cc-banda {
+    /* stylelint-disable-next-line declaration-no-important */
+    animation-duration: 0s !important;
+    /* stylelint-disable-next-line declaration-no-important */
+    animation-delay: 0s !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .cc-campana-insignia {
+    border: 1px solid CanvasText;
+    background-color: Canvas;
+    color: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .cc-notificacion-punto {
+    background-color: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .cc-notificaciones-popover .dx-overlay-content,
+  .cc-banda,
+  .cc-cuenta-tarjeta .cc-cuenta-aviso,
+  .cc-cuenta-datos {
+    border: 1px solid CanvasText;
+  }
+
+  .cc-notificacion:focus-visible {
+    outline-color: Highlight;
+  }
+
+  // El SVG de la banda conservaba el color del aviso (Chrome le da preserve-parent-color): va en el color del texto.
+  .cc-banda .cc-banda-icono {
+    color: CanvasText;
+    forced-color-adjust: none;
+  }
+}

@@ -1,0 +1,123 @@
+<!-- Con qué se abrió (S11-10): el Enter de dx-button dispara un click() sintético, así que se mira la última entrada. -->
+<span
+  #ancla
+  class="cc-campana"
+  [attr.data-sonando]="sonando ? 'si' : null"
+  [attr.data-abierta]="abierto ? 'si' : 'no'"
+  (pointerdown)="registrarEntrada(true)"
+  (keydown)="registrarEntrada(false)"
+>
+  <dx-button stylingMode="text" icon="belloutline" [elementAttr]="atributosBoton" (onClick)="alternar()"></dx-button>
+  <span *ngIf="noLeidas > 0" class="cc-campana-insignia" aria-hidden="true">{{ insignia }}</span>
+</span>
+
+<dx-popover
+  [target]="ancla"
+  [visible]="abierto"
+  [width]="ancho"
+  [maxHeight]="480"
+  [showTitle]="false"
+  [shading]="false"
+  [hideOnOutsideClick]="cerrarAlTocarFuera"
+  [hideOnParentScroll]="false"
+  [animation]="animacion"
+  [position]="posicion"
+  [wrapperAttr]="{ class: 'cc-notificaciones-popover' }"
+  (visibleChange)="alCambiarVisible($event)"
+  (onShown)="alMostrar()"
+  (onHidden)="alOcultar()"
+>
+  <div
+    *dxTemplate="let datos of 'content'"
+    #panel
+    class="cc-notificaciones"
+    role="dialog"
+    tabindex="-1"
+    [attr.aria-labelledby]="idTitulo"
+    [attr.data-puntero]="conPuntero ? 'si' : null"
+    (keydown)="alTeclear($event)"
+    (focusout)="alSalirFoco($event)"
+  >
+    <header class="cc-notificaciones-cabecera">
+      <h2 class="cc-notificaciones-titulo" [id]="idTitulo" i18n>Notificaciones</h2>
+      <!-- Solo con ítems: vacío o con error no hay nada que marcar. -->
+      <dx-button
+        *ngIf="items.length"
+        text="Marcar todas como leídas"
+        i18n-text
+        stylingMode="text"
+        [disabled]="noLeidas === 0"
+        [elementAttr]="{ class: 'cc-notificaciones-todas' }"
+        (onClick)="marcarTodas()"
+      ></dx-button>
+    </header>
+
+    <div class="cc-notificaciones-cuerpo">
+      <div *ngIf="cargando && !items.length" class="cc-notificaciones-esqueleto" aria-hidden="true">
+        <span *ngFor="let i of [0, 1, 2]" class="cc-notificaciones-esqueleto-fila"></span>
+      </div>
+
+      <cc-estado-vacio
+        *ngIf="!cargando && error !== null && !items.length"
+        tipo="error"
+        titulo="No pudimos cargar las notificaciones."
+        i18n-titulo
+        [texto]="error"
+      >
+        <dx-button
+          text="Reintentar"
+          i18n-text
+          icon="refresh"
+          stylingMode="outlined"
+          [elementAttr]="{ class: 'cc-notificaciones-reintentar' }"
+          (onClick)="cargar()"
+        ></dx-button>
+      </cc-estado-vacio>
+
+      <cc-estado-vacio
+        *ngIf="!cargando && error === null && !items.length"
+        tipo="vacio"
+        titulo="No tenés notificaciones."
+        i18n-titulo
+        texto="Acá vas a ver lo que pase en tu cuenta."
+        i18n-texto
+      ></cc-estado-vacio>
+
+      <ul *ngIf="items.length" class="cc-notificaciones-lista" [attr.aria-label]="textos.lista">
+        <li *ngFor="let n of items; let i = index; trackBy: porId" class="cc-notificaciones-item" [style.--i]="i % paginaTamano">
+          <button
+            type="button"
+            class="cc-notificacion"
+            [class.is-no-leida]="!n.leida"
+            [attr.data-tipo]="n.tipo"
+            [attr.data-id]="n.id"
+            (click)="abrir(n)"
+          >
+            <span class="cc-notificacion-icono" aria-hidden="true"><i class="dx-icon-{{ icono(n) }}"></i></span>
+            <span class="cc-notificacion-cuerpo">
+              <span *ngIf="titulo(n) as tituloAnuncio" class="cc-notificacion-titulo">{{ tituloAnuncio }}</span>
+              <span class="cc-notificacion-texto">{{ texto(n) }}</span>
+              <time class="cc-notificacion-fecha" [attr.datetime]="n.fecha" [attr.title]="fechaHora(n.fecha)">{{ relativo(n.fecha) }}</time>
+            </span>
+            <span *ngIf="!n.leida" class="cc-notificacion-punto"><span class="cc-sr-only">{{ textos.sinLeer }}</span></span>
+          </button>
+        </li>
+      </ul>
+
+      <p *ngIf="error !== null && items.length" class="cc-notificaciones-error" role="alert" i18n>
+        No pudimos cargar más notificaciones.
+      </p>
+
+      <div *ngIf="items.length && items.length < total" class="cc-notificaciones-mas">
+        <!-- No se deshabilita mientras carga (perdía el foco, S11-D4): cambia el texto y queda aria-busy (S11-E4). -->
+        <dx-button
+          [text]="cargando ? textoCargandoMas : textoCargarMas"
+          stylingMode="outlined"
+          [attr.aria-busy]="cargando || null"
+          [elementAttr]="{ class: 'cc-notificaciones-cargar-mas' }"
+          (onClick)="cargarMas()"
+        ></dx-button>
+      </div>
+    </div>
+  </div>
+</dx-popover>

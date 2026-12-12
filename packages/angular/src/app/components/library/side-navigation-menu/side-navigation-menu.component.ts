@@ -275,7 +275,10 @@ export class SideNavigationMenuComponent implements OnChanges, AfterViewInit, On
         (instancia as unknown as { option(nombre: string, valor: unknown): void }).option('focusedElement', nodo);
       }
     } else {
+      // Pantalla fuera del menú (Mi cuenta): sin selección ni foco guardado. Si no, el nodo de la pantalla anterior
+      // conservaba .dx-state-focused y quedaba resaltado (una pastilla clara sobre el marino).
       instancia.unselectAll();
+      (instancia as unknown as { option(nombre: string, valor: unknown): void }).option('focusedElement', null);
     }
     this.ubicarIndicador();
   }

@@ -5,6 +5,7 @@ import { licenseKey } from '../devextreme-license';
 import { AnalyticsService } from './core/analytics/analytics.service';
 import { prefersReducedMotion } from './core/motion/reduced-motion';
 import { configurarPopups } from './core/motion/popups';
+import { ActualizacionesService } from './core/pwa/actualizaciones.service';
 
 @Component({
   selector: 'app-root',
@@ -23,13 +24,16 @@ export class AppComponent implements OnDestroy {
               private themeService: ThemeService,
               private screen: ScreenService,
               public appInfo: AppInfoService,
-              analytics: AnalyticsService) {
+              analytics: AnalyticsService,
+              actualizaciones: ActualizacionesService) {
     config({ licenseKey });
     // Animación común de los popups y de los diálogos de confirm() (SPEC 07, C7).
     configurarPopups();
     themeService.setAppTheme();
     // GA4 espera al consentimiento del cartel de cookies (SPEC 02, P4).
     analytics.init();
+    // Versiones nuevas de la app (SPEC 11, P5): desde el arranque, así no se pierde una que llegue en el login.
+    actualizaciones.iniciar();
 
   }
 

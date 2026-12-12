@@ -329,7 +329,7 @@ test.describe('SPEC 06: layout', () => {
 
     // Logout y login: el estado del sidebar sobrevive.
     await page.locator('.layout-header .user-button').click();
-    await page.locator('.user-info-list .dx-list-item').first().click();
+    await page.locator('.user-info-list .dx-list-item').filter({ hasText: 'Cerrar sesión' }).click();
     await expect(page).toHaveURL(/#\/auth\/login/);
     const inputs = page.locator('.login-form .dx-texteditor-input');
     await inputs.nth(0).fill('demo.user');
@@ -495,11 +495,14 @@ test.describe('SPEC 06: toolbar', () => {
     await expect(ubicacion.locator('.cc-toolbar-pantalla')).toBeVisible();
   });
 
-  test('sin buscador ni campana', async ({ page }) => {
+  test('sin buscador ni la campana de la plantilla', async ({ page }) => {
     await abrir(page, 'liquidaciones/importar', { usuario: DEMO_ADMIN });
     await expect(toolbar(page)).toBeVisible();
     await expect(page.locator('app-header .global-search-box')).toHaveCount(0);
-    await expect(page.locator('app-header .dx-icon-belloutline, app-header .dx-badge')).toHaveCount(0);
+    // La única campana es la del centro de notificaciones (SPEC 11), con su propia insignia (no .dx-badge).
+    await expect(page.locator('app-header .dx-badge')).toHaveCount(0);
+    await expect(page.locator('app-header .dx-icon-belloutline')).toHaveCount(1);
+    await expect(page.locator('app-header cc-centro-notificaciones .dx-icon-belloutline')).toHaveCount(1);
   });
 
   for (const [caso, imageUrl] of [['vacía', ''], ['con 404', 'http://localhost:4300/no-existe-avatar.png']]) {
@@ -521,7 +524,7 @@ test.describe('SPEC 06: toolbar', () => {
   });
 
   for (const [usuario, rol] of [[DEMO_ADMIN, 'Administrador'], [DEMO_USER, 'Cliente']] as const) {
-    test(`menú de usuario: nombre, email y rol (${rol}); "Cerrar sesión" primero`, async ({ page }) => {
+    test(`menú de usuario: nombre, email y rol (${rol}); "Mi cuenta" primero y "Cerrar sesión" al final`, async ({ page }) => {
       const logout: string[] = [];
       await abrir(page, 'liquidaciones/importar', { usuario }, {
         'POST /api/Users/logout': async (route) => {
@@ -535,9 +538,10 @@ test.describe('SPEC 06: toolbar', () => {
       await expect(info.locator('.user-name')).toHaveText('Demo User');
       await expect(info.locator('.user-email')).toHaveText('demo@example.com');
       await expect(info.locator('.user-rol')).toHaveText(rol);
-      const primero = page.locator('.user-info-list .dx-list-item').first();
-      await expect(primero).toHaveText('Cerrar sesión');
-      await primero.click();
+      // SPEC 11 (M1): "Mi cuenta" va primero; "Instalar app" solo aparece si el navegador ofrece instalarla.
+      const items = page.locator('.user-info-list .dx-list-item');
+      await expect(items).toHaveText(['Mi cuenta', 'Cambiar contraseña', 'Cerrar sesión']);
+      await items.last().click();
       await expect(page).toHaveURL(/#\/auth\/login/);
       expect(logout).toEqual(['logout']);
     });

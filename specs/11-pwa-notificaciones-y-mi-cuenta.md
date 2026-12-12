@@ -665,9 +665,7 @@ No se corrió el agente `verificador-spec`.
     - `ngsw.json` con `dataGroups` vacío;
     - el service worker controla `/es/`, `Page.getInstallabilityErrors` da vacío (Chrome con perfil persistente) y el login abre sin conexión.
 
-**Pendiente (a mano):**
-- en Azure, entrar con un usuario real, activar el push en Mi cuenta y tocar "Enviar una de prueba" (no hay credenciales de producción para automatizarlo);
-- tocar una notificación del sistema: Playwright no puede hacer clic en las del sistema operativo. Lo que abre el clic (el enlace del payload) sí se verificó.
+**Prueba a mano en Azure (2026-12-12, hecha por el usuario):** activó el push en Mi cuenta con su usuario real, probó "Enviar una de prueba" y confirmó que todo funciona. Era lo que no se podía automatizar: no hay credenciales de producción, y Playwright no puede hacer clic en las notificaciones del sistema operativo.
 
 ## Riesgos
 

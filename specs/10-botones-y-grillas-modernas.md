@@ -1,6 +1,6 @@
 # SPEC 10 — Botones y grillas modernas
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 02, SPEC 05, SPEC 06, SPEC 07, SPEC 09
 > **Fecha:** 2026-12-11
 > **Objetivo:** Rediseñar con Impeccable los botones y las grillas de las pantallas internas (primario azul marino, una jerarquía de botones fija y grillas sobrias con filas de 44 px) para que se vean modernos y profesionales en los dos temas, sin cambiar funciones ni el login.
@@ -374,7 +374,9 @@ No se corrió el agente `verificador-spec`.
   - filtros alineados (177–209 px);
   - borde inferior de los filtros en `#64748B`.
 
-**Pendiente:** repetir `npm run e2e` completo con los últimos cambios (formato de fechas, columna Cuenta, bordes y switch de los filtros, y presión con movimiento reducido). La corrida se cortó por falta de memoria en la PC antes de empezar: Playwright no pudo abrir su worker.
+**Lo que quedaba pendiente (cerrado el 2026-12-12):** repetir `npm run e2e` completo con los últimos cambios (formato de fechas, columna Cuenta, bordes y switch de los filtros, y presión con movimiento reducido). La primera vez la corrida se cortó por falta de memoria en la PC antes de empezar.
+- Se repitió durante el SPEC 11, con este spec y aquel juntos: **297 tests pasan** (18,5 min), incluidos los 29 de `e2e/botones-grillas.spec.ts`.
+- Está publicado en Azure con el despliegue del SPEC 11 (commit `5903193`).
 
 ## Riesgos
 

@@ -1,9 +1,14 @@
 // Paleta de marca CuentaClara (SPEC 02): "Esmeralda + azul marino".
 
-// Única fuente de los colores: la usan los bundles de DevExtreme (dx-theme-*.scss),
+// Única fuente de los colores: la usan los temas de DevExtreme (los genera tools/temas/generar.mjs, SPEC 12),
 
 // los tokens propios (variables-mixin.scss) y la paleta de gráficos (theme/viz-palette.ts).
+@use "sass:list";
 @use "sass:map";
+
+// Configuración del módulo (SPEC 12). Se fija la primera vez que se carga el módulo, con `@use "palette" with (...)`: - $acento: el generador compila DevExtreme una vez por acento; los tokens propios siempre salen con "esmeralda" en :root y con los demás en bloques html[data-acento] (variables-mixin.scss). - $contraste: las hojas de alto contraste (variables-*-contrast.scss y los temas generados de alto contraste).
+$acento: "esmeralda" !default;
+$contraste: false !default;
 
 $cc-primary: #059669;
 $cc-primary-hover: #047857;
@@ -23,12 +28,37 @@ $cc-primary-deep: #064e3b;
 
 // Neutros slate para etiquetas, íconos y deshabilitados (SPEC 03, I4). Sin ellos, Fluent los deriva aclarando u oscureciendo el texto azul marino y quedan grises azulados (#37549a, #5c7daa, #93a7d8).
 
-// Contrastes de texto sobre la superficie de cada modo (WCAG 2.1 AA, 4,5:1): label claro #475569 7,58:1 y oscuro #94a3b8 6,96:1; accent-text claro #047857 5,48:1 (el #059669 queda en 3,76:1) y oscuro #34d399 9,29:1.
+// Acentos (SPEC 12, A1): el primero es el de la marca y el predeterminado. Los ids son los de ACENTOS (core/apariencia/acentos.ts) y los del enum Acento de la API, en el mismo orden: `npm run temas` lo verifica. - light: "accent" es el relleno (3:1 o más sobre #f1f5f9 y sobre el blanco); "accent-text" y "accent-hover", el texto (5,36:1 a 7,90:1 sobre el blanco, igual que el blanco sobre él). "relleno-hover" y "relleno-activo" son los pasos más oscuros de un relleno con texto blanco (--cc-acento-relleno, en los dos modos). - dark: "accent" es a la vez relleno y texto (5,98:1 a 11,16:1 sobre #0f172a y #020617); "accent-hover", un paso más claro. El valor oscuro es también el del sidebar, que es siempre azul marino (--cc-acento-sobre-marino).
+$cc-acentos: (
+  "esmeralda": (
+    "light": ("accent": $cc-primary, "accent-hover": $cc-primary-hover, "accent-text": $cc-primary-hover, "relleno-hover": $cc-primary-strong, "relleno-activo": $cc-primary-deep),
+    "dark": ("accent": $cc-primary-dark, "accent-hover": #6ee7b7, "accent-text": $cc-primary-dark),
+  ),
+  "cian": (
+    "light": ("accent": #0891b2, "accent-hover": #0e7490, "accent-text": #0e7490, "relleno-hover": #155e75, "relleno-activo": #164e63),
+    "dark": ("accent": #22d3ee, "accent-hover": #67e8f9, "accent-text": #22d3ee),
+  ),
+  "azul": (
+    "light": ("accent": #2563eb, "accent-hover": #1d4ed8, "accent-text": #1d4ed8, "relleno-hover": #1e40af, "relleno-activo": #1e3a8a),
+    "dark": ("accent": #60a5fa, "accent-hover": #93c5fd, "accent-text": #60a5fa),
+  ),
+  "indigo": (
+    "light": ("accent": #4f46e5, "accent-hover": #4338ca, "accent-text": #4338ca, "relleno-hover": #3730a3, "relleno-activo": #312e81),
+    "dark": ("accent": #818cf8, "accent-hover": #a5b4fc, "accent-text": #818cf8),
+  ),
+  "violeta": (
+    "light": ("accent": #7c3aed, "accent-hover": #6d28d9, "accent-text": #6d28d9, "relleno-hover": #5b21b6, "relleno-activo": #4c1d95),
+    "dark": ("accent": #a78bfa, "accent-hover": #c4b5fd, "accent-text": #a78bfa),
+  ),
+  "grafito": (
+    "light": ("accent": #64748b, "accent-hover": #475569, "accent-text": #475569, "relleno-hover": #334155, "relleno-activo": #1e293b),
+    "dark": ("accent": #94a3b8, "accent-hover": #cbd5e1, "accent-text": #94a3b8),
+  ),
+);
+
+// Contrastes de texto sobre la superficie de cada modo (WCAG 2.1 AA, 4,5:1): label claro #475569 7,58:1 y oscuro #94a3b8 6,96:1. El acento ("accent", "accent-hover", "accent-text") sale de $cc-acentos, salvo en los modos de alto contraste, que tienen uno fijo.
 $cc-modes: (
   "light": (
-    "accent": $cc-primary,
-    "accent-hover": $cc-primary-hover,
-    "accent-text": $cc-primary-hover,
     "bg": #f1f5f9,
     "surface": #fff,
     "text": $cc-navy,
@@ -58,9 +88,6 @@ $cc-modes: (
     "boton-exito-texto": #fff,
   ),
   "dark": (
-    "accent": $cc-primary-dark,
-    "accent-hover": #6ee7b7,
-    "accent-text": $cc-primary-dark,
     "bg": #020617,
     "surface": $cc-navy,
     "text": #e2e8f0,
@@ -88,6 +115,74 @@ $cc-modes: (
     "boton-peligro-suave": #450a0a,
     "boton-exito": #34d399,
     "boton-exito-texto": #0f172a,
+  ),
+  // Alto contraste (SPEC 12, C1): texto de 7:1 o más y bordes de 4,5:1 o más. Acento fijo (ignora el elegido): azul #1e40af en claro (8,72:1 sobre el blanco y con texto blanco) y amarillo #facc15 en oscuro (13,71:1 sobre el negro y con texto negro).
+  "light-contrast": (
+    "accent": #1e40af,
+    "accent-hover": #1e3a8a,
+    "accent-text": #1e40af,
+    "relleno-hover": #1e3a8a,
+    "relleno-activo": #172554,
+    "bg": #fff,
+    "surface": #fff,
+    "text": #000,
+    "border": #4b5563,
+    "label": #374151,
+    "icon": #374151,
+    "disabled": #6b7280,
+    "success-text": #14532d,
+    "danger-text": #991b1b,
+    "warning-text": #92400e,
+    "glass": 100%,
+    "boton-primario": #000,
+    "boton-primario-hover": #1f2937,
+    "boton-primario-activo": #111827,
+    "boton-primario-texto": #fff,
+    "boton-borde": #4b5563,
+    "boton-borde-hover": #1f2937,
+    "boton-borde-fuerte": #374151,
+    "boton-anillo": #000,
+    "boton-secundario-texto": #000,
+    "boton-terciario-texto": #1f2937,
+    "boton-hover": #e5e7eb,
+    "boton-peligro": #991b1b,
+    "boton-peligro-hover": #7f1d1d,
+    "boton-peligro-suave": #fef2f2,
+    "boton-exito": #14532d,
+    "boton-exito-texto": #fff,
+  ),
+  "dark-contrast": (
+    "accent": #facc15,
+    "accent-hover": #fde047,
+    "accent-text": #facc15,
+    "bg": #000,
+    "surface": #000,
+    "text": #fff,
+    "border": #9ca3af,
+    "label": #d1d5db,
+    "icon": #d1d5db,
+    "disabled": #9ca3af,
+    "success-text": #86efac,
+    "danger-text": #fca5a5,
+    // Naranja, no amarillo: el amarillo es el acento fijo (foco y selección). #fb923c da 9,28:1 sobre el negro.
+    "warning-text": #fb923c,
+    "glass": 100%,
+    "boton-primario": #fff,
+    "boton-primario-hover": #e5e7eb,
+    "boton-primario-activo": #d1d5db,
+    "boton-primario-texto": #000,
+    "boton-borde": #9ca3af,
+    "boton-borde-hover": #d1d5db,
+    "boton-borde-fuerte": #d1d5db,
+    "boton-anillo": #fff,
+    "boton-secundario-texto": #fff,
+    "boton-terciario-texto": #e5e7eb,
+    "boton-hover": #1f2937,
+    "boton-peligro": #991b1b,
+    "boton-peligro-hover": #7f1d1d,
+    "boton-peligro-suave": #450a0a,
+    "boton-exito": #86efac,
+    "boton-exito-texto": #000,
   ),
 );
 
@@ -135,7 +230,23 @@ $cc-status: (
   ),
 );
 
-// Devuelve un color de la paleta para el modo ("light" | "dark").
+$claves-acento: ("accent", "accent-hover", "accent-text", "relleno-hover", "relleno-activo");
+
+// Los colores de un modo ("light" | "dark"), o los de su versión de alto contraste si el módulo se configuró con $contraste.
+@function modo($mode) {
+  @return map.get($cc-modes, if($contraste, "#{$mode}-contrast", $mode));
+}
+
+// Devuelve un color de la paleta para el modo ("light" | "dark"). El acento sale de $acento, salvo con alto contraste.
 @function cc($mode, $name) {
-  @return map.get(map.get($cc-modes, $mode), $name);
+  @if not $contraste and list.index($claves-acento, $name) {
+    @return acento($acento, $mode, $name);
+  }
+
+  @return map.get(modo($mode), $name);
+}
+
+// Un color de un acento ("esmeralda", "cian"...) en un modo: "accent", "accent-hover" o "accent-text".
+@function acento($id, $mode, $name) {
+  @return map.get(map.get(map.get($cc-acentos, $id), $mode), $name);
 }

@@ -1,0 +1,242 @@
+/* Alto contraste (SPEC 12, C2 y C3). Solo lo incluyen variables-light-contrast.scss y variables-dark-contrast.scss,
+   después de los tokens: estas reglas existen únicamente en los bundles theme-light-contrast / theme-dark-contrast,
+   que están activos solo con data-contraste="alto". Por eso no hace falta preguntar por el atributo: `html` adelante
+   solo sube la especificidad sobre las reglas globales (styles.scss).
+
+   Todo va dentro de (forced-colors: none): con los colores forzados del sistema rigen sus propias reglas (C4). */
+
+@use "palette";
+
+@mixin reglas($mode) {
+  $oscuro: $mode == "dark";
+  $acento: palette.cc($mode, "accent");
+  $texto: palette.cc($mode, "text");
+  $superficie: palette.cc($mode, "surface");
+  $borde: palette.cc($mode, "border");
+  $etiqueta: palette.cc($mode, "label");
+  $peligro: palette.cc($mode, "danger-text");
+
+  @media (forced-colors: none) {
+
+    // ---------- Foco: 3 px en el acento de alto contraste ----------
+
+    html a:focus-visible,
+    html button:focus-visible,
+    html [role="button"]:focus-visible,
+    html .dx-button:focus-visible,
+    html .dx-checkbox:focus-visible,
+    html .dx-switch:focus-visible,
+    html .dx-buttongroup:focus-visible,
+    html .dx-scrollable-container:focus-visible,
+    html .dx-tabs:focus-visible .dx-tab.dx-state-focused,
+    html input[type="radio"]:focus-visible {
+      outline-width: 3px;
+      outline-color: $acento;
+    }
+
+    /* Lo que dibuja su propio anillo (SPEC 12, S12-D5): la tarjeta de procesadora, las de rol y las celdas de grilla. */
+    html .cc-procesadora-card:has(.cc-procesadora-select:focus-visible)::before,
+    html .cc-rol-tarjeta:focus-visible {
+      outline-width: 3px;
+      outline-color: $acento;
+    }
+
+    html .dx-datagrid .dx-datagrid-headers.dx-state-focused .dx-header-row td:focus {
+      outline-width: 3px;
+      outline-color: $acento;
+      outline-offset: -3px;
+    }
+
+    html .dx-datagrid-focus-overlay::after {
+      height: 3px;
+      background-color: $acento;
+    }
+
+    html .cc-sidebar .dx-treeview:focus-visible .dx-treeview-node.dx-state-focused > .dx-treeview-item,
+    html .cc-sidebar .dx-treeview:has(:focus-visible) .dx-treeview-node.dx-state-focused > .dx-treeview-item,
+    html .cc-sidebar-rail:focus-visible,
+    html .cc-sidebar a:focus-visible {
+      outline-width: 3px;
+    }
+
+    // ---------- Sin transparencias ----------
+
+    html .cc-toolbar {
+      background-color: $superficie;
+      backdrop-filter: none;
+      border-bottom-color: $borde;
+    }
+
+    html app-header.layout-header[data-scroll="si"] .cc-toolbar {
+      box-shadow: none;
+    }
+
+    // ---------- Sidebar: plano (negro en oscuro, blanco en claro), sin aurora ni grano, indicador del acento ----------
+
+    // Las variables de _navegacion.scss: los dos atributos le ganan a html[data-tema="claro"] de ese archivo.
+    html[data-tema][data-contraste="alto"] {
+      --cc-sb-fondo: #{$superficie};
+      --cc-sb-texto: #{$texto};
+      --cc-sb-texto-fuerte: #{$texto};
+      --cc-sb-texto-tenue: #{$texto};
+      --cc-sb-activo: #{$acento};
+      --cc-sb-activo-texto: #{$acento};
+      --cc-sb-linea: #{if($oscuro, #6b7280, $borde)};
+      --cc-sb-hover: #{if($oscuro, #1f2937, #e5e7eb)};
+      --cc-sb-barra: #{$borde};
+    }
+
+    html .cc-sidebar {
+      border-right-color: $borde;
+    }
+
+    html .cc-sidebar-fondo,
+    html .cc-sidebar::after {
+      display: none;
+    }
+
+    html .cc-nav-indicador {
+      background: transparent;
+      box-shadow: inset 0 0 0 2px $acento;
+    }
+
+    html .cc-sidebar:not(.cc-indicador-listo) .dx-treeview .dx-treeview-node.dx-state-selected > .dx-treeview-item {
+      background-color: transparent;
+      box-shadow: inset 0 0 0 2px $acento;
+    }
+
+    // ---------- Enlaces subrayados ----------
+
+    html .layout-contenido a:not(.dx-button):not([role="button"]),
+    html .dx-overlay-wrapper a:not(.dx-button):not([role="button"]),
+    html .auth-panel a:not(.dx-button):not([role="button"]),
+    html .policy-content a:not(.dx-button):not([role="button"]) {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    // ---------- Grillas: hover al 10 % y la fila elegida con la barra de 3 px ----------
+
+    html[data-zona="app"] .cc-grilla {
+      --cc-grilla-hover: #{color-mix(in srgb, $texto 10%, transparent)};
+      --cc-grilla-elegida: #{color-mix(in srgb, $texto 14%, transparent)};
+    }
+
+    html[data-zona="app"] .cc-grilla-zona > .cc-grilla {
+      --cc-grilla-hover: #{color-mix(in srgb, $texto 10%, $superficie)};
+      --cc-grilla-elegida: #{color-mix(in srgb, $texto 14%, $superficie)};
+
+      /* El marco va sobre el contenido, no sobre la caja, que llega hasta el pie: si no, debajo de la última fila quedaba
+         un rectángulo vacío (SPEC 12, S12-D3; la superficie termina en la última fila desde el SPEC 10). */
+      .dx-datagrid-headers {
+        border: 1px solid $borde;
+        border-radius: 14px 14px 0 0;
+      }
+
+      .dx-datagrid-rowsview .dx-data-row > td:first-child,
+      .dx-datagrid-rowsview .dx-virtual-row > td:first-child {
+        border-left: 1px solid $borde;
+      }
+
+      .dx-datagrid-rowsview .dx-data-row > td:last-child,
+      .dx-datagrid-rowsview .dx-virtual-row > td:last-child {
+        border-right: 1px solid $borde;
+      }
+    }
+
+    html[data-zona="app"] .cc-grilla-zona > .cc-grilla .dx-datagrid-rowsview .dx-data-row:has(+ .dx-freespace-row) > td {
+      border-bottom: 1px solid $borde;
+    }
+
+    // ---------- Chips: texto en el color de texto, borde de 1 px en el color del tipo ----------
+
+    html .cc-chip-tipo {
+      border-color: var(--cc-chip-color);
+      color: $texto;
+
+      &::before {
+        background-color: var(--cc-chip-color);
+      }
+    }
+
+    html .cc-chip-rol,
+    html .cc-chip-rol[data-rol="Admin"] {
+      color: $texto;
+    }
+
+    html .cc-chip-rol {
+      border-color: $borde;
+    }
+
+    html .cc-chip-rol[data-rol="Admin"] {
+      border-color: var(--cc-esmeralda-texto);
+    }
+
+    html .cc-chip-estado {
+      border-color: var(--cc-success-text);
+      color: $texto;
+
+      &::before {
+        background-color: var(--cc-success-text);
+      }
+
+      &[data-estado="suspendido"] {
+        border-color: var(--cc-alerta-text);
+        color: $texto;
+
+        &::before {
+          background-color: var(--cc-alerta-text);
+        }
+      }
+    }
+
+    html .cc-chip-accion {
+      border-color: var(--cc-chip-accion);
+      color: $texto;
+    }
+
+    // ---------- Tarjetas y paneles: borde de 1 px a 4,5:1 o más ----------
+
+    html .cc-cuenta-tarjeta,
+    html .cc-usuario-tarjeta,
+    html .cc-rol-tarjeta,
+    html .cc-procesadora-card,
+    html .cc-wizard-panel,
+    html .cc-liq-panel,
+    html .cc-usuario-panel,
+    html .cc-kpi,
+    html .cc-banda-lectura,
+    html .cc-importar-sin-cliente,
+    html .cc-ficha-archivo {
+      border-color: $borde;
+    }
+
+    // ---------- /auth/* (C3): el formulario en alto contraste; la marca, marina y quieta ----------
+
+    html .auth-shell,
+    html .auth-shell[data-tema="oscuro"] {
+      --auth-panel-bg: #{$superficie};
+      --auth-fondo-celular: #{$superficie};
+      --auth-texto: #{$texto};
+      --auth-texto-sec: #{$etiqueta};
+      --auth-enlace: #{$acento};
+      --auth-borde-campo: #{$borde};
+      --auth-error-bg: #{$superficie};
+      --auth-error-borde: #{$peligro};
+      --auth-error-texto: #{$peligro};
+      --auth-aurora-suave: transparent;
+      --auth-borde-vivo-1: #{$acento};
+      --auth-borde-vivo-2: #{$texto};
+    }
+
+    html .auth-aurora,
+    html .auth-marca::after,
+    html cc-auth-escena {
+      display: none;
+    }
+
+    html .escena {
+      backdrop-filter: none;
+    }
+  }
+}

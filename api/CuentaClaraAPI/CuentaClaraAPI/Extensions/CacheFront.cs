@@ -6,7 +6,8 @@ namespace CuentaClara.API.Extensions
 {
     /// <summary>
     /// Caché HTTP del front publicado en wwwroot (SPEC 11, P7). Lo que decide qué versión corre (index.html, los
-    /// archivos del service worker y el manifest) se revalida siempre; los .js y .css con hash en el nombre no
+    /// archivos del service worker y el manifest) se revalida siempre, igual que los bundles de alto contraste (SPEC 12),
+    /// que se cargan aparte y no llevan hash; los .js y .css con hash en el nombre no
     /// cambian nunca y se guardan un año. El resto queda como lo sirve UseStaticFiles (ETag y Last-Modified).
     /// </summary>
     public static partial class CacheFront
@@ -24,6 +25,8 @@ namespace CuentaClara.API.Extensions
             "safety-worker.js",
             "worker-basic.min.js",
             "manifest.webmanifest",
+            "theme-light-contrast.css",
+            "theme-dark-contrast.css",
         };
 
         /// <summary>

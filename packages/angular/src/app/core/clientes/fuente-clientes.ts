@@ -3,6 +3,7 @@ import CustomStore from 'devextreme/data/custom_store';
 import DataSource from 'devextreme/data/data_source';
 import type { LoadOptions } from 'devextreme/common/data';
 import { EstadoCliente, IClienteResumen, nombreConEstado } from './cliente';
+import { IdAcento } from '../apariencia/apariencia';
 import { ClientesService } from './clientes.service';
 
 /**
@@ -14,6 +15,8 @@ export interface OpcionCliente {
   nombre: string;
   activo?: boolean;
   especial?: boolean;
+  /** Color del cliente (SPEC 12, I3): el punto de la opción. */
+  acento?: IdAcento | null;
 }
 
 /** Cuántos clientes trae cada búsqueda (SPEC 09, F2: `take=20&orden=nombre`). */
@@ -31,10 +34,12 @@ export interface OpcionesFuenteClientes {
   estado?: EstadoCliente;
   /** Se llama con el `total` de cada carga sin búsqueda (cuántos clientes hay en ese estado). */
   alContar?: (total: number) => void;
+  /** Se llama con los clientes de cada carga (el selector actualiza el nombre y el color del cliente elegido). */
+  alCargar?: (lista: OpcionCliente[]) => void;
 }
 
-function opcionDe(cliente: Pick<IClienteResumen, 'id' | 'nombre' | 'activo'>): OpcionCliente {
-  return { id: cliente.id, nombre: cliente.nombre, activo: cliente.activo };
+function opcionDe(cliente: Pick<IClienteResumen, 'id' | 'nombre' | 'activo' | 'acento'>): OpcionCliente {
+  return { id: cliente.id, nombre: cliente.nombre, activo: cliente.activo, acento: cliente.acento ?? null };
 }
 
 /** Texto de la opción: los suspendidos dicen "(suspendido)". */
@@ -72,6 +77,7 @@ export function crearFuenteClientes(clientes: ClientesService, opciones: Opcione
           if (!busqueda) {
             opciones.alContar?.(pagina.total);
           }
+          opciones.alCargar?.(lista);
           return [...fijas, ...lista];
         } catch {
           return fijas;

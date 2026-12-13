@@ -142,7 +142,10 @@ export const ANILLO: { cx: number; cy: number; radio: number; trazo: number; des
  * - `.cc-splash-simbolo` mide lo que la caja del símbolo (el SVG del tilde) y centra el logo terminado; mientras
  *   gira, `--cc-splash-desvio` lo corre para que el anillo completo quede centrado. `--cc-splash-origen` es el
  *   centro del anillo dentro de esa caja (para escalar desde ahí al salir del botón del login).
- * El script solo lee el tema guardado por ThemeService; si no hay o falla, queda el claro.
+ * El script lee la apariencia guardada (SPEC 12, I5): `cc-apariencia` o, si no existe, `app-theme` de antes. Resuelve
+ * `Sistema` y el alto contraste "según el sistema" con matchMedia, pone `data-tema` y `data-contraste` en el
+ * #cc-splash, actualiza <meta name="theme-color"> (T6) y, con alto contraste, pide ya su bundle (`inject: false`):
+ * AparienciaService encuentra ese <link> y no lo vuelve a pedir. Si algo falla, queda lo del sistema.
  */
 function bloqueSplash() {
   const [x1, y1, x2, y2] = SIMBOLO.caja;
@@ -166,9 +169,26 @@ function bloqueSplash() {
     '    </div>',
     '    <script>',
     '      (function () {',
-    "        var tema = 'claro';",
-    "        try { if (localStorage.getItem('app-theme') === 'dark') { tema = 'oscuro'; } } catch (e) { /* sin acceso: claro */ }",
-    "        document.getElementById('cc-splash').setAttribute('data-tema', tema);",
+    "        var a = null;",
+    "        try {",
+    "          a = JSON.parse(localStorage.getItem('cc-apariencia') || 'null');",
+    "          if (!a) { var viejo = localStorage.getItem('app-theme'); a = { modo: viejo === 'dark' ? 'Oscuro' : viejo === 'light' ? 'Claro' : 'Sistema' }; }",
+    "        } catch (e) { /* sin acceso: lo del sistema */ }",
+    '        a = a || {};',
+    "        var q = function (c) { try { return window.matchMedia(c).matches; } catch (e) { return false; } };",
+    "        var oscuro = a.modo === 'Oscuro' || (a.modo !== 'Claro' && q('(prefers-color-scheme: dark)'));",
+    "        var alto = a.altoContraste === true || (a.altoContraste !== false && q('(prefers-contrast: more)'));",
+    "        var splash = document.getElementById('cc-splash');",
+    "        splash.setAttribute('data-tema', oscuro ? 'oscuro' : 'claro');",
+    "        var barra = document.querySelector('meta[name=\"theme-color\"]');",
+    "        if (barra) { barra.setAttribute('content', alto ? (oscuro ? '#000000' : '#FFFFFF') : (oscuro ? '#0F172A' : '#FFFFFF')); }",
+    '        if (alto) {',
+    "          splash.setAttribute('data-contraste', 'alto');",
+    "          var hoja = document.createElement('link');",
+    "          hoja.rel = 'stylesheet';",
+    "          hoja.href = 'theme-' + (oscuro ? 'dark' : 'light') + '-contrast.css';",
+    '          document.head.appendChild(hoja);',
+    '        }',
     '      })();',
     '    </script>',
     '    <!-- cc-splash:fin -->',

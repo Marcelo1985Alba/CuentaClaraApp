@@ -898,3 +898,91 @@ Después de la DESPUÉS 2 se corrigieron E1 a E4 (ver abajo), cada uno con su e2
 | S11-E2 | Un 500 mostraba el mensaje de la excepción, en inglés ("An exception has been raised…"), en la campana, en "Marcar todas" y en el anuncio | P2 | Corregido | `ErrorHandlerMiddleware` responde un texto fijo en el 500 (el detalle queda en el log; test xUnit), y el front usa `mensajeError()` (`core/avisos/mensaje-error.ts`: mensaje propio para sin conexión y 5xx). |
 | S11-E3 | El foco caía a `<body>` en "Quitar foto" (desaparece), en "Enviar una de prueba" (se deshabilitaba) y en "Guardar" después del éxito | P3 | A medias | "Quitar foto" pasa el foco a "Cambiar foto"; "Enviar una de prueba" no se deshabilita (lleva `aria-busy`). "Guardar" se deshabilita sin cambios a propósito (S11-16); Chrome conserva el punto de partida y el Tab siguiente cae bien. |
 | S11-E4 | "Cargar más" no mostraba nada mientras cargaba | P3 | Corregido | Dice "Cargando…" y lleva `aria-busy`. |
+
+## SPEC 12 — Tema y colores
+
+### Método
+
+Fecha: 2026-12-12.
+- **ANTES (M1):** `critique` y `audit` de Mi cuenta y del toolbar (el botón de tema de la plantilla), en claro y oscuro, a 1440×900 y 390×844.
+- **DESPUÉS (M2):**
+  - `critique` de Mi cuenta (con "Apariencia") y del menú "Apariencia";
+  - `audit` de las 7 pantallas del SPEC 10 en alto contraste claro, alto contraste oscuro y violeta oscuro (y violeta claro, de yapa);
+  - `polish` de "Apariencia", del menú y del campo "Color";
+  - `detect --json` sobre los 9 templates tocados.
+- **Corridas delegadas, de solo lectura**, con `critique-rubric.md`, `critique.md` y `audit.md`. La revisión de diseño se cerró antes de leer el detector.
+- **Evidencia:** `ng serve` (configuración e2e) con la API mockeada por `e2e/support.ts`, en Chrome real, con 147 capturas y un medidor propio:
+  - contraste de cada texto contra su fondo efectivo, componiendo las capas con alfa;
+  - bordes de editores, secundarios, separadores y tarjetas;
+  - búsqueda de los esmeraldas (`#059669`, `#047857`, `#34D399`, `#6EE7B7`) en todas las propiedades de color, incluidos `::before` y `::after`;
+  - foco: ancho, offset y contraste, con Tab real.
+- **No se hizo:**
+  - no se usaron lectores de pantalla reales;
+  - no se probaron `forced-colors: active` ni el zoom al 200 %;
+  - las 7 pantallas a 390 se revisaron solo en capturas.
+- Las capturas y los informes quedaron fuera del repo.
+
+### Puntaje
+
+| | Antes | Después | Meta |
+| --- | :---: | :---: | :---: |
+| Critique de Mi cuenta + menú "Apariencia" (Nielsen) | 30/40 | **36/40** | 32 |
+| Audit de Mi cuenta + toolbar | 15/20 | **17/20** | — |
+| Audit de las 7 pantallas, alto contraste claro | — | **18/20** | 18 |
+| Audit de las 7 pantallas, alto contraste oscuro | — | **18/20** | 18 |
+| Audit de las 7 pantallas, violeta oscuro | — | **19/20** | 18 |
+| P0 / P1 en los temas pedidos | 0 / 0 | **0 / 0** | 0 / 0 |
+| `detect --json` sobre los templates | 0 | **0** | no sumar |
+
+- **Critique (DESPUÉS).** Visibilidad 3, mundo real 4, control 4, consistencia 4, prevención 3, reconocimiento 3, flexibilidad 4, estética 4, recuperación 4 y ayuda 3. Reconocimiento y ayuda quedaban en 3 por la falta de tooltip (S12-F2) y por la bajada de Mi cuenta (S12-D8), que después se corrigieron.
+- **Audit de las 7 pantallas.** Alto contraste: accesibilidad 4, rendimiento 4, theming 3 (D3 y D4), responsive 3 e integridad 4. Violeta oscuro: theming 4, porque no quedó ningún esmeralda fuera de lo que A3 deja fijo (logo, chip Admin, chip Venta, gráficos y muestras).
+- **Mediciones del DESPUÉS:**
+  - en alto contraste, textos de 7:1 o más (la cifra de 24 px del KPI de pendientes en claro da 6,27:1, que es texto grande), bordes de 7,56:1 o más y foco de 3 px;
+  - en violeta oscuro, el texto más bajo da 5,46:1 y el foco, de 6,1 a 7,1:1.
+- **Después del DESPUÉS** se corrigieron D1 a D8 y los detalles de polish de abajo, cada uno con su comprobación en el e2e cuando era medible. No se volvió a puntuar.
+
+### Hallazgos del ANTES
+
+| N° | Hallazgo | Sev. | Estado | Acción o motivo |
+| --- | --- | :---: | --- | --- |
+| S12-F1 | Sin "Según el sistema": quien nunca eligió veía claro con el sistema en oscuro | P2 | Corregido | Modo `Sistema` por defecto, con `prefers-color-scheme` en vivo. |
+| S12-F2 | El botón de tema no decía el estado ni tenía tooltip, y el ícono mostraba el destino | P2 | Corregido | Botón "Apariencia" con menú (`menuitemradio`); el ícono muestra el modo en uso y el tooltip dice cuál es y si sale del sistema ("Apariencia: oscuro, según el sistema"). |
+| S12-F3 | La apariencia no estaba en Mi cuenta | P2 | Corregido | Sección "Apariencia" entre Notificaciones y App, y "Más opciones de apariencia" en el menú. |
+| S12-F4 | Sin alto contraste | P2 | Corregido | Bundles de alto contraste y `prefers-contrast: more`. |
+| S12-F5 | El tema vivía en el navegador; en una PC compartida se heredaba | P3 | Corregido | Se guarda en la cuenta; `pendiente.usuarioId` evita la herencia. |
+| S12-F6 | En claro, el hover de los botones del toolbar no se veía (1,00:1) | P3 | Corregido | En el toolbar claro, `--cc-boton-hover` es el texto al 8 %. e2e. |
+| S12-F7 | El lector de pantalla no confirmaba el cambio | P3 | A medias | El estado está en `aria-checked` y en los radios de Mi cuenta, y el tooltip pasa a ser la descripción del botón. Elegir en el menú lo cierra sin anunciar: es el patrón de un menú. |
+| S12-F8 | `theme-color` fijo | P3 | Corregido | Sigue al modo y al alto contraste. |
+| S12-F9 | Otra pestaña no se enteraba | P3 | Corregido | Evento `storage`. e2e. |
+| S12-F10 | El anillo de foco quedaba pegado al avatar (y en alto contraste se montaba sobre él) | P3 | Corregido | 4 px más de aire antes del menú de usuario, desde 400 px de ancho. |
+| S12-F11 | El Admin no distinguía en qué cliente operaba | P3 | Corregido | La app toma el color del cliente, con el punto en el selector y en la grilla. |
+| S12-F12 | Mi cuenta no podía llevar a una sección | P3 | Corregido | `?seccion=apariencia`, con `scroll-margin-top` para que el título no quede debajo del encabezado (D2). |
+| S12-F13 | El Admin leía que sus datos "los cambia un administrador" | P3 | Corregido | "Estos datos se cambian en Administración › Usuarios." e2e. |
+
+### Hallazgos del DESPUÉS
+
+| N° | Hallazgo | Sev. | Estado | Acción o motivo |
+| --- | --- | :---: | --- | --- |
+| S12-D1 | La etiqueta flotante del campo enfocado usaba el relleno del acento: 3,77:1 con esmeralda y 3,68:1 con cian a 10 px. Venía de antes del spec (el Fluent compilado ya lo hacía), y el SPEC 12 lo extendía a cian | P1 (anterior) | Corregido | En claro, la etiqueta enfocada, los enlaces de grilla y el "texto de acento" de DevExtreme usan `--accent-color` (5,36:1 o más con los 6 acentos; `_accesibilidad.scss`). e2e con esmeralda y cian. |
+| S12-D2 | "Más opciones de apariencia" a 390 dejaba el título enfocado debajo del encabezado sticky | P2 | Corregido | `scroll-margin-top: 96px` en las tarjetas de Mi cuenta. El e2e comprueba con `elementFromPoint` que nada lo tape, a 1440 y a 390. |
+| S12-D3 | Alto contraste: el borde de la grilla llegaba hasta el pie y dejaba un marco vacío (regresión de S10-F9) | P3 | Corregido | El marco va en el encabezado, los costados de las filas y el pie de la última fila. |
+| S12-D4 | Alto contraste: el chip Admin y las acciones sobre clientes tomaban el acento fijo, y en oscuro el ámbar y el acento eran el mismo amarillo (1,16:1) | P3 | Corregido | `--cc-esmeralda-texto` es `success-text` con alto contraste, y el ámbar del alto contraste oscuro pasa a naranja `#FB923C` (9,28:1 sobre el negro). |
+| S12-D5 | Alto contraste: el foco de 3 px no llegaba a la tarjeta de procesadora, las tarjetas de rol ni las celdas de grilla | P3 | Corregido | Sumados a las reglas de foco de `_alto-contraste.scss` (los encabezados con `outline-offset: -3px` y la celda enfocada con la línea de 3 px). |
+| S12-D6 | Los nombres sin punto de color quedaban 18 px corridos | P3 | Corregido | El lugar del punto se reserva siempre (`.cc-punto-color-vacio`, oculto). |
+| S12-D7 | `theme-*-contrast.css` se publicaba sin hash ni `Cache-Control` | P3 | Corregido | `CacheFront` los revalida (`no-cache`, con ETag); test xUnit. |
+| S12-D8 | La bajada de Mi cuenta no nombraba la apariencia | P3 | Corregido | "Tus datos, la seguridad, los avisos y cómo se ve CuentaClara." |
+
+También, a partir de las capturas del DESPUÉS: en el alto contraste oscuro, el avatar, las iniciales de la foto y la insignia de la campana salían en el azul del claro (2,1:1 sobre el negro). Ahora usan el amarillo fijo con texto negro (`--cc-acento-relleno-texto`).
+
+### Polish
+
+- **Aplicados:**
+  - tooltip del botón "Apariencia";
+  - aire entre el botón y el avatar;
+  - las muestras de acento en columnas parejas (en Mi cuenta, en el panel de 460 px y a 390);
+  - los radios del alto contraste uno debajo del otro por debajo de 480 px;
+  - el borde de las tarjetas de modo con `--cc-boton-borde`, para que se lean como control.
+- **No aplicados:**
+  - el ícono propio para "Según el sistema" en el botón: el I1 del spec pide el ícono del modo resuelto, y el tooltip ya lo dice;
+  - la altura pareja de las tarjetas de modo a 390 y la diagonal de la miniatura "Sistema": son detalles visuales sin impacto en el uso.
+- **Fuera de alcance (anterior al spec):** en Importar, el círculo de las tarjetas de procesadora sin elegir casi no se ve en oscuro (1,2–1,7:1). La tarjeta se reconoce por su texto.

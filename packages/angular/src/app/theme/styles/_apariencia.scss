@@ -1,0 +1,590 @@
+/* Apariencia (SPEC 12): el menú "Apariencia" del toolbar (theme-switcher), la sección de Mi cuenta
+   (cc-apariencia-ajustes), las muestras de color (cc-selector-acento) y el punto del color de un cliente. Globales por
+   el budget de 10 kB por componente y porque el menú se dibuja fuera de app-root. Toda transition usa var(--ease-*) y
+   var(--dur-*). Los colores salen de las variables del tema: siguen al modo, al acento y al alto contraste. */
+
+$radio-tarjeta: 14px;
+
+// ---------- Botón y menú del toolbar (I1) ----------
+
+.cc-apariencia-ancla {
+  display: inline-flex;
+  flex: none;
+}
+
+/* Abierto: el botón queda marcado como el de la campana (mismo criterio y especificidad, _notificaciones.scss). */
+html[data-zona="app"] app-header .cc-apariencia-ancla[data-abierta="si"] dx-button.dx-button.cc-apariencia-boton {
+  background-color: var(--cc-boton-hover);
+}
+
+html[data-zona="app"] app-header[data-tema="claro"] .cc-apariencia-ancla[data-abierta="si"] dx-button.dx-button.cc-apariencia-boton {
+  background-color: color-mix(in srgb, var(--base-text-color) 8%, transparent);
+}
+
+.cc-apariencia-popover {
+  .dx-popover-arrow {
+    display: none;
+  }
+
+  .dx-overlay-content {
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background-color: var(--base-bg);
+    box-shadow: var(--shadow-lift);
+  }
+
+  .dx-popup-content {
+    padding: 0;
+  }
+}
+
+.cc-apariencia-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 232px;
+  padding: 6px;
+  outline: none;
+}
+
+.cc-apariencia-opcion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--base-text-color);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--base-text-color) 6%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--dx-color-primary);
+    outline-offset: -2px;
+  }
+
+  .dx-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+    line-height: 16px;
+    color: var(--subtitle-text-color);
+  }
+}
+
+.cc-apariencia-icono-sistema {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--subtitle-text-color);
+
+  circle {
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.5;
+  }
+
+  path {
+    fill: currentcolor;
+  }
+}
+
+.cc-apariencia-opcion-texto {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+// La opción elegida: el texto en semibold y la tilde en el color del acento (el estado no depende solo del color).
+.cc-apariencia-check {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--accent-color);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  visibility: hidden;
+}
+
+.cc-apariencia-opcion[aria-checked="true"] {
+  font-weight: 600;
+
+  .cc-apariencia-check {
+    visibility: visible;
+  }
+}
+
+.cc-apariencia-separador {
+  height: 1px;
+  margin: 6px 4px;
+  background-color: var(--border-color);
+}
+
+// ---------- Sección "Apariencia" de Mi cuenta (I2) ----------
+
+.cc-ap {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.cc-ap-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+// Le gana a `.content h3` de styles.scss (0,1,1).
+.cc-ap .cc-ap-subtitulo {
+  margin: 0;
+  color: var(--base-text-color);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  word-spacing: normal;
+}
+
+.cc-ap-bajada {
+  margin: -4px 0 0;
+  color: var(--subtitle-text-color);
+  font-size: 13px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+// El radio nativo queda dentro de su etiqueta, invisible pero enfocable: la tarjeta o la muestra lo representan.
+.cc-ap-radio,
+.cc-acento-radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+// Modo: 3 tarjetas con una miniatura del tema.
+.cc-ap-modos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cc-ap-modo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 8px 10px;
+  border: 1px solid var(--cc-boton-borde, var(--border-color));
+  border-radius: 12px;
+  background-color: var(--base-bg);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+
+  &:hover {
+    border-color: var(--cc-boton-borde-hover, var(--border-color));
+  }
+
+  &:has(.cc-ap-radio:checked) {
+    border-color: var(--accent-color);
+    box-shadow: inset 0 0 0 1px var(--accent-color);
+  }
+
+  &:has(.cc-ap-radio:focus-visible) {
+    outline: 2px solid var(--dx-color-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* La miniatura dibuja el tema que representa (no el actual): colores fijos de la paleta, con el acento elegido en la
+   barra. "Según el sistema" se parte en diagonal: claro arriba a la izquierda, oscuro abajo a la derecha. */
+.cc-ap-miniatura {
+  --mini-fondo: #f1f5f9;
+  --mini-tarjeta: #fff;
+  --mini-linea: #cbd5e1;
+
+  display: flex;
+  height: 64px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--mini-fondo);
+
+  &[data-miniatura="oscuro"] {
+    --mini-fondo: #020617;
+    --mini-tarjeta: #0f172a;
+    --mini-linea: #334155;
+  }
+
+  &[data-miniatura="sistema"] {
+    background: linear-gradient(135deg, #f1f5f9 50%, #020617 50%);
+
+    .cc-ap-mini-tarjeta {
+      background: linear-gradient(135deg, #fff 50%, #0f172a 50%);
+    }
+
+    .cc-ap-mini-linea {
+      background: linear-gradient(135deg, #cbd5e1 50%, #334155 50%);
+    }
+  }
+}
+
+.cc-ap-mini-lado {
+  flex: none;
+  width: 18%;
+  background-color: #0f172a;
+}
+
+.cc-ap-mini-cuerpo {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  padding: 7px;
+}
+
+.cc-ap-mini-barra {
+  width: 34%;
+  height: 5px;
+  border-radius: 3px;
+  background-color: var(--cc-acento-relleno);
+}
+
+.cc-ap-mini-tarjeta {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px;
+  border-radius: 4px;
+  background: var(--mini-tarjeta);
+}
+
+.cc-ap-mini-linea {
+  width: 80%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--mini-linea);
+}
+
+.cc-ap-mini-linea-corta {
+  width: 50%;
+}
+
+.cc-ap-modo-pie {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 2px;
+}
+
+// El círculo del radio: vacío o con el punto (el estado no depende solo del borde de la tarjeta).
+.cc-ap-modo-marca {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--cc-boton-borde-fuerte, var(--border-color));
+  border-radius: 50%;
+  background-color: var(--base-bg);
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.cc-ap-radio:checked ~ .cc-ap-modo-pie .cc-ap-modo-marca {
+  border-color: var(--accent-color);
+  box-shadow: inset 0 0 0 3px var(--base-bg), inset 0 0 0 8px var(--accent-color);
+}
+
+.cc-ap-modo-nombre {
+  overflow: hidden;
+  color: var(--base-text-color);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+}
+
+.cc-ap-radio:checked ~ .cc-ap-modo-pie .cc-ap-modo-nombre {
+  font-weight: 600;
+}
+
+// Alto contraste: 3 radios en fila, con el mismo círculo que las tarjetas del modo.
+.cc-ap-contraste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+/* En celulares chicos, uno debajo del otro: en fila, "Desactivado" quedaba solo en una segunda línea. */
+@media (max-width: 479.98px) {
+  .cc-ap-contraste {
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+
+.cc-ap-opcion {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  color: var(--base-text-color);
+  font-size: 13px;
+  cursor: pointer;
+
+  &:has(.cc-ap-radio:focus-visible) .cc-ap-modo-marca {
+    outline: 2px solid var(--dx-color-primary);
+    outline-offset: 2px;
+  }
+
+  &:hover .cc-ap-modo-marca {
+    border-color: var(--base-text-color);
+  }
+}
+
+.cc-ap-radio:checked ~ .cc-ap-modo-marca {
+  border-color: var(--accent-color);
+  box-shadow: inset 0 0 0 3px var(--base-bg), inset 0 0 0 8px var(--accent-color);
+}
+
+.cc-ap-radio:checked ~ .cc-ap-opcion-texto {
+  font-weight: 600;
+}
+
+.cc-ap-nota {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  color: var(--subtitle-text-color);
+  font-size: 13px;
+  line-height: 1.5;
+
+  .dx-icon-info {
+    flex: none;
+    margin-top: 2px;
+    font-size: 14px;
+  }
+}
+
+// ---------- Muestras de color (cc-selector-acento; I2 e I3) ----------
+
+/* Columnas parejas (en el panel de 460 px y a 390 px las filas alineaban mal): la primera opción, que lleva más texto,
+   corta en dos líneas como las demás. */
+.cc-acentos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 12px 4px;
+}
+
+.cc-acento-opcion {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 2px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.cc-acento-muestra {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--cc-boton-borde-fuerte, var(--border-color));
+  border-radius: 50%;
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+
+  // "Sin color": vacía y tachada.
+  &[data-vacia="si"] {
+    background: linear-gradient(135deg, transparent calc(50% - 1px), var(--cc-boton-borde-fuerte, var(--border-color)) calc(50% - 1px), var(--cc-boton-borde-fuerte, var(--border-color)) calc(50% + 1px), transparent calc(50% + 1px));
+  }
+
+  // La tilde de la elegida: blanca sobre los colores de claro, marina sobre los de oscuro (más claros).
+  &::after {
+    content: "";
+    width: 6px;
+    height: 11px;
+    margin-top: -3px;
+    border: solid #fff;
+    border-width: 0 2px 2px 0;
+    opacity: 0;
+    transform: rotate(45deg) scale(0.6);
+    transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+  }
+}
+
+html[data-tema="oscuro"] .cc-acento-muestra::after {
+  border-color: #0f172a;
+}
+
+.cc-acento-muestra[data-vacia="si"]::after {
+  border-color: var(--base-text-color);
+}
+
+.cc-acento-opcion:hover .cc-acento-muestra {
+  transform: scale(1.06);
+}
+
+.cc-acento-radio:checked + .cc-acento-muestra {
+  box-shadow: 0 0 0 2px var(--base-bg), 0 0 0 4px var(--base-text-color);
+
+  &::after {
+    opacity: 1;
+    transform: rotate(45deg) scale(1);
+  }
+}
+
+.cc-acento-radio:focus-visible + .cc-acento-muestra {
+  outline: 2px solid var(--dx-color-primary);
+  outline-offset: 5px;
+}
+
+.cc-acento-nombre {
+  color: var(--subtitle-text-color);
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.cc-acento-radio:checked ~ .cc-acento-nombre {
+  color: var(--base-text-color);
+  font-weight: 600;
+}
+
+.cc-acentos[aria-readonly="true"] .cc-acento-opcion {
+  cursor: default;
+}
+
+// ---------- Punto del color de un cliente (I3) ----------
+
+.cc-punto-color-vacio {
+  visibility: hidden;
+}
+
+.cc-punto-color {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border: 1px solid var(--cc-boton-borde-fuerte, var(--border-color));
+  border-radius: 50%;
+  vertical-align: 0;
+}
+
+// En la marca del selector: en la esquina del ícono, recortado con el fondo.
+.cc-selector-cliente-marca .cc-selector-cliente-punto {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  margin: 0;
+  box-shadow: 0 0 0 2px var(--base-bg);
+}
+
+.cc-sidebar .cc-selector-cliente-marca .cc-selector-cliente-punto {
+  box-shadow: 0 0 0 2px var(--cc-sb-fondo);
+}
+
+.cc-selector-cliente-lista .cc-selector-cliente-opcion {
+  display: flex;
+  align-items: center;
+
+  .cc-punto-color {
+    margin-right: 8px;
+  }
+
+  .cc-selector-cliente-opcion-texto {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.cc-cliente-color-dato {
+  display: flex;
+  align-items: center;
+}
+
+// Campo "Color" de cliente-panel.
+.cc-cliente-color {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cc-cliente-color-titulo {
+  margin: 0;
+  color: var(--texteditor-label-color, var(--subtitle-text-color));
+  font-size: 12px;
+  font-weight: 600;
+}
+
+// Con alto contraste el foco mide 3 px (C2): los radios están ocultos y el anillo lo dibuja lo que los representa.
+html[data-contraste="alto"] {
+  .cc-acento-radio:focus-visible + .cc-acento-muestra,
+  .cc-ap-modo:has(.cc-ap-radio:focus-visible),
+  .cc-ap-opcion:has(.cc-ap-radio:focus-visible) .cc-ap-modo-marca,
+  .cc-apariencia-opcion:focus-visible {
+    outline-width: 3px;
+  }
+}
+
+// ---------- Movimiento reducido y colores forzados ----------
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-acento-muestra,
+  .cc-acento-muestra::after,
+  .cc-ap-modo,
+  .cc-ap-modo-marca,
+  .cc-apariencia-opcion {
+    transition: none;
+  }
+
+  .cc-acento-opcion:hover .cc-acento-muestra {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .cc-acento-muestra,
+  .cc-punto-color {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+  }
+
+  .cc-acento-radio:checked + .cc-acento-muestra {
+    box-shadow: 0 0 0 2px Canvas, 0 0 0 4px Highlight;
+  }
+
+  .cc-ap-modo:has(.cc-ap-radio:checked),
+  .cc-ap-radio:checked ~ .cc-ap-modo-pie .cc-ap-modo-marca,
+  .cc-ap-radio:checked ~ .cc-ap-modo-marca {
+    border-color: Highlight;
+  }
+
+  .cc-apariencia-check {
+    stroke: CanvasText;
+  }
+}

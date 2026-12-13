@@ -267,7 +267,7 @@ test.describe('Marca: pantalla de carga', () => {
     expect(parseFloat(cierres[0].desvio)).toBe(0);
   });
 
-  test('sin app-theme: fondo #F1F5F9 (tema claro, el default de ThemeService)', async ({ page }) => {
+  test('sin app-theme: fondo #F1F5F9 (tema claro: "Según el sistema" con prefers-color-scheme light)', async ({ page }) => {
     await setupPage(page);
     await preparar(page);
     await demorarApp(page);

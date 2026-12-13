@@ -58,13 +58,13 @@ export class ClienteSeleccionadoService implements OnDestroy {
 
   /**
    * Elige un cliente (`null`: "Todos los clientes") sin preguntar a las guardias. Devuelve si cambió el id. Con el
-   * mismo id y otro nombre, actualiza el nombre guardado.
+   * mismo id y otro nombre o color, actualiza lo guardado (el color lo aplica AparienciaService, SPEC 12 I3).
    */
   elegir(cliente: IClienteElegido | null): boolean {
-    const nuevo = cliente ? { id: cliente.id, nombre: cliente.nombre } : null;
+    const nuevo = cliente ? { id: cliente.id, nombre: cliente.nombre, acento: cliente.acento ?? null } : null;
     const anterior = this.elegido.value;
     const cambia = (anterior?.id ?? null) !== (nuevo?.id ?? null);
-    if (!cambia && (anterior?.nombre ?? '') === (nuevo?.nombre ?? '')) {
+    if (!cambia && (anterior?.nombre ?? '') === (nuevo?.nombre ?? '') && (anterior?.acento ?? null) === (nuevo?.acento ?? null)) {
       return false;
     }
     guardarClienteElegido(nuevo);
@@ -72,7 +72,7 @@ export class ClienteSeleccionadoService implements OnDestroy {
     return cambia;
   }
 
-  /** Si el cliente elegido es este, actualiza su nombre (después de renombrarlo en Clientes). */
+  /** Si el cliente elegido es este, actualiza su nombre y su color (después de editarlo en Clientes). */
   renombrar(cliente: IClienteElegido): void {
     if (this.elegido.value?.id === cliente.id) {
       this.elegir(cliente);

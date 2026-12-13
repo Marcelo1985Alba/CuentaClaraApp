@@ -20,6 +20,9 @@ import { IApiResponseData } from 'src/app/core/models/response/response';
 import { mensajeApi } from 'src/app/core/liquidaciones/liquidaciones.service';
 import { formatFechaHora } from 'src/app/core/liquidaciones/liquidaciones.formato';
 import { BotonEstadoModule, EstadoBoton } from '../../utils/boton-estado/boton-estado.component';
+import { OpcionAcentoNula, SelectorAcentoModule } from '../../utils/selector-acento/selector-acento.component';
+import { claveAcento, nombreAcento } from 'src/app/core/apariencia/acentos';
+import { IdAcento } from 'src/app/core/apariencia/apariencia';
 
 export type ModoClientePanel = 'ver' | 'editar' | 'alta';
 
@@ -34,6 +37,8 @@ interface FormularioCliente {
   cuit: string;
   emailContacto: string;
   notas: string;
+  /** Color (SPEC 12, I3): `null` es "Sin color". */
+  acento: IdAcento | null;
 }
 
 type AccionCliente = 'alta' | 'editar' | 'suspender' | 'reactivar' | 'borrar' | 'detalle';
@@ -110,6 +115,7 @@ export class ClientePanelComponent implements OnChanges, OnDestroy {
     activo: $localize`Activo`,
     suspendido: $localize`Suspendido`,
     sinCargas: $localize`Sin cargas todavía`,
+    sinColor: $localize`Sin color`,
     noBorrar: $localize`Solo se puede borrar un cliente sin usuarios ni liquidaciones. Suspendelo en lugar de borrarlo.`,
   };
 
@@ -171,7 +177,20 @@ export class ClientePanelComponent implements OnChanges, OnDestroy {
   }
 
   private static formularioVacio(): FormularioCliente {
-    return { nombre: '', cuit: '', emailContacto: '', notas: '' };
+    return { nombre: '', cuit: '', emailContacto: '', notas: '', acento: null };
+  }
+
+  /** La opción "Sin color" del campo Color. */
+  get opcionSinColor(): OpcionAcentoNula {
+    return { nombre: this.textos.sinColor, muestra: null };
+  }
+
+  nombreColor(acento: IdAcento | null | undefined): string {
+    return acento ? nombreAcento(acento) : this.textos.sinColor;
+  }
+
+  muestraColor(acento: IdAcento): string {
+    return `var(--cc-muestra-${claveAcento(acento)})`;
   }
 
   /** CUIT opcional: vacío vale; con valor, 11 dígitos y el verificador. */
@@ -268,6 +287,7 @@ export class ClientePanelComponent implements OnChanges, OnDestroy {
       cuit: f.cuit?.trim() ? f.cuit.trim() : null,
       emailContacto: f.emailContacto?.trim() ? f.emailContacto.trim() : null,
       notas: f.notas?.trim() ? f.notas.trim() : null,
+      acento: f.acento ?? null,
     };
     const alta = this.modo === 'alta';
     const id = this.cliente?.id;
@@ -465,6 +485,7 @@ export class ClientePanelComponent implements OnChanges, OnDestroy {
       cuit: c.cuit ? formatoCuit(c.cuit) : '',
       emailContacto: c.emailContacto ?? '',
       notas: c.notas ?? '',
+      acento: c.acento ?? null,
     };
   }
 
@@ -517,6 +538,7 @@ export class ClientePanelComponent implements OnChanges, OnDestroy {
     DxValidatorModule,
     DxValidationGroupModule,
     BotonEstadoModule,
+    SelectorAcentoModule,
   ],
   declarations: [ClientePanelComponent],
   exports: [ClientePanelComponent],

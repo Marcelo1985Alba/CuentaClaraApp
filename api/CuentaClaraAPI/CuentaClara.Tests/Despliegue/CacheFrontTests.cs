@@ -21,6 +21,7 @@ namespace CuentaClara.Tests.Despliegue
                          "index.html", "es/index.html", "es/ngsw.json", "es/ngsw-worker.js", "es/safety-worker.js",
                          "es/worker-basic.min.js", "es/manifest.webmanifest", "es/main.0123456789abcdef.js",
                          "es/styles.fedcba9876543210.css", "es/chunk-ABCD1234.js", "es/main.js", "es/theme-light.css",
+                         "es/theme-light-contrast.css", "es/theme-dark-contrast.css",
                          "es/assets/icons/icon-192.png", "uploads/users/foto.png"
                      })
             {
@@ -59,6 +60,8 @@ namespace CuentaClara.Tests.Despliegue
         [InlineData("/es/safety-worker.js")]
         [InlineData("/es/worker-basic.min.js")]
         [InlineData("/es/manifest.webmanifest")]
+        [InlineData("/es/theme-light-contrast.css")] // SPEC 12: inject: false, sin hash
+        [InlineData("/es/theme-dark-contrast.css")]
         public async Task LoQueDecideLaVersionSeRevalidaSiempre(string ruta)
         {
             var respuesta = await PedirAsync(ruta);

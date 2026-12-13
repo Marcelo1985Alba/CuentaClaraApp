@@ -7,7 +7,7 @@ import { LogoModule } from '../../components/utils/logo/logo.component';
 import { AuthEscenaModule } from '../../components/utils/auth-escena/auth-escena.component';
 import { ConsentService } from '../../core/consent/consent.service';
 import { SpotlightModule } from '../../core/motion/spotlight.directive';
-import { ThemeService } from '../../services/theme.service';
+import { AparienciaService } from '../../core/apariencia/apariencia.service';
 
 /**
  * Marco de las 4 rutas /auth/* (SPEC 05): pantalla dividida en escritorio, franja de marca en tablet
@@ -25,13 +25,13 @@ export class SingleCardComponent implements OnDestroy {
   @Input()
   description!: string;
 
-  /** El panel del formulario sigue el tema guardado (app-theme); el de marca es siempre azul marino. */
+  /** El panel del formulario sigue el tema resuelto (SPEC 12); el de marca es siempre azul marino. */
   oscuro = false;
 
   private temaSub: Subscription;
 
-  constructor(private consent: ConsentService, themeService: ThemeService) {
-    this.temaSub = themeService.isDark.subscribe((oscuro) => {
+  constructor(private consent: ConsentService, apariencia: AparienciaService) {
+    this.temaSub = apariencia.oscuro$.subscribe((oscuro) => {
       this.oscuro = oscuro;
     });
   }

@@ -11,6 +11,10 @@
         public const string NombreObligatorio = "Escribí el nombre.";
         public const string ApellidoObligatorio = "Escribí el apellido.";
 
+        // Apariencia de la cuenta (SPEC 12, E2).
+        public const string AparienciaNoValida = "La apariencia no es válida.";
+        public const string AparienciaNoGuardada = "No se pudo guardar la apariencia.";
+
         public const string NoPodesBorrarteATiMismo = "No podés borrar tu propio usuario.";
         public const string NoPodesQuitarteAdmin = "No podés quitarte el rol de administrador.";
         public const string TieneQueQuedarUnAdmin = "Tiene que quedar al menos un administrador.";

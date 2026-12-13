@@ -12,35 +12,43 @@
 
   @if $mode == "light" {
 
-    // El esmeralda de marca (#059669) da 3,76:1 con texto blanco: los rellenos con texto usan #047857 (5,48:1) y los textos de acento también. --dx-color-primary sigue en #059669 (SPEC 02).
+    // El esmeralda de marca (#059669) da 3,76:1 con texto blanco: los rellenos con texto usan #047857 (5,48:1) y los textos de acento también. --dx-color-primary sigue en #059669 (SPEC 02). Desde el SPEC 12 son las variables del acento: esmeralda fuera de la zona interna y el acento efectivo dentro.
     .dx-button-mode-contained.dx-button-default {
-      background-color: palette.$cc-primary-hover;
+      background-color: var(--cc-acento-relleno);
 
       &.dx-state-hover,
       &.dx-state-focused {
-        background-color: palette.$cc-primary-strong;
+        background-color: var(--cc-acento-relleno-hover);
       }
 
       &.dx-state-active {
-        background-color: palette.$cc-primary-deep;
+        background-color: var(--cc-acento-relleno-activo);
       }
     }
 
     .dx-button-mode-outlined.dx-button-default,
     .dx-button-mode-text.dx-button-default {
-      color: palette.$cc-primary-hover;
+      color: var(--accent-color);
 
       .dx-icon {
-        color: palette.$cc-primary-hover;
+        color: var(--accent-color);
       }
     }
 
     .dx-button-mode-outlined.dx-button-default {
-      border-color: palette.$cc-primary-hover;
+      border-color: var(--accent-color);
     }
 
     .dx-theme-fluent-typography a {
-      color: palette.$cc-primary-hover;
+      color: var(--accent-color);
+    }
+
+    /* La etiqueta flotante del campo enfocado, los enlaces de grilla y el "texto de acento" de DevExtreme usaban el
+       relleno: 3,77:1 con esmeralda y 3,68:1 con cian a 10 px (SPEC 12, S12-D1). Con el acento de texto, 5,36:1 o más. */
+    .dx-texteditor.dx-state-focused .dx-texteditor-label,
+    .dx-datagrid .dx-link,
+    .dx-theme-accent-as-text-color {
+      color: var(--accent-color);
     }
 
     // Página actual del paginador, fecha elegida del calendario y día actual del scheduler.
@@ -50,7 +58,7 @@
     .dx-pagination .dx-page-sizes .dx-selection,
     .dx-calendar-cell.dx-calendar-selected-date span,
     .dx-scheduler-header-panel-cell.dx-scheduler-header-panel-current-time-cell .dx-scheduler-header-panel-cell-date:last-child {
-      background-color: palette.$cc-primary-hover;
+      background-color: var(--cc-acento-relleno);
     }
   }
 

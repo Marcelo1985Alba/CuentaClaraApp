@@ -189,6 +189,8 @@ test.describe('SPEC 09: pantalla Clientes', () => {
       cuit: '20-12345678-6',
       emailContacto: 'contacto@nueva.com.ar',
       notas: null,
+      // SPEC 12 (I3): sin elegir un color, "Sin color".
+      acento: null,
     });
     await expect(aviso(page, 'Cliente creado.', 'exito')).toBeVisible();
     await expect(filaCliente(page, 'Nueva Empresa SA')).toContainText('20-12345678-6');

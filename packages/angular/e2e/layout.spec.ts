@@ -62,6 +62,8 @@ async function preparar(page: Page, {
       (enSession ? sessionStorage : localStorage).setItem('currentUser', usuarioJson);
     }
     if (temaApp) {
+      // Un navegador de antes del SPEC 12: sin cc-apariencia (otra pestaña del contexto ya pudo haber migrado).
+      localStorage.removeItem('cc-apariencia');
       localStorage.setItem('app-theme', temaApp);
     }
     if (estadoSidebar) {
@@ -465,7 +467,8 @@ test.describe('SPEC 06: layout', () => {
     expect(desbordes).toEqual({ documento: false, layout: false, contenido: false });
   });
 
-  test('el sidebar es azul marino en los dos temas y el toolbar sigue el tema', async ({ page }) => {
+  // Desde el SPEC 12 (a pedido) el sidebar también sigue el tema: blanco en claro y azul marino en oscuro.
+  test('el sidebar y el toolbar siguen el tema', async ({ page }) => {
     const fondos: Record<string, { sidebar: string; toolbar: string }> = {};
     for (const tema of ['light', 'dark'] as const) {
       const nueva = await page.context().newPage();
@@ -477,8 +480,8 @@ test.describe('SPEC 06: layout', () => {
       };
       await nueva.close();
     }
-    expect(fondos.light.sidebar).toBe('rgb(15, 23, 42)');
-    expect(fondos.dark.sidebar).toBe(fondos.light.sidebar);
+    expect(fondos.light.sidebar).toBe('rgb(255, 255, 255)');
+    expect(fondos.dark.sidebar).toBe('rgb(15, 23, 42)');
     expect(fondos.dark.toolbar).not.toBe(fondos.light.toolbar);
   });
 });
@@ -673,7 +676,7 @@ test.describe('SPEC 06: accesibilidad', () => {
     await expect(page.getByRole('navigation', { name: 'Navegación principal' })).toBeVisible();
   });
 
-  test('teclado: del logo al menú, las flechas saltan las secciones, Enter navega y el foco es esmeralda', async ({ page }) => {
+  test('teclado: del logo al menú, las flechas saltan las secciones, Enter navega y el foco es del acento', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await abrir(page, 'liquidaciones/importar', { usuario: DEMO_ADMIN });
     await esperarQuieto(page);
@@ -694,7 +697,8 @@ test.describe('SPEC 06: accesibilidad', () => {
       const s = getComputedStyle(el);
       return `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}`;
     });
-    expect(contorno).toBe('solid 2px rgb(52, 211, 153)');
+    // En claro (el tema del sistema en el e2e), el esmeralda de texto (SPEC 12: el sidebar sigue el tema).
+    expect(contorno).toBe('solid 2px rgb(4, 120, 87)');
 
     for (let k = 0; k < 6 && (await enfocado.getAttribute('data-item-id')) !== 'admin-roles'; k += 1) {
       await page.keyboard.press('ArrowUp');

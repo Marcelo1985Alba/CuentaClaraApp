@@ -81,11 +81,11 @@
               "src/styles.scss",
               "devexpress-gantt/dist/dx-gantt.css",
               {
-                "input": "src/app/theme/styles/dx-theme-light.scss",
+                "input": "src/app/theme/generado/dx-light.css",
                 "bundleName": "theme-light"
               },
               {
-                "input": "src/app/theme/styles/dx-theme-dark.scss",
+                "input": "src/app/theme/generado/dx-dark.css",
                 "bundleName": "theme-dark"
               },
               {
@@ -95,6 +95,26 @@
               {
                 "input": "src/app/theme/styles/variables-dark.scss",
                 "bundleName": "theme-dark"
+              },
+              {
+                "input": "src/app/theme/generado/dx-light-contrast.css",
+                "bundleName": "theme-light-contrast",
+                "inject": false
+              },
+              {
+                "input": "src/app/theme/styles/variables-light-contrast.scss",
+                "bundleName": "theme-light-contrast",
+                "inject": false
+              },
+              {
+                "input": "src/app/theme/generado/dx-dark-contrast.css",
+                "bundleName": "theme-dark-contrast",
+                "inject": false
+              },
+              {
+                "input": "src/app/theme/styles/variables-dark-contrast.scss",
+                "bundleName": "theme-dark-contrast",
+                "inject": false
               }
             ],
             "scripts": [],

@@ -16,6 +16,8 @@ import {
 import { ClientesService, TAKE_MAXIMO_CLIENTES } from 'src/app/core/clientes/clientes.service';
 import { ClienteSeleccionadoService } from 'src/app/core/clientes/cliente-seleccionado.service';
 import { IUserDto } from 'src/app/core/models/user/user-dto';
+import { claveAcento } from 'src/app/core/apariencia/acentos';
+import { IdAcento } from 'src/app/core/apariencia/apariencia';
 import { avisar } from 'src/app/core/avisos/avisos';
 import { FilaElegida, destacarFilaGuardada } from 'src/app/core/liquidaciones/filas';
 import { mensajeApi } from 'src/app/core/liquidaciones/liquidaciones.service';
@@ -167,6 +169,11 @@ export class AdminClientesComponent implements OnInit, DoCheck, OnDestroy {
     this.suscripciones.forEach((s) => s.unsubscribe());
   }
 
+  /** El punto del color del cliente en la grilla (SPEC 12, I3). */
+  muestra(acento: IdAcento | null | undefined): string | null {
+    return acento ? `var(--cc-muestra-${claveAcento(acento)})` : null;
+  }
+
   cuit(valor: string | null): string {
     return valor ? formatoCuit(valor) : '';
   }
@@ -301,7 +308,7 @@ export class AdminClientesComponent implements OnInit, DoCheck, OnDestroy {
       this.clientePanel = cliente;
     }
     // Si es el cliente en el que opera el selector, el selector muestra el nombre nuevo.
-    this.seleccion.renombrar({ id: cliente.id, nombre: cliente.nombre });
+    this.seleccion.renombrar({ id: cliente.id, nombre: cliente.nombre, acento: cliente.acento ?? null });
     this.refrescar(cliente.id);
   }
 
@@ -339,7 +346,7 @@ export class AdminClientesComponent implements OnInit, DoCheck, OnDestroy {
     if (this.seleccion.actual?.id !== cliente.id && !(await this.seleccion.confirmarCambio())) {
       return;
     }
-    this.seleccion.elegir({ id: cliente.id, nombre: cliente.nombre });
+    this.seleccion.elegir({ id: cliente.id, nombre: cliente.nombre, acento: cliente.acento ?? null });
     avisar($localize`Operando como ${cliente.nombre}:nombre:.`, 'info');
     this.router.navigate(['/liquidaciones/historial']);
   }

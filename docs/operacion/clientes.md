@@ -5,12 +5,23 @@ Guía para el administrador de CuentaClara. Cada **cliente** es una empresa: tie
 ## Dar de alta un cliente y sus usuarios
 
 1. Administración › **Clientes** › "Agregar cliente".
-2. Completá el nombre (obligatorio, único) y, si los tenés, el CUIT (se valida el dígito verificador), el email de contacto y notas internas.
+2. Completá el nombre (obligatorio, único) y, si los tenés, el CUIT (se valida el dígito verificador), el email de contacto, el **color** y notas internas.
 3. Al guardarlo, el cliente recibe una copia del **plan de cuentas modelo**.
 4. En el panel del cliente, "Agregar usuario": el usuario queda en ese cliente. Usá "Generar" para la contraseña y "Copiar" para llevártela.
 5. Pasale al usuario la dirección de la app, su usuario y su contraseña por un canal seguro (no hay correo automático). Recomendale cambiarla en el primer ingreso: menú de usuario › "Cambiar contraseña".
 
 Un usuario sin el rol `Admin` tiene que tener cliente. Un usuario con `Admin` no puede tener cliente.
+
+## El color del cliente (SPEC 12)
+
+El campo **Color** del panel del cliente ("Sin color" o uno de los 6 acentos: esmeralda, cian, azul, índigo, violeta y grafito) tiene dos usos:
+
+- **Para sus usuarios:** es el color con el que ven la app (la selección, el foco, los enlaces y los controles marcados), salvo que cada uno elija otro en Mi cuenta › Apariencia. Ahí la primera opción dice "El de tu empresa (…)". Con "Sin color", ven el esmeralda de siempre.
+- **Para vos:** cuando operás como ese cliente, la app toma su color. Así, antes de importar, ves de un vistazo en qué cliente estás. Con un cliente sin color, o en "Todos los clientes", conservás tu propio color.
+
+El color se ve como un punto junto al nombre en la grilla de Clientes y en el selector. No cambia el logo, el login ni los colores con significado (éxito, error, pendientes, chips). Con alto contraste, todos ven el acento fijo del alto contraste.
+
+Cambiar el color se aplica enseguida en tu pantalla; los usuarios del cliente lo ven en su próximo ingreso o al recargar.
 
 ## Restablecer una contraseña
 

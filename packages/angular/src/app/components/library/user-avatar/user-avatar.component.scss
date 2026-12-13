@@ -18,7 +18,7 @@
   }
 }
 
-// Avatar del usuario (SPEC 06, T4): foto o iniciales sobre esmeralda (#047857 con blanco: 5,5:1).
+// Avatar del usuario (SPEC 06, T4): foto o iniciales sobre el relleno del acento (SPEC 12; esmeralda #047857 con blanco: 5,5:1; todos los acentos, 5,36:1 o más).
 .cc-avatar {
   display: inline-flex;
   align-items: center;
@@ -26,8 +26,8 @@
   flex: none;
   overflow: hidden;
   border-radius: 50%;
-  background: #047857;
-  color: #fff;
+  background: var(--cc-acento-relleno, #047857);
+  color: var(--cc-acento-relleno-texto, #fff);
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 13px;

@@ -6,18 +6,61 @@
 @use "palette";
 @use "aurora";
 
-$navy: palette.$cc-navy;
-$texto: #cbd5e1; // 12,0:1 sobre #0f172a
-$texto-fuerte: #f1f5f9;
-$texto-tenue: #94a3b8; // 6,96:1 sobre #0f172a
-$activo: palette.$cc-primary-dark; // #34d399: 9,29:1 sobre #0f172a
-$linea: rgba(255, 255, 255, 0.07);
-$hover: rgba(255, 255, 255, 0.06);
+$fondo: var(--cc-sb-fondo);
+$texto: var(--cc-sb-texto);
+$texto-fuerte: var(--cc-sb-texto-fuerte);
+$texto-tenue: var(--cc-sb-texto-tenue);
+$activo: var(--cc-sb-activo);
+$activo-texto: var(--cc-sb-activo-texto);
+$linea: var(--cc-sb-linea);
+$hover: var(--cc-sb-hover);
+
+// ---------- Colores: siguen al modo y al acento (SPEC 12) ----------
+
+/* Oscuro: azul marino con la aurora del acento. Claro: blanco con un velo del acento detrás del logo. El ítem activo, el
+   indicador, el foco y el spotlight llevan el acento. Contrastes de texto (WCAG 2.1 AA): oscuro #cbd5e1 12,0:1 y
+   #94a3b8 6,96:1 sobre #0f172a, y el acento oscuro de 5,98:1 a 11,66:1; claro #334155 10,35:1 y #64748b 4,76:1 sobre
+   #fff. En claro el texto activo es el acento con un 20 % de azul marino: ≥ 5:1 sobre el indicador con los 6 acentos.
+   El alto contraste pisa estas variables en _alto-contraste.scss. */
+html {
+  --cc-sb-fondo: #{palette.$cc-navy};
+  --cc-sb-fondo-pie: color-mix(in srgb, var(--cc-acento-relleno) 20%, #0b1220);
+  --cc-sb-texto: #cbd5e1;
+  --cc-sb-texto-fuerte: #f1f5f9;
+  --cc-sb-texto-tenue: #94a3b8;
+  --cc-sb-activo: var(--cc-acento-sobre-marino, #{palette.$cc-primary-dark});
+  --cc-sb-activo-texto: var(--cc-sb-activo);
+  --cc-sb-indicador-a: color-mix(in srgb, var(--cc-sb-activo) 18%, transparent);
+  --cc-sb-indicador-b: color-mix(in srgb, var(--cc-sb-activo) 7%, transparent);
+  --cc-sb-indicador-borde: color-mix(in srgb, var(--cc-sb-activo) 20%, transparent);
+  --cc-sb-linea: rgba(255, 255, 255, 0.07);
+  --cc-sb-hover: rgba(255, 255, 255, 0.06);
+  --cc-sb-barra: rgba(255, 255, 255, 0.16);
+  --cc-sb-spot: color-mix(in srgb, var(--cc-sb-activo) 12%, transparent);
+  --cc-sb-sombra: 0 0 48px rgba(2, 6, 23, 0.45);
+}
+
+html[data-tema="claro"] {
+  --cc-sb-fondo: #fff;
+  --cc-sb-texto: #334155;
+  --cc-sb-texto-fuerte: #0f172a;
+  --cc-sb-texto-tenue: #64748b;
+  --cc-sb-activo: var(--accent-color);
+  --cc-sb-activo-texto: color-mix(in srgb, var(--accent-color) 80%, #0f172a);
+  --cc-sb-indicador-a: color-mix(in srgb, var(--cc-sb-activo) 9%, transparent);
+  --cc-sb-indicador-b: color-mix(in srgb, var(--cc-sb-activo) 4%, transparent);
+  --cc-sb-indicador-borde: color-mix(in srgb, var(--cc-sb-activo) 22%, transparent);
+  --cc-sb-linea: #e2e8f0;
+  --cc-sb-hover: rgba(15, 23, 42, 0.05);
+  --cc-sb-barra: rgba(15, 23, 42, 0.18);
+  --cc-sb-spot: color-mix(in srgb, var(--cc-sb-activo) 5%, transparent);
+  --cc-sb-sombra: 0 0 48px rgba(15, 23, 42, 0.16);
+}
 
 // ---------- Drawer ----------
 
 .layout-body .dx-drawer-panel-content {
-  background-color: $navy;
+  background-color: $fondo;
   box-shadow: none;
 }
 
@@ -25,7 +68,7 @@ $hover: rgba(255, 255, 255, 0.06);
 
 // La sombra va en el sidebar: en overlap el panel de DevExtreme mide 0 px y el contenido lo desborda.
 app-side-nav-outer-toolbar[data-tramo="cajon"] .cc-sidebar {
-  box-shadow: 0 0 48px rgba(2, 6, 23, 0.45);
+  box-shadow: var(--cc-sb-sombra);
 }
 
 side-navigation-menu {
@@ -47,7 +90,7 @@ side-navigation-menu {
   min-width: 0;
   height: 100%;
   overflow: hidden;
-  background-color: $navy;
+  background-color: $fondo;
   border-right: 1px solid $linea;
   color: $texto;
   font-family: var(--font-sans);
@@ -56,15 +99,31 @@ side-navigation-menu {
   view-transition-name: cc-sidebar;
 }
 
-// Aurora con grano (M1): más tenue que la del login. Deriva una vez al cargar y queda quieta.
+/* Aurora con grano (M1): más tenue que la del login. Deriva una vez al cargar y queda quieta. Desde el SPEC 12 los brillos
+   son del acento (con esmeralda queda casi como antes) y en claro solo hay un velo del acento detrás del logo, sin grano:
+   los brillos detrás del texto le bajaban el contraste. */
 .cc-sidebar-fondo {
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
 
-  @include aurora.degradados(0.55, linear-gradient(180deg, #0f172a 0%, #0d1529 62%, #0a2a28 100%));
+  @include aurora.degradados-color(
+    0.55,
+    linear-gradient(180deg, #{palette.$cc-navy} 0%, #0d1529 62%, var(--cc-sb-fondo-pie) 100%),
+    var(--cc-acento-relleno),
+    var(--cc-sb-activo),
+    color-mix(in srgb, var(--cc-sb-activo) 50%, #0ea5e9)
+  );
   @include aurora.grano(0.05);
+}
+
+html[data-tema="claro"] .cc-sidebar-fondo {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cc-acento) 7%, #fff) 0, #fff 96px);
+
+  &::after {
+    display: none;
+  }
 }
 
 .cc-sidebar[data-entrada="pendiente"] .cc-sidebar-fondo {
@@ -82,7 +141,7 @@ side-navigation-menu {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(300px circle at var(--cc-spot-x, 50%) var(--cc-spot-y, 30%), rgba(52, 211, 153, 0.12), transparent 50%);
+  background: radial-gradient(300px circle at var(--cc-spot-x, 50%) var(--cc-spot-y, 30%), var(--cc-sb-spot), transparent 50%);
   opacity: 0;
   transition: opacity var(--dur-slow) var(--ease-out);
 }
@@ -118,7 +177,7 @@ side-navigation-menu {
   padding: 4px var(--cc-sidebar-pad) 12px;
   overflow: hidden auto;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+  scrollbar-color: var(--cc-sb-barra) transparent;
 }
 
 .cc-sidebar .dx-treeview {
@@ -171,7 +230,7 @@ side-navigation-menu {
 
   .dx-treeview-node.dx-state-selected > .dx-treeview-item {
     background-color: transparent;
-    color: $activo;
+    color: $activo-texto;
   }
 
   // Títulos de sección: deshabilitados para el tree-view, pero se leen a opacidad completa.
@@ -200,7 +259,7 @@ side-navigation-menu {
 
 // Si no hay indicador medido (o mientras tanto), el ítem activo conserva un fondo estático.
 .cc-sidebar:not(.cc-indicador-listo) .dx-treeview .dx-treeview-node.dx-state-selected > .dx-treeview-item {
-  background-color: rgba(52, 211, 153, 0.12);
+  background-color: var(--cc-sb-indicador-a);
 }
 
 .cc-sidebar .cc-nav-item {
@@ -252,8 +311,8 @@ side-navigation-menu {
   z-index: 0;
   height: 40px;
   border-radius: 10px;
-  background: linear-gradient(90deg, rgba(52, 211, 153, 0.18), rgba(52, 211, 153, 0.07));
-  box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.2);
+  background: linear-gradient(90deg, var(--cc-sb-indicador-a), var(--cc-sb-indicador-b));
+  box-shadow: inset 0 0 0 1px var(--cc-sb-indicador-borde);
   opacity: 0;
   pointer-events: none;
   will-change: transform;
@@ -346,17 +405,18 @@ side-navigation-menu {
   transition: opacity var(--dur-fast) var(--ease-out);
 }
 
-// Tooltip del rail (S2).
-.cc-nav-tooltip .dx-overlay-content {
+/* Tooltip del rail (S2): oscuro en los dos modos. Con .dx-tooltip-wrapper le gana a la regla del tema, que tiene la misma
+   especificidad y carga después (lo dejaba blanco y sin sombra en claro). */
+.cc-nav-tooltip.dx-tooltip-wrapper .dx-overlay-content {
   border-radius: 8px;
   background-color: #1e293b;
-  color: $texto-fuerte;
+  color: #f1f5f9;
   font-size: 13px;
   font-weight: 500;
   box-shadow: 0 8px 24px -8px rgba(2, 6, 23, 0.6);
 }
 
-.cc-nav-tooltip .dx-popover-arrow::after {
+.cc-nav-tooltip.dx-tooltip-wrapper.dx-popover-wrapper .dx-popover-arrow::after {
   background-color: #1e293b;
   border-color: #1e293b;
 }
@@ -510,6 +570,19 @@ app-header.layout-header[data-scroll="si"] .cc-toolbar {
   }
 }
 
+/* El anillo de foco de "Apariencia" quedaba pegado al avatar (S12-F10): un poco más de aire, salvo en celulares chicos. */
+@media (min-width: 400px) {
+  .cc-toolbar-acciones > user-panel {
+    margin-left: 4px;
+  }
+}
+
+/* En claro, --cc-boton-hover (#f1f5f9) es el mismo color que el toolbar y el hover de sus botones no se veía (SPEC 12,
+   S12-F6). Se usa el tinte de la campana abierta. */
+app-header[data-tema="claro"] .cc-toolbar-acciones {
+  --cc-boton-hover: color-mix(in srgb, var(--base-text-color) 8%, transparent);
+}
+
 @media (max-width: 599.98px) {
   .cc-toolbar {
     gap: 8px;
@@ -547,8 +620,8 @@ app-header.layout-header[data-scroll="si"] .cc-toolbar {
 
 // ---------- Selector de cliente (SPEC 09, F2) ----------
 
-/* Solo para el administrador: en escritorio en el toolbar (sigue el tema) y en el cajón arriba del menú, sobre el azul
-   marino (el sidebar lleva dx-swatch-additional). Con un cliente elegido (data-operando="si") lleva el acento de
+/* Solo para el administrador: en escritorio en el toolbar y en el cajón arriba del menú (los dos siguen el tema). Con un
+   cliente elegido (data-operando="si") lleva el acento de
    "operando": borde y marca esmeralda, para que nunca se olvide en qué cliente se está trabajando. */
 selector-cliente {
   display: block;
@@ -621,8 +694,8 @@ selector-cliente[data-operando="si"] {
 
   &[data-operando="si"] {
     .cc-selector-cliente-marca {
-      background-color: rgba(52, 211, 153, 0.16);
-      color: $activo;
+      background-color: color-mix(in srgb, #{$activo} 16%, transparent);
+      color: $activo-texto;
     }
 
     .cc-selector-cliente-caja.dx-selectbox {

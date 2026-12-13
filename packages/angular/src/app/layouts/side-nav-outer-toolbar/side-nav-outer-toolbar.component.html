@@ -14,7 +14,6 @@
 >
   <side-navigation-menu
     *dxTemplate="let datos of 'panel'"
-    class="dx-swatch-additional"
     [style.width.px]="escritorio ? null : anchoMaximo"
     [attr.inert]="!escritorio && !cajonAbierto ? '' : null"
     [items]="items"

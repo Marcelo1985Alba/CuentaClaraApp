@@ -311,6 +311,8 @@ export interface ClienteMock {
   ultimaCargaUtc: string | null;
   notas?: string | null;
   fechaSuspensionUtc?: string | null;
+  /** Color del cliente (SPEC 12, I3). */
+  acento?: string | null;
 }
 
 /** Tres clientes: el del usuario demo, uno suspendido y uno sin usuarios ni liquidaciones (se puede borrar). */
@@ -576,6 +578,9 @@ export async function setupPage(page: Page, overrides: ApiOverrides = {}, api: s
       } else {
         await fulfillJson(route, 401, fail('Sesión inválida'));
       }
+    } else if (key === 'PUT /api/Users/me/apariencia') {
+      // SPEC 12, P6: como la API real, devuelve la apariencia guardada (el body).
+      await fulfillJson(route, 200, { ...ok(request.postDataJSON()), message: 'Apariencia guardada.' });
     } else if (key === 'GET /api/Users') {
       await mockUsuarios({ usuarios: [DEMO_USER] })(route);
     } else if (key === `GET /api/Users/${USER_ID}`) {

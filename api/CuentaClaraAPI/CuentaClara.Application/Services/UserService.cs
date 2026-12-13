@@ -5,6 +5,7 @@ using CuentaClara.Application.Interfaces;
 using CuentaClara.Application.Notificaciones;
 using CuentaClara.Application.Registro;
 using CuentaClara.Domain.Entities;
+using CuentaClara.Domain.Entities.Clientes;
 using CuentaClara.Domain.Entities.Registro;
 using CuentaClara.Domain.Interfaces;
 
@@ -85,7 +86,7 @@ namespace CuentaClara.Application.Services
             if (errorRoles != null)
                 return (false, null, TipoError.Validacion, errorRoles, [errorRoles]);
 
-            var (clienteNombre, errorCliente) = await ValidarClienteAsync(roles, userDto.ClienteId);
+            var (cliente, errorCliente) = await ValidarClienteAsync(roles, userDto.ClienteId);
             if (errorCliente != null)
                 return (false, null, TipoError.Validacion, errorCliente, [errorCliente]);
 
@@ -107,7 +108,8 @@ namespace CuentaClara.Application.Services
                 ImageUrl = userDto.ImageUrl?.Trim() ?? "",
                 Roles = roles,
                 ClienteId = userDto.ClienteId,
-                ClienteNombre = clienteNombre
+                ClienteNombre = cliente?.Nombre,
+                ClienteAcento = cliente?.Acento
             };
 
             var (creado, errores) = await _userRepository.CreateAsync(user, userDto.Password ?? "");
@@ -156,13 +158,13 @@ namespace CuentaClara.Application.Services
             }
 
             // El cliente siempre se aplica (SPEC 09, A6): Admin sin cliente y el resto con uno.
-            var (clienteNombre, errorCliente) = await ValidarClienteAsync(rolesNuevos, userDto.ClienteId);
+            var (cliente, errorCliente) = await ValidarClienteAsync(rolesNuevos, userDto.ClienteId);
             if (errorCliente != null)
                 return (false, null, TipoError.Validacion, errorCliente, [errorCliente]);
 
             var cambios = new List<string>();
             if (user.ClienteId != userDto.ClienteId)
-                cambios.Add($"cliente: {user.ClienteNombre ?? "(sin cliente)"} → {clienteNombre ?? "(sin cliente)"}");
+                cambios.Add($"cliente: {user.ClienteNombre ?? "(sin cliente)"} → {cliente?.Nombre ?? "(sin cliente)"}");
             if (!rolesActuales.OrderBy(r => r).SequenceEqual(rolesNuevos.OrderBy(r => r), StringComparer.OrdinalIgnoreCase))
                 cambios.Add($"roles: {Lista(rolesActuales)} → {Lista(rolesNuevos)}");
             var clienteAnterior = ClienteDe(user);
@@ -175,7 +177,8 @@ namespace CuentaClara.Application.Services
                 user.Email = userDto.Email.Trim();
             user.Roles = rolesNuevos;
             user.ClienteId = userDto.ClienteId;
-            user.ClienteNombre = clienteNombre;
+            user.ClienteNombre = cliente?.Nombre;
+            user.ClienteAcento = cliente?.Acento;
 
             var (actualizado, errores) = await _userRepository.UpdateAsync(user);
             if (!actualizado)
@@ -320,7 +323,37 @@ namespace CuentaClara.Application.Services
             return (true, MapToDto(user), TipoError.Ninguno, null, SinErrores);
         }
 
-        // Login, /me, listado y detalle devuelven el mismo UserDto, con la imagen y los roles (SPEC 06).
+        public async Task<(bool Success, AparienciaDto? Apariencia, TipoError Error, string? ErrorMessage)> GuardarAparienciaAsync(
+            string idUsuario, AparienciaDto dto)
+        {
+            // JsonStringEnumConverter rechaza un texto desconocido ("Rosa") al leer el body, pero acepta números: un
+            // número que no es un valor del enum se rechaza acá.
+            if (dto == null || !Enum.IsDefined(dto.Modo) || (dto.Acento is { } acento && !Enum.IsDefined(acento)))
+                return (false, null, TipoError.Validacion, MensajesAdministracion.AparienciaNoValida);
+
+            var user = string.IsNullOrEmpty(idUsuario) ? null : await _userRepository.GetByIdAsync(idUsuario);
+            if (user == null)
+                return (false, null, TipoError.NoEncontrado, MensajesAdministracion.UsuarioNoEncontrado);
+
+            var guardada = new AparienciaDto { Modo = dto.Modo, Acento = dto.Acento, AltoContraste = dto.AltoContraste };
+            if (user.AparienciaModo == guardada.Modo
+                && user.AparienciaAcento == guardada.Acento
+                && user.AparienciaAltoContraste == guardada.AltoContraste)
+            {
+                return (true, guardada, TipoError.Ninguno, null);
+            }
+
+            // Es una preferencia personal, no un dato del cliente: no va al registro de acciones (SPEC 12, E2).
+            var (actualizado, _) = await _userRepository.GuardarAparienciaAsync(
+                user.Id, guardada.Modo, guardada.Acento, guardada.AltoContraste);
+            if (!actualizado)
+                return (false, null, TipoError.Validacion, MensajesAdministracion.AparienciaNoGuardada);
+
+            return (true, guardada, TipoError.Ninguno, null);
+        }
+
+        // Login, /me, listado y detalle devuelven el mismo UserDto, con la imagen y los roles (SPEC 06), y la
+        // apariencia y el color del cliente (SPEC 12, E3).
         private UserDto MapToDto(ApplicationUser user)
         {
             return new UserDto
@@ -335,6 +368,10 @@ namespace CuentaClara.Application.Services
                 Roles = user.Roles?.ToList() ?? new List<string>(),
                 ClienteId = user.ClienteId,
                 ClienteNombre = user.ClienteNombre,
+                ClienteAcento = user.ClienteAcento,
+                Apariencia = user.AparienciaModo is { } modo
+                    ? new AparienciaDto { Modo = modo, Acento = user.AparienciaAcento, AltoContraste = user.AparienciaAltoContraste }
+                    : null,
             };
         }
 
@@ -385,17 +422,17 @@ namespace CuentaClara.Application.Services
 
         /// <summary>
         /// Regla de SPEC 09, A6: con Admin no hay cliente; sin Admin el cliente es obligatorio y tiene que existir.
-        /// Devuelve el nombre del cliente o el mensaje del error (400).
+        /// Devuelve el cliente (su nombre y su color, SPEC 12, E3) o el mensaje del error (400).
         /// </summary>
-        private async Task<(string? ClienteNombre, string? Error)> ValidarClienteAsync(IEnumerable<string> roles, Guid? clienteId)
+        private async Task<(Cliente? Cliente, string? Error)> ValidarClienteAsync(IEnumerable<string> roles, Guid? clienteId)
         {
             if (EsAdmin(roles))
                 return clienteId == null ? (null, null) : (null, MensajesClientes.AdminSinCliente);
             if (clienteId is not { } id)
                 return (null, MensajesClientes.ElegiClienteDelUsuario);
 
-            var nombre = await _clientes.ObtenerNombreAsync(id);
-            return nombre == null ? (null, MensajesClientes.ClienteElegidoInexistente) : (nombre, null);
+            var cliente = await _clientes.ObtenerAsync(id);
+            return cliente == null ? (null, MensajesClientes.ClienteElegidoInexistente) : (cliente, null);
         }
 
         private static ClienteAfectado ClienteDe(ApplicationUser user) =>

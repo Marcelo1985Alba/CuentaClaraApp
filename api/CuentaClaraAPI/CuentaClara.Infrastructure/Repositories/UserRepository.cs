@@ -1,6 +1,7 @@
 ﻿using System.Linq.Expressions;
 using CuentaClara.Domain.Consultas;
 using CuentaClara.Domain.Entities;
+using CuentaClara.Domain.Entities.Apariencia;
 using CuentaClara.Domain.Interfaces;
 using CuentaClara.Infrastructure.Data;
 using CuentaClara.Infrastructure.Models;
@@ -68,6 +69,10 @@ namespace CuentaClara.Infrastructure.Repositories
                     u.ImageUrl,
                     u.ClienteId,
                     ClienteNombre = _context.Clientes.Where(c => c.Id == u.ClienteId).Select(c => c.Nombre).FirstOrDefault(),
+                    ClienteAcento = _context.Clientes.Where(c => c.Id == u.ClienteId).Select(c => c.Acento).FirstOrDefault(),
+                    u.AparienciaModo,
+                    u.AparienciaAcento,
+                    u.AparienciaAltoContraste,
                     Roles = _context.UserRoles
                         .Where(ur => ur.UserId == u.Id)
                         .Join(_context.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => r.Name!)
@@ -92,6 +97,10 @@ namespace CuentaClara.Infrastructure.Repositories
                 ImageUrl = u.ImageUrl,
                 ClienteId = u.ClienteId,
                 ClienteNombre = u.ClienteNombre,
+                ClienteAcento = u.ClienteAcento,
+                AparienciaModo = u.AparienciaModo,
+                AparienciaAcento = u.AparienciaAcento,
+                AparienciaAltoContraste = u.AparienciaAltoContraste,
                 Roles = u.Roles
             }).ToList();
 
@@ -227,6 +236,21 @@ namespace CuentaClara.Infrastructure.Repositories
             return result.Succeeded ? (true, []) : (false, Errores(result));
         }
 
+        public async Task<(bool Succeeded, IReadOnlyList<ErrorUsuario> Errores)> GuardarAparienciaAsync(
+            string id, ModoApariencia modo, Acento? acento, bool? altoContraste)
+        {
+            var appUser = await _userManager.FindByIdAsync(id);
+            if (appUser == null)
+                return (false, [new ErrorUsuario("UsuarioNoEncontrado", "Usuario no encontrado.")]);
+
+            appUser.AparienciaModo = modo;
+            appUser.AparienciaAcento = acento;
+            appUser.AparienciaAltoContraste = altoContraste;
+
+            var result = await _userManager.UpdateAsync(appUser);
+            return result.Succeeded ? (true, []) : (false, Errores(result));
+        }
+
         public async Task<int> ContarEnRolAsync(string rol)
         {
             var normalizado = _userManager.NormalizeName(rol);
@@ -298,8 +322,9 @@ namespace CuentaClara.Infrastructure.Repositories
         private async Task<ApplicationUser> MapToDomainModel(AppUser appUser)
         {
             var roles = await _userManager.GetRolesAsync(appUser);
+            // El color del cliente (SPEC 12, E3) sale en la misma consulta que el nombre: el login y /me no suman consultas.
             var cliente = appUser.ClienteId is { } clienteId
-                ? await _context.Clientes.AsNoTracking().Where(c => c.Id == clienteId).Select(c => new { c.Nombre, c.Activo }).FirstOrDefaultAsync()
+                ? await _context.Clientes.AsNoTracking().Where(c => c.Id == clienteId).Select(c => new { c.Nombre, c.Activo, c.Acento }).FirstOrDefaultAsync()
                 : null;
             return new ApplicationUser
             {
@@ -318,6 +343,10 @@ namespace CuentaClara.Infrastructure.Repositories
                 ClienteId = appUser.ClienteId,
                 ClienteNombre = cliente?.Nombre,
                 ClienteActivo = cliente?.Activo ?? false,
+                ClienteAcento = cliente?.Acento,
+                AparienciaModo = appUser.AparienciaModo,
+                AparienciaAcento = appUser.AparienciaAcento,
+                AparienciaAltoContraste = appUser.AparienciaAltoContraste,
                 Roles = roles
             };
         }

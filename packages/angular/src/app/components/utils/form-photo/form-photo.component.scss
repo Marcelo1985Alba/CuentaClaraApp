@@ -51,14 +51,14 @@
   }
 }
 
-// Sin foto: las iniciales como en user-avatar (blanco sobre #047857, 5,5:1).
+// Sin foto: las iniciales como en user-avatar (blanco sobre el relleno del acento, SPEC 12: 5,36:1 o más).
 .photo-iniciales {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  background: #047857;
-  color: #fff;
+  background: var(--cc-acento-relleno, #047857);
+  color: var(--cc-acento-relleno-texto, #fff);
   font-family: var(--font-display);
   font-weight: 700;
   letter-spacing: 0.02em;

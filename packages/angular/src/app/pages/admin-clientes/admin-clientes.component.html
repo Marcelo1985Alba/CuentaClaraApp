@@ -157,7 +157,9 @@
         ></dxi-column>
 
         <div *dxTemplate="let celda of 'celdaNombre'" class="cc-cliente-celda">
-          <span class="cc-cliente-celda-nombre">{{ celda.data.nombre }}</span>
+          <span class="cc-cliente-celda-nombre">
+            <span class="cc-punto-color" [class.cc-punto-color-vacio]="!celda.data.acento" [style.background-color]="muestra(celda.data.acento)" aria-hidden="true"></span>{{ celda.data.nombre }}
+          </span>
           <span *ngIf="celda.data.emailContacto" class="cc-cliente-celda-email" [attr.title]="celda.data.emailContacto">{{ celda.data.emailContacto }}</span>
         </div>
         <div *dxTemplate="let celda of 'celdaCuit'" class="cc-cifra">

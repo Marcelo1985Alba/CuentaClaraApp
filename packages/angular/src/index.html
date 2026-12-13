@@ -43,6 +43,13 @@
         --cc-splash-acento: #34d399;
         --cc-splash-neutro: #ffffff;
       }
+      /* Alto contraste (SPEC 12, I5): fondo blanco o negro; el logo no cambia. */
+      #cc-splash[data-contraste="alto"] {
+        --cc-splash-fondo: #ffffff;
+      }
+      #cc-splash[data-tema="oscuro"][data-contraste="alto"] {
+        --cc-splash-fondo: #000000;
+      }
       /* La caja del símbolo (la da el SVG del tilde, 64 px de alto); los arcos ocupan el anillo completo. */
       #cc-splash .cc-splash-simbolo {
         position: relative;
@@ -134,9 +141,26 @@
     </div>
     <script>
       (function () {
-        var tema = 'claro';
-        try { if (localStorage.getItem('app-theme') === 'dark') { tema = 'oscuro'; } } catch (e) { /* sin acceso: claro */ }
-        document.getElementById('cc-splash').setAttribute('data-tema', tema);
+        var a = null;
+        try {
+          a = JSON.parse(localStorage.getItem('cc-apariencia') || 'null');
+          if (!a) { var viejo = localStorage.getItem('app-theme'); a = { modo: viejo === 'dark' ? 'Oscuro' : viejo === 'light' ? 'Claro' : 'Sistema' }; }
+        } catch (e) { /* sin acceso: lo del sistema */ }
+        a = a || {};
+        var q = function (c) { try { return window.matchMedia(c).matches; } catch (e) { return false; } };
+        var oscuro = a.modo === 'Oscuro' || (a.modo !== 'Claro' && q('(prefers-color-scheme: dark)'));
+        var alto = a.altoContraste === true || (a.altoContraste !== false && q('(prefers-contrast: more)'));
+        var splash = document.getElementById('cc-splash');
+        splash.setAttribute('data-tema', oscuro ? 'oscuro' : 'claro');
+        var barra = document.querySelector('meta[name="theme-color"]');
+        if (barra) { barra.setAttribute('content', alto ? (oscuro ? '#000000' : '#FFFFFF') : (oscuro ? '#0F172A' : '#FFFFFF')); }
+        if (alto) {
+          splash.setAttribute('data-contraste', 'alto');
+          var hoja = document.createElement('link');
+          hoja.rel = 'stylesheet';
+          hoja.href = 'theme-' + (oscuro ? 'dark' : 'light') + '-contrast.css';
+          document.head.appendChild(hoja);
+        }
       })();
     </script>
     <!-- cc-splash:fin -->

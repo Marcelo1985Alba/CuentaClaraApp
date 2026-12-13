@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { BehaviorSubject, Observable, of } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, of } from 'rxjs';
 import { catchError, map, shareReplay } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
 import { IApiResponseData } from '../models/response/response';
@@ -20,14 +20,27 @@ export class SesionService {
 
   readonly usuario$: Observable<IUserDto | null> = this.usuario.asObservable();
 
+  private readonly delServidor = new Subject<IUserDto>();
+
+  /**
+   * El usuario recién llegado de la API: el del login y el de cada GET /api/Users/me (no el guardado en el
+   * navegador). La apariencia se reconcilia con él (SPEC 12, P5).
+   */
+  readonly usuarioDelServidor$: Observable<IUserDto> = this.delServidor.asObservable();
+
   private pedido: Observable<IUserDto | null> | null = null;
 
   constructor(private http: HttpClient) {}
 
-  /** Lo llaman el login (usuario nuevo) y el logout (null). Permite volver a pedir /me. */
-  establecer(usuario: IUserDto | null): void {
+  /**
+   * Lo llaman el login (usuario nuevo, `delServidor`) y el logout (null). Permite volver a pedir /me.
+   */
+  establecer(usuario: IUserDto | null, delServidor = false): void {
     this.pedido = null;
     this.usuario.next(usuario);
+    if (usuario && delServidor) {
+      this.delServidor.next(usuario);
+    }
   }
 
   /**
@@ -75,6 +88,7 @@ export class SesionService {
           }
           actualizarUsuarioGuardado(datos);
           this.usuario.next(datos);
+          this.delServidor.next(datos);
           return datos;
         }),
         catchError((error: HttpErrorResponse) => {

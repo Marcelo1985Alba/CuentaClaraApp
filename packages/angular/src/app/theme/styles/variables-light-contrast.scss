@@ -1,0 +1,6 @@
+// Alto contraste claro (SPEC 12, C1 y C2): la paleta de alto contraste configura `palette` antes que los tokens.
+@use "palette" with ($contraste: true);
+@use "variables-mixin" as * with ($theme-mode: "light");
+@use "alto-contraste";
+
+@include alto-contraste.reglas("light");

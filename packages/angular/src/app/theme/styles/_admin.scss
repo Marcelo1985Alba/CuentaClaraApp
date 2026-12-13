@@ -85,7 +85,8 @@ $ancho-panel: 460px;
 
 // ---------- Chips de rol ----------
 
-/* Admin en esmeralda (texto --accent-color sobre su tinte: 4,7:1 en claro, 7,7:1 en oscuro); el resto neutro. El fondo
+/* Admin en esmeralda (texto --cc-esmeralda-texto sobre su tinte: 4,7:1 en claro, 7,7:1 en oscuro; no sigue al acento, SPEC 12,
+   A3); el resto neutro. El fondo
    es opaco (mezcla con --base-bg) para que el contraste no cambie sobre una fila con hover. */
 .cc-chips-rol {
   display: flex;
@@ -113,9 +114,9 @@ $ancho-panel: 460px;
   text-overflow: ellipsis;
 
   &[data-rol="Admin"] {
-    border-color: color-mix(in srgb, var(--accent-color) 35%, var(--base-bg));
-    background-color: color-mix(in srgb, var(--accent-color) 10%, var(--base-bg));
-    color: var(--accent-color);
+    border-color: color-mix(in srgb, var(--cc-esmeralda-texto) 35%, var(--base-bg));
+    background-color: color-mix(in srgb, var(--cc-esmeralda-texto) 10%, var(--base-bg));
+    color: var(--cc-esmeralda-texto);
   }
 }
 

@@ -108,14 +108,23 @@ async function pushSimulado(page: Page): Promise<void> {
 // Build: service worker y manifest (P1–P3)
 // ======================================================================================================
 
-test('el build deja ngsw.json y ngsw-worker.js en los 3 idiomas, sin dataGroups ni URLs de /api o /uploads', () => {
+test('el build deja ngsw.json y ngsw-worker.js en los 3 idiomas, sin dataGroups ni URLs de /api o /uploads, y el alto contraste lazy', () => {
   for (const locale of LOCALES) {
     expect(existsSync(join(BUILD, locale, 'ngsw-worker.js')), `${locale}/ngsw-worker.js`).toBe(true);
     const crudo = readFileSync(join(BUILD, locale, 'ngsw.json'), 'utf8');
-    const ngsw = JSON.parse(crudo) as { dataGroups?: unknown[]; assetGroups: { name: string; urls: string[] }[] };
+    const ngsw = JSON.parse(crudo) as {
+      dataGroups?: unknown[];
+      assetGroups: { name: string; installMode: string; updateMode: string; urls: string[] }[];
+    };
     expect(ngsw.dataGroups ?? []).toEqual([]);
     expect(crudo).not.toMatch(/\/api\b|\/uploads\b/);
-    expect(ngsw.assetGroups.map((g) => g.name)).toEqual(['app', 'activos']);
+    expect(ngsw.assetGroups.map((g) => g.name)).toEqual(['temas-contraste', 'app', 'activos']);
+    // SPEC 12 (T6): los bundles de alto contraste van en un grupo lazy (instalar la app no los descarga) y no en "app".
+    const contraste = ngsw.assetGroups.find((g) => g.name === 'temas-contraste')!;
+    expect([contraste.installMode, contraste.updateMode]).toEqual(['lazy', 'lazy']);
+    expect(contraste.urls.map((u) => u.replace(/^.*\//, '')).sort()).toEqual(['theme-dark-contrast.css', 'theme-light-contrast.css']);
+    const app = ngsw.assetGroups.find((g) => g.name === 'app')!;
+    expect(app.urls.filter((u) => /contrast/.test(u))).toEqual([]);
     // postbuild reescribe index.html y el manifest: sus hashes tienen que seguir coincidiendo (si no, el service
     // worker no guarda la versión en caché y la app no abre sin red).
     const hashes = (ngsw as unknown as { hashTable: Record<string, string> }).hashTable;

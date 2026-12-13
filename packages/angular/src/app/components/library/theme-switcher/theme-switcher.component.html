@@ -1,0 +1,64 @@
+<span #ancla class="cc-apariencia-ancla" [attr.data-abierta]="abierto ? 'si' : 'no'">
+  <dx-button
+    stylingMode="text"
+    [icon]="oscuro ? 'moon' : 'sun'"
+    [hint]="pista"
+    [elementAttr]="atributosBoton"
+    (onClick)="alternar()"
+  ></dx-button>
+</span>
+
+<dx-popover
+  [target]="ancla"
+  [visible]="abierto"
+  [showTitle]="false"
+  [shading]="false"
+  [hideOnOutsideClick]="cerrarAlTocarFuera"
+  [hideOnParentScroll]="false"
+  [animation]="animacion"
+  [position]="posicion"
+  [wrapperAttr]="{ class: 'cc-apariencia-popover' }"
+  (visibleChange)="alCambiarVisible($event)"
+  (onShown)="alMostrar()"
+  (onHidden)="alOcultar()"
+>
+  <div
+    *dxTemplate="let datos of 'content'"
+    #menu
+    class="cc-apariencia-menu"
+    role="menu"
+    [attr.aria-label]="textos.boton"
+    (keydown)="alTeclear($event)"
+    (focusout)="alSalirFoco($event)"
+  >
+    <button
+      *ngFor="let opcion of modos"
+      type="button"
+      role="menuitemradio"
+      class="cc-apariencia-opcion"
+      tabindex="-1"
+      [attr.aria-checked]="opcion.id === modo ? 'true' : 'false'"
+      [attr.data-modo]="opcion.id"
+      (click)="elegir(opcion.id)"
+    >
+      <i *ngIf="opcion.icono !== 'sistema'; else iconoSistema" class="dx-icon" [ngClass]="'dx-icon-' + opcion.icono" aria-hidden="true"></i>
+      <ng-template #iconoSistema>
+        <svg class="cc-apariencia-icono-sistema" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <circle cx="8" cy="8" r="6.25" />
+          <path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" />
+        </svg>
+      </ng-template>
+      <span class="cc-apariencia-opcion-texto">{{ opcion.nombre }}</span>
+      <svg class="cc-apariencia-check" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+        <path d="M3.5 8.5l3 3 6-7" />
+      </svg>
+    </button>
+    <ng-container *ngIf="conSesion">
+      <div class="cc-apariencia-separador" role="separator"></div>
+      <button type="button" role="menuitem" class="cc-apariencia-opcion cc-apariencia-mas" tabindex="-1" (click)="masOpciones()">
+        <i class="dx-icon dx-icon-preferences" aria-hidden="true"></i>
+        <span class="cc-apariencia-opcion-texto">{{ textos.masOpciones }}</span>
+      </button>
+    </ng-container>
+  </div>
+</dx-popover>

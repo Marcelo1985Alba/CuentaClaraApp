@@ -1,4 +1,6 @@
-﻿namespace CuentaClara.Application.Comun
+﻿using CuentaClara.Domain.Entities.Apariencia;
+
+namespace CuentaClara.Application.Comun
 {
     /// <summary>Mensajes y códigos de clientes, contexto y contraseñas (SPEC 09). El front muestra los suyos traducidos.</summary>
     public static class MensajesClientes
@@ -22,6 +24,7 @@
         public const string EmailInvalido = "El email de contacto no es válido.";
         public const string NotasLargas = "Las notas admiten hasta 1000 caracteres.";
         public const string ClienteConDatos = "El cliente tiene usuarios o liquidaciones. Suspendelo en lugar de borrarlo.";
+        public const string ColorInvalido = "El color del cliente no es válido.";
 
         public const string AdminSinCliente = "Un administrador no pertenece a un cliente.";
         public const string ElegiClienteDelUsuario = "Elegí el cliente del usuario.";
@@ -32,5 +35,18 @@
 
         public static string Suspendido(string? nombre) =>
             $"La cuenta de {(string.IsNullOrWhiteSpace(nombre) ? "tu empresa" : nombre)} está suspendida. Comunicate con CuentaClara.";
+
+        /// <summary>Nombre en español del color de un cliente (SPEC 12, A1), para el registro de acciones.</summary>
+        public static string NombreColor(Acento? acento) => acento switch
+        {
+            null => "(sin color)",
+            Acento.Esmeralda => "Esmeralda",
+            Acento.Cian => "Cian",
+            Acento.Azul => "Azul",
+            Acento.Indigo => "Índigo",
+            Acento.Violeta => "Violeta",
+            Acento.Grafito => "Grafito",
+            _ => acento.Value.ToString()
+        };
     }
 }

@@ -45,7 +45,7 @@
   white-space: nowrap;
 }
 
-// --accent-color es el esmeralda de texto de cada tema (#047857 claro, #34d399 oscuro): 4,5:1 o más.
+// El chip de rol no sigue al acento (SPEC 12, A3): --cc-esmeralda-texto (#047857 claro, #34d399 oscuro), 4,5:1 o más.
 .user-rol {
   margin-top: 6px;
   padding: 2px 8px;
@@ -53,8 +53,8 @@
   font-size: 12px;
   font-weight: 600;
   line-height: 18px;
-  color: var(--accent-color);
-  background: color-mix(in srgb, var(--accent-color) 12%, transparent);
+  color: var(--cc-esmeralda-texto);
+  background: color-mix(in srgb, var(--cc-esmeralda-texto) 12%, transparent);
 
   &[data-rol="cliente"] {
     color: var(--subtitle-text-color);

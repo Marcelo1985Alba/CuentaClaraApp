@@ -59,6 +59,21 @@ namespace CuentaClara.Infrastructure.Data
             ConfigurarLiquidaciones(builder);
             ConfigurarRegistro(builder);
             ConfigurarNotificaciones(builder);
+            ConfigurarApariencia(builder);
+        }
+
+        // Apariencia (SPEC 12, E1): preferencias de cada usuario y color de cada cliente, nullables y con los enums como
+        // texto. Null en Users.AparienciaModo: la cuenta nunca guardó una apariencia; en Clientes.Acento: sin color.
+        private static void ConfigurarApariencia(ModelBuilder builder)
+        {
+            builder.Entity<AppUser>(e =>
+            {
+                e.Property(u => u.AparienciaModo).HasConversion<string>().HasMaxLength(16);
+                e.Property(u => u.AparienciaAcento).HasConversion<string>().HasMaxLength(16);
+            });
+
+            builder.Entity<Cliente>()
+                .Property(c => c.Acento).HasConversion<string>().HasMaxLength(16);
         }
 
         // Clientes (SPEC 09, A1): los usuarios que no son Admin y las liquidaciones pertenecen a uno.

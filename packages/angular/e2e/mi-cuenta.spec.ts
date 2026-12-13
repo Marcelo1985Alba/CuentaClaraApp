@@ -62,7 +62,7 @@ for (const [usuario, rol] of [[DEMO_USER, 'Cliente'], [DEMO_ADMIN, 'Administrado
     // Ninguna pantalla del menú queda resaltada (antes "Importar" conservaba .dx-state-focused).
     await expect(page.locator('.cc-sidebar .dx-treeview-node.dx-state-focused')).toHaveCount(0);
     await expect(page.locator('.cc-sidebar .dx-treeview-node.dx-state-selected')).toHaveCount(0);
-    expect(await page.locator('.cc-cuenta-titulo').allTextContents()).toEqual(['Perfil', 'Seguridad', 'Notificaciones', 'App']);
+    expect(await page.locator('.cc-cuenta-titulo').allTextContents()).toEqual(['Perfil', 'Seguridad', 'Notificaciones', 'Apariencia', 'App']);
 
     // Usuario, email, empresa y roles se ven y no se editan.
     const perfil = tarjeta(page, 'Perfil');
@@ -73,6 +73,10 @@ for (const [usuario, rol] of [[DEMO_USER, 'Cliente'], [DEMO_ADMIN, 'Administrado
     if (rol === 'Cliente') {
       await expect(perfil.locator('[data-dato="empresa"]')).toHaveText(CLIENTE_DEMO.nombre);
     }
+    // SPEC 12, S12-F13: el administrador no tiene a quién pedírselo; los cambia en Usuarios.
+    await expect(perfil.locator('.cc-cuenta-nota')).toHaveText(
+      rol === 'Cliente' ? 'Estos datos los cambia un administrador de CuentaClara.' : 'Estos datos se cambian en Administración › Usuarios.',
+    );
     await expect(perfil.locator('input.dx-texteditor-input')).toHaveCount(3);
     await expect(perfil.locator('input[value="demo@example.com"], input[value="demo.user"]')).toHaveCount(0);
   });

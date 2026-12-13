@@ -1,4 +1,6 @@
-﻿namespace CuentaClara.Domain.Entities.Clientes
+﻿using CuentaClara.Domain.Entities.Apariencia;
+
+namespace CuentaClara.Domain.Entities.Clientes
 {
     /// <summary>
     /// Empresa que usa CuentaClara (SPEC 09, A1). Sus usuarios comparten sus liquidaciones y su plan de cuentas;
@@ -24,5 +26,8 @@
 
         public DateTime FechaAltaUtc { get; set; }
         public DateTime? FechaSuspensionUtc { get; set; }
+
+        /// <summary>Color del cliente (SPEC 12, I3): el acento predeterminado de sus usuarios. Null: sin color.</summary>
+        public Acento? Acento { get; set; }
     }
 }

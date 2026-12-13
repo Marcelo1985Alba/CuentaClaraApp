@@ -14,7 +14,7 @@ namespace CuentaClara.API.Controllers
     /// Usuarios y sesión. Los permisos van en cada acción y no en la clase (SPEC 06, B3):
     /// ASP.NET Core exige a la vez el [Authorize] de la clase y el de la acción, así que con
     /// Admin en la clase /me también lo exigiría. Todo exige Admin salvo login y logout
-    /// (anónimos) y me, PUT me y me/clave (cualquier usuario con sesión).
+    /// (anónimos) y me, PUT me, me/clave y PUT me/apariencia (cualquier usuario con sesión).
     /// </summary>
     [ApiController]
     [Route("api/[controller]")]
@@ -104,6 +104,25 @@ namespace CuentaClara.API.Controllers
                 .ToList();
 
             return this.OkResult(usuario, "Perfil actualizado correctamente.");
+        }
+
+        /// <summary>
+        /// Apariencia de la cuenta (SPEC 12, E2): el usuario de la sesión, con cualquier rol, guarda modo, acento y alto
+        /// contraste. Siempre es el del token (claim NameId): no hay forma de guardar la de otro usuario. 200 con la
+        /// apariencia guardada; 400 sin "modo" o con un valor de enum que no existe (lo responde ModeloInvalidoComoApiResult
+        /// al leer el body, o el servicio si llega un número). No deja nada en el registro de acciones.
+        /// </summary>
+        [HttpPut("me/apariencia")]
+        [Authorize]
+        public async Task<IActionResult> GuardarApariencia([FromBody] AparienciaDto dto)
+        {
+            var id = IdUsuarioActual();
+            if (string.IsNullOrEmpty(id)) return this.UnauthorizedResult("Sesión inválida");
+
+            var result = await _userService.GuardarAparienciaAsync(id, dto);
+            if (!result.Success) return this.ErrorResult(result.Error, result.ErrorMessage);
+
+            return this.OkResult(result.Apariencia, "Apariencia guardada.");
         }
 
         /// <summary>

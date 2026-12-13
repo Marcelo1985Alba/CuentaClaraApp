@@ -28,6 +28,10 @@ namespace CuentaClara.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("Acento")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
                     b.Property<bool>("Activo")
                         .HasColumnType("bit");
 
@@ -531,6 +535,17 @@ namespace CuentaClara.Infrastructure.Migrations
 
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("int");
+
+                    b.Property<string>("AparienciaAcento")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<bool?>("AparienciaAltoContraste")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("AparienciaModo")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
 
                     b.Property<Guid?>("ClienteId")
                         .HasColumnType("uniqueidentifier");

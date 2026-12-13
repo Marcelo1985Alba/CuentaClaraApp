@@ -72,7 +72,7 @@ export class AuthService {
           if (response && response.data) {
             this._user = response.data;
             guardarUsuario(response.data, rememberMe);
-            this.sesion.establecer(response.data);
+            this.sesion.establecer(response.data, true);
           }
         })
       );
@@ -105,7 +105,7 @@ export class AuthService {
 
 private clearSessionData() {
   // Solo los datos de sesión: el consentimiento de cookies (cc-consent), el idioma (cc-lang),
-  // el tema (app-theme) y el estado del menú lateral (cc-sidebar) sobreviven al logout (SPEC 02, P7; SPEC 06, L3).
+  // la apariencia (cc-apariencia, SPEC 12 P4) y el estado del menú lateral (cc-sidebar) sobreviven al logout (SPEC 02, P7; SPEC 06, L3).
   // El cliente elegido por el administrador (cc-admin-cliente) no sobrevive (SPEC 09, F2).
   borrarUsuarioGuardado();
   this.sesion.establecer(null);

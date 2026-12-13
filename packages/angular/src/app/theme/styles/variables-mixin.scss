@@ -2,16 +2,17 @@ $theme-mode: null !default;
 
 @use "palette" as palette;
 
-// Misma configuración que dx-theme-light.scss / dx-theme-dark.scss: los tokens propios salen de la paleta de marca.
+/* Misma configuración que la plantilla de los temas generados (tools/temas/generar.mjs, SPEC 12): los tokens propios
+   salen de la paleta de marca. En las hojas de alto contraste, `palette` ya viene configurado con $contraste. */
 @use "devextreme/scss/widgets/fluent/colors" as * with (
   $color: "blue",
   $mode: $theme-mode,
   $base-font-family: palette.$cc-font-sans,
   $base-accent: palette.cc($theme-mode, "accent"),
   $base-accent-hover: palette.cc($theme-mode, "accent-hover"),
-  $base-success: palette.$cc-success,
-  $base-danger: palette.$cc-danger,
-  $base-warning: palette.$cc-accent,
+  $base-success: if(palette.$contraste, palette.cc($theme-mode, "success-text"), palette.$cc-success),
+  $base-danger: if(palette.$contraste, palette.cc($theme-mode, "danger-text"), palette.$cc-danger),
+  $base-warning: if(palette.$contraste, palette.cc($theme-mode, "warning-text"), palette.$cc-accent),
   $base-typography-bg: palette.cc($theme-mode, "bg"),
   $base-bg: palette.cc($theme-mode, "surface"),
   $base-text-color: palette.cc($theme-mode, "text"),
@@ -90,9 +91,41 @@ $theme-mode: null !default;
   --cc-danger-text: #{palette.cc($theme-mode, "danger-text")};
   --cc-glass-mix: #{palette.cc($theme-mode, "glass")};
 
-  // Borde vivo (.cc-borde-vivo, SPEC 07, C8): los mismos colores que el botón del login en cada tema.
-  --cc-borde-vivo-1: #{palette.cc($theme-mode, "accent")};
+  /* Borde vivo (.cc-borde-vivo, SPEC 07, C8): los mismos colores que el botón del login en cada tema. Es de la marca:
+     no sigue al acento (SPEC 12, A3). */
+  --cc-borde-vivo-1: #{if($theme-mode == dark, palette.$cc-primary-dark, palette.$cc-primary)};
   --cc-borde-vivo-2: #{if($theme-mode == dark, #a7f3d0, palette.$cc-primary-dark)};
+
+  /* Acento (SPEC 12, T3). Acá va esmeralda (o el acento fijo del alto contraste); cada otro acento tiene su bloque
+     html[data-zona="app"][data-acento] más abajo. Fuera de la zona interna (/auth/*, #/cookies) siempre es esmeralda.
+     - --cc-acento / --cc-acento-hover: relleno y hover del acento en el modo del tema.
+     - --cc-acento-relleno (-hover, -activo): un fondo con texto --cc-acento-relleno-texto, igual en los dos modos: blanco
+       (5,36:1 o más). En el alto contraste oscuro es el amarillo fijo con texto negro (C1), no el azul del claro.
+     - --cc-acento-sobre-marino: el valor oscuro, para el sidebar en modo oscuro (azul marino).
+     - --cc-muestra-<id>: el color de cada acento en este modo, para las muestras (Apariencia, color del cliente). */
+  --cc-acento: #{palette.cc($theme-mode, "accent")};
+  --cc-acento-hover: #{palette.cc($theme-mode, "accent-hover")};
+  --cc-acento-relleno: #{if(palette.$contraste and $theme-mode == dark, palette.cc("dark", "accent"), palette.cc("light", "accent-text"))};
+  --cc-acento-relleno-hover: #{if(palette.$contraste and $theme-mode == dark, palette.cc("dark", "accent-hover"), palette.cc("light", "relleno-hover"))};
+  --cc-acento-relleno-activo: #{if(palette.$contraste and $theme-mode == dark, palette.cc("dark", "accent-hover"), palette.cc("light", "relleno-activo"))};
+  --cc-acento-relleno-texto: #{if(palette.$contraste and $theme-mode == dark, #000, #fff)};
+  --cc-acento-sobre-marino: #{palette.cc("dark", "accent")};
+
+  /* El módulo de colores de Fluent (el @use de arriba) vuelve a escribir --dx-color-primary y --dx-color-link en
+     :root con el acento configurado, después del CSS generado: siguen al acento efectivo, como en ese CSS
+     (var(--cc-dx-a1), que vale lo mismo que --cc-acento en cada acento y modo). */
+  @if not palette.$contraste {
+    --dx-color-primary: var(--cc-acento);
+    --dx-color-link: var(--cc-acento);
+  }
+
+  @each $id in map.keys(palette.$cc-acentos) {
+    --cc-muestra-#{$id}: #{palette.acento($id, $theme-mode, "accent")};
+  }
+
+  /* Esmeralda fijo para los colores con significado (chip de Admin, acciones sobre clientes): no siguen al acento
+     (SPEC 12, A3). Con alto contraste, el acento fijo de ese tema. */
+  --cc-esmeralda-texto: #{if(palette.$contraste, palette.cc($theme-mode, "success-text"), palette.acento("esmeralda", $theme-mode, "accent-text"))};
 
   @each $name, $value in map.get(palette.$cc-status, $theme-mode) {
     --cc-status-#{$name}: #{$value};
@@ -104,14 +137,32 @@ $theme-mode: null !default;
   }
 
   // Botones (SPEC 10, B2): --cc-boton-primario, --cc-boton-borde, --cc-boton-hover, --cc-boton-exito, etc.
-  @each $name, $value in map.get(palette.$cc-modes, $theme-mode) {
+  @each $name, $value in palette.modo($theme-mode) {
     @if string.index($name, "boton-") == 1 {
       --cc-#{$name}: #{$value};
     }
   }
 
-  // Texto ámbar de alerta (KPI "Con conceptos sin clasificar", SPEC 07, H1): 5,70:1 en claro y 8,08:1 en oscuro sobre su tinte.
-  --cc-alerta-text: #{if($theme-mode == dark, #fbbf24, #92400e)};
+  /* Texto ámbar de alerta (KPI "Con conceptos sin clasificar", SPEC 07, H1): 5,70:1 en claro y 8,08:1 en oscuro sobre su tinte.
+     Con alto contraste, el ámbar de la paleta de alto contraste (7:1 o más). */
+  --cc-alerta-text: #{if(palette.$contraste, palette.cc($theme-mode, "warning-text"), if($theme-mode == dark, #fbbf24, #92400e))};
+}
+
+// Los demás acentos (SPEC 12, T3), solo en la zona interna. Con alto contraste no hay: el acento es fijo.
+@if not palette.$contraste {
+  @each $id in map.keys(palette.$cc-acentos) {
+    @if $id != palette.$acento {
+      html[data-zona="app"][data-acento="#{$id}"] {
+        --accent-color: #{palette.acento($id, $theme-mode, "accent-text")};
+        --cc-acento: #{palette.acento($id, $theme-mode, "accent")};
+        --cc-acento-hover: #{palette.acento($id, $theme-mode, "accent-hover")};
+        --cc-acento-relleno: #{palette.acento($id, "light", "accent-text")};
+        --cc-acento-relleno-hover: #{palette.acento($id, "light", "relleno-hover")};
+        --cc-acento-relleno-activo: #{palette.acento($id, "light", "relleno-activo")};
+        --cc-acento-sobre-marino: #{palette.acento($id, "dark", "accent")};
+      }
+    }
+  }
 }
 
 @include accesibilidad.reglas($theme-mode);

@@ -62,12 +62,28 @@ namespace CuentaClara.Tests.Seguridad
         [InlineData("PUT", "/api/Users/me", nameof(UsersController.ActualizarPerfil))]
         [InlineData("PUT", "/api/Users/3f2a9c1e-0000-4000-8000-000000000001", nameof(UsersController.Update))]
         [InlineData("POST", "/api/Users/me/clave", nameof(UsersController.CambiarClave))]
+        [InlineData("PUT", "/api/Users/me/apariencia", nameof(UsersController.GuardarApariencia))]
+        [InlineData("PUT", "/api/Users/ME/Apariencia", nameof(UsersController.GuardarApariencia))]
         public async Task Put_LaRutaLiteralMeGanaAId(string metodo, string ruta, string accionEsperada)
         {
             var accion = await AccionPara(metodo, ruta);
 
             Assert.NotNull(accion);
             Assert.Equal(accionEsperada, accion.ActionName);
+        }
+
+        /// <summary>SPEC 12, E2: la apariencia es siempre la del usuario de la sesión; no hay una ruta con el id de otro.</summary>
+        [Theory]
+        [InlineData("PUT", "/api/Users/3f2a9c1e-0000-4000-8000-000000000001/apariencia")]
+        [InlineData("POST", "/api/Users/me/apariencia")]
+        [InlineData("GET", "/api/Users/me/apariencia")]
+        public async Task Apariencia_SoloExistePutSobreMe(string metodo, string ruta)
+        {
+            var accion = await AccionPara(metodo, ruta);
+
+            Assert.NotEqual(nameof(UsersController.GuardarApariencia), accion?.ActionName);
+            if (metodo == HttpMethods.Put)
+                Assert.Null(accion);
         }
 
         [Theory]

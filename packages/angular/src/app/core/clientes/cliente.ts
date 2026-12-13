@@ -1,4 +1,5 @@
 import { IConsultaPagina } from '../models/pagina';
+import { IdAcento, esAcento } from '../apariencia/apariencia';
 
 /**
  * Clientes de CuentaClara (SPEC 09): cada cliente es una empresa con sus usuarios, sus liquidaciones y su plan de
@@ -17,6 +18,8 @@ export interface IClienteResumen {
   cantidadUsuarios: number;
   cantidadLiquidaciones: number;
   ultimaCargaUtc: string | null;
+  /** Color del cliente (SPEC 12, I3): el acento por defecto de sus usuarios. `null`: sin color. */
+  acento?: IdAcento | null;
 }
 
 /** Detalle de `GET /api/Clientes/{id}`: el resumen más las notas y la fecha de suspensión. */
@@ -31,6 +34,8 @@ export interface IGuardarCliente {
   cuit: string | null;
   emailContacto: string | null;
   notas: string | null;
+  /** El PUT lo aplica siempre (como los demás campos): `null` borra el color. */
+  acento: IdAcento | null;
 }
 
 /** `estado` del listado: sin valor, todos. */
@@ -48,6 +53,8 @@ export interface IConsultaClientes extends IConsultaPagina {
 export interface IClienteElegido {
   id: string;
   nombre: string;
+  /** Color del cliente (SPEC 12, I4): con uno, la app del administrador lo toma (P2). Ausente antes del SPEC 12. */
+  acento?: IdAcento | null;
 }
 
 export const CLAVE_ADMIN_CLIENTE = 'cc-admin-cliente';
@@ -71,7 +78,11 @@ export function leerClienteElegido(): IClienteElegido | null {
     }
     const valor = JSON.parse(json) as Partial<IClienteElegido> | null;
     return valor && typeof valor.id === 'string' && valor.id
-      ? { id: valor.id, nombre: typeof valor.nombre === 'string' ? valor.nombre : '' }
+      ? {
+        id: valor.id,
+        nombre: typeof valor.nombre === 'string' ? valor.nombre : '',
+        acento: esAcento(valor.acento) ? valor.acento : null,
+      }
       : null;
   } catch {
     return null;
@@ -82,7 +93,7 @@ export function leerClienteElegido(): IClienteElegido | null {
 export function guardarClienteElegido(cliente: IClienteElegido | null): void {
   try {
     if (cliente) {
-      localStorage.setItem(CLAVE_ADMIN_CLIENTE, JSON.stringify({ id: cliente.id, nombre: cliente.nombre }));
+      localStorage.setItem(CLAVE_ADMIN_CLIENTE, JSON.stringify({ id: cliente.id, nombre: cliente.nombre, acento: cliente.acento ?? null }));
     } else {
       localStorage.removeItem(CLAVE_ADMIN_CLIENTE);
     }

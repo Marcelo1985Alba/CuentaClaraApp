@@ -6,6 +6,8 @@ import { Subscription } from 'rxjs';
 import { DxSelectBoxModule, DxSelectBoxTypes } from 'devextreme-angular/ui/select-box';
 import DataSource from 'devextreme/data/data_source';
 import { IClienteElegido } from 'src/app/core/clientes/cliente';
+import { claveAcento } from 'src/app/core/apariencia/acentos';
+import { IdAcento } from 'src/app/core/apariencia/apariencia';
 import { ClienteSeleccionadoService } from 'src/app/core/clientes/cliente-seleccionado.service';
 import { ClientesService } from 'src/app/core/clientes/clientes.service';
 import { OpcionCliente, crearFuenteClientes, textoOpcionCliente } from 'src/app/core/clientes/fuente-clientes';
@@ -30,7 +32,7 @@ export const OPCION_TODOS = 'todos';
   templateUrl: './selector-cliente.component.html',
 })
 export class SelectorClienteComponent implements OnInit, OnDestroy {
-  /** `toolbar` sigue el tema; `sidebar` va sobre el azul marino del cajón. */
+  /** `toolbar` va en el toolbar; `sidebar`, en el cajón, sobre el fondo del sidebar. Los dos siguen el tema (SPEC 12). */
   @Input() variante: 'toolbar' | 'sidebar' = 'toolbar';
 
   readonly todos = OPCION_TODOS;
@@ -61,6 +63,15 @@ export class SelectorClienteComponent implements OnInit, OnDestroy {
     this.fuente = crearFuenteClientes(clientes, {
       extras: [{ id: OPCION_TODOS, nombre: this.textos.todos, especial: true }],
       conocidos: this.conocidos,
+      // El elegido puede haber cambiado de nombre o de color (otra pestaña, otro administrador, o se eligió antes del
+      // SPEC 12 y no tiene el color guardado): la lista lo actualiza.
+      alCargar: (lista) => {
+        const actual = this.seleccion.actual;
+        const cargado = actual ? lista.find((c) => c.id === actual.id) : undefined;
+        if (cargado && actual && (cargado.nombre !== actual.nombre || (cargado.acento ?? null) !== (actual.acento ?? null))) {
+          this.seleccion.renombrar({ id: cargado.id, nombre: cargado.nombre, acento: cargado.acento ?? null });
+        }
+      },
     });
   }
 
@@ -81,7 +92,7 @@ export class SelectorClienteComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.suscripciones.add(this.seleccion.elegido$.subscribe((cliente) => {
       if (cliente && !this.conocidos.has(cliente.id)) {
-        this.conocidos.set(cliente.id, { id: cliente.id, nombre: cliente.nombre });
+        this.conocidos.set(cliente.id, { id: cliente.id, nombre: cliente.nombre, acento: cliente.acento ?? null });
       }
       this.elegido = cliente;
       this.valor = cliente?.id ?? OPCION_TODOS;
@@ -109,7 +120,12 @@ export class SelectorClienteComponent implements OnInit, OnDestroy {
       this.revirtiendo = false;
       return;
     }
-    this.seleccion.elegir(id === OPCION_TODOS ? null : { id, nombre: opcion?.nombre ?? '' });
+    this.seleccion.elegir(id === OPCION_TODOS ? null : { id, nombre: opcion?.nombre ?? '', acento: opcion?.acento ?? null });
+  }
+
+  /** El punto del color de un cliente (SPEC 12, I3). */
+  muestra(acento: IdAcento | null | undefined): string | null {
+    return acento ? `var(--cc-muestra-${claveAcento(acento)})` : null;
   }
 }
 

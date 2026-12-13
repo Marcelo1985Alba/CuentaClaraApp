@@ -20,7 +20,8 @@ namespace CuentaClara.Tests.Seguridad
         /// <summary>Acciones que solo piden sesión, sin rol.</summary>
         private static readonly string[] SoloSesion =
         {
-            nameof(UsersController.Me), nameof(UsersController.CambiarClave), nameof(UsersController.ActualizarPerfil)
+            nameof(UsersController.Me), nameof(UsersController.CambiarClave), nameof(UsersController.ActualizarPerfil),
+            nameof(UsersController.GuardarApariencia)
         };
 
         public static TheoryData<Type> Controladores => new()
@@ -70,7 +71,7 @@ namespace CuentaClara.Tests.Seguridad
         {
             // Si se agrega o renombra una acción, este test obliga a revisar sus permisos.
             var nombres = Acciones(typeof(UsersController)).Select(a => a.Name).OrderBy(n => n).ToArray();
-            // SPEC 11: sin debug-auth ni UserLoggedIn (L2) y con PUT me (M3).
+            // SPEC 11: sin debug-auth ni UserLoggedIn (L2) y con PUT me (M3). SPEC 12: con PUT me/apariencia (E2).
             Assert.Equal(new[]
             {
                 nameof(UsersController.ActualizarPerfil),
@@ -78,6 +79,7 @@ namespace CuentaClara.Tests.Seguridad
                 nameof(UsersController.Delete),
                 nameof(UsersController.GetAll),
                 nameof(UsersController.GetById),
+                nameof(UsersController.GuardarApariencia),
                 nameof(UsersController.Login),
                 nameof(UsersController.Logout),
                 nameof(UsersController.Me),
@@ -98,6 +100,22 @@ namespace CuentaClara.Tests.Seguridad
             var restablecer = Assert.Single(Acciones(typeof(UsersController)), a => a.Name == nameof(UsersController.RestablecerClave));
             Assert.Equal("{id}/clave", restablecer.GetCustomAttribute<HttpPostAttribute>()?.Template);
             Assert.Equal(NombresRoles.Admin, Assert.Single(Authorize(restablecer)).Roles);
+        }
+
+        /// <summary>SPEC 12, E2: PUT me/apariencia pide solo sesión, como PUT me; no hay una ruta con el id de otro usuario.</summary>
+        [Fact]
+        public void UsersController_GuardarAparienciaEsPutMeAparienciaConSesionSinRol()
+        {
+            var accion = Assert.Single(Acciones(typeof(UsersController)), a => a.Name == nameof(UsersController.GuardarApariencia));
+            var put = accion.GetCustomAttribute<HttpPutAttribute>();
+            Assert.NotNull(put);
+            Assert.Equal("me/apariencia", put.Template);
+            var authorize = Assert.Single(Authorize(accion));
+            Assert.True(string.IsNullOrEmpty(authorize.Roles), $"GuardarApariencia no debe exigir rol (tiene Roles = '{authorize.Roles}').");
+            Assert.Null(authorize.Policy);
+            Assert.False(EsAnonima(accion));
+            // El usuario sale del claim NameId: la acción no recibe un id.
+            Assert.DoesNotContain(accion.GetParameters(), p => p.ParameterType == typeof(string));
         }
 
         [Fact]

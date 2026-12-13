@@ -5,7 +5,8 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 
-import { AuthService, ThemeService } from 'src/app/services';
+import { AuthService } from 'src/app/services';
+import { AparienciaService } from 'src/app/core/apariencia/apariencia.service';
 import { ThemeSwitcherModule } from 'src/app/components/library/theme-switcher/theme-switcher.component';
 import { LanguageSwitcherModule } from 'src/app/components/utils/language-switcher/language-switcher.component';
 import { LogoModule } from 'src/app/components/utils/logo/logo.component';
@@ -117,7 +118,7 @@ export class AppHeaderComponent implements OnInit, OnDestroy {
   constructor(
     private authService: AuthService,
     private sesion: SesionService,
-    private theme: ThemeService,
+    private apariencia: AparienciaService,
     private router: Router,
     private instalacion: InstalacionService,
   ) {
@@ -141,7 +142,7 @@ export class AppHeaderComponent implements OnInit, OnDestroy {
     this.subs.add(this.sesion.usuario$.subscribe((usuario) => {
       this.user = usuario;
     }));
-    this.subs.add(this.theme.isDark.subscribe((oscuro) => {
+    this.subs.add(this.apariencia.oscuro$.subscribe((oscuro) => {
       this.oscuro = oscuro;
     }));
     this.subs.add(this.instalacion.instalable$.subscribe((instalable) => {

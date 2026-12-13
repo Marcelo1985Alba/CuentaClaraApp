@@ -308,7 +308,7 @@ html.cc-morphing cliente-panel .cc-usuario-panel {
   text-overflow: ellipsis;
 
   &[data-grupo="cliente"] {
-    --cc-chip-accion: var(--accent-color);
+    --cc-chip-accion: var(--cc-esmeralda-texto);
   }
 
   &[data-grupo="usuario"] {
@@ -320,7 +320,7 @@ html.cc-morphing cliente-panel .cc-usuario-panel {
   }
 
   &[data-grupo="liquidacion"] {
-    --cc-chip-accion: var(--cc-tipo-venta, var(--accent-color));
+    --cc-chip-accion: var(--cc-tipo-venta, var(--cc-esmeralda-texto));
   }
 
   &[data-grupo="plan"] {

@@ -1,4 +1,5 @@
 import { IConsultaPagina } from '../pagina';
+import { IApariencia, IdAcento } from '../../apariencia/apariencia';
 
 export interface IUserDto {
   id: string;
@@ -19,6 +20,15 @@ export interface IUserDto {
    */
   clienteId?: string | null;
   clienteNombre?: string | null;
+  /**
+   * Color del cliente del usuario (SPEC 12, E3): el acento por defecto de sus usuarios. `null` sin color o sin cliente.
+   */
+  clienteAcento?: IdAcento | null;
+  /**
+   * Apariencia guardada en la cuenta (SPEC 12, P3): `null` si nunca guardó una. Ausente en una sesión guardada antes
+   * del SPEC 12 o en una respuesta que no la trae: entonces no se reconcilia nada.
+   */
+  apariencia?: IApariencia | null;
 }
 
 /**

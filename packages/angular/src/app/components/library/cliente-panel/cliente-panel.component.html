@@ -65,6 +65,13 @@
           </dd>
         </div>
         <div class="cc-usuario-dato">
+          <dt i18n>Color</dt>
+          <dd class="cc-cliente-color-dato">
+            <span *ngIf="detalle.acento" class="cc-punto-color" [style.background-color]="muestraColor(detalle.acento)" aria-hidden="true"></span>
+            <span [class.cc-usuario-sin-dato]="!detalle.acento">{{ nombreColor(detalle.acento) }}</span>
+          </dd>
+        </div>
+        <div class="cc-usuario-dato">
           <dt i18n>Última carga</dt>
           <dd>
             <ng-container *ngIf="detalle.ultimaCargaUtc; else sinCargas">{{ fechaHora(detalle.ultimaCargaUtc) }}</ng-container>
@@ -205,6 +212,21 @@
               <dxi-validation-rule type="email" message="El email no es válido." i18n-message></dxi-validation-rule>
             </dx-validator>
           </dx-text-box>
+
+          <!-- Color (SPEC 12, I3): el predeterminado de los usuarios del cliente y el de la app del Admin que opera en él. -->
+          <div class="cc-cliente-color">
+            <p id="cc-cliente-color-titulo" class="cc-cliente-color-titulo" i18n>Color</p>
+            <cc-selector-acento
+              nombre="cc-cliente-color"
+              etiquetaId="cc-cliente-color-titulo"
+              descripcionId="cc-cliente-color-nota"
+              [valor]="formulario.acento"
+              [opcionNula]="opcionSinColor"
+              [soloLectura]="ocupado"
+              (valorChange)="formulario.acento = $event"
+            ></cc-selector-acento>
+            <p id="cc-cliente-color-nota" class="cc-admin-nota" i18n>Sus usuarios ven la app con este color, salvo que elijan otro.</p>
+          </div>
 
           <dx-text-area
             label="Notas"

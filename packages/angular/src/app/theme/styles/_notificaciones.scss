@@ -31,7 +31,7 @@ html[data-zona="app"] app-header[data-tema="claro"] .cc-campana[data-abierta="si
   background-color: color-mix(in srgb, var(--base-text-color) 8%, transparent);
 }
 
-// La cantidad, sobre la esquina del ícono: esmeralda de éxito con su texto (5,48:1 en claro y 9,29:1 en oscuro).
+// La cantidad, sobre la esquina del ícono: el relleno del acento con texto blanco (SPEC 12, A2: 5,36:1 o más).
 .cc-campana-insignia {
   position: absolute;
   top: 1px;
@@ -42,8 +42,8 @@ html[data-zona="app"] app-header[data-tema="claro"] .cc-campana[data-abierta="si
   height: 16px;
   padding: 0 4px;
   border-radius: 8px;
-  background-color: var(--cc-boton-exito);
-  color: var(--cc-boton-exito-texto);
+  background-color: var(--cc-acento-relleno);
+  color: var(--cc-acento-relleno-texto);
   box-shadow: 0 0 0 2px var(--base-bg);
   font-size: 10px;
   font-weight: 700;
@@ -494,6 +494,12 @@ svg.cc-banda-icono {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+/* Al llevar una sección a la vista ("Más opciones de apariencia"), su título queda debajo del encabezado sticky
+   compactado (SPEC 12, S12-D2): ese alto más aire. */
+.cc-mi-cuenta .cc-cuenta-tarjeta {
+  scroll-margin-top: 96px;
 }
 
 .cc-cuenta-tarjeta {

@@ -12,6 +12,7 @@ import {
   Output,
   SimpleChanges,
   ViewChild,
+  inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
@@ -22,6 +23,7 @@ import { SelectorClienteModule } from 'src/app/components/library/selector-clien
 import { SpotlightModule } from 'src/app/core/motion/spotlight.directive';
 import { prefersReducedMotion } from 'src/app/core/motion/reduced-motion';
 import { sinSplash } from 'src/app/core/brand/splash';
+import { AparienciaService } from 'src/app/core/apariencia/apariencia.service';
 
 /** Ítem que recibe el menú: el layout le pasa navegacionPara(usuario), ya filtrado por rol. */
 export interface ItemMenu {
@@ -80,6 +82,9 @@ export class SideNavigationMenuComponent implements OnChanges, AfterViewInit, On
   @Output() alternarRail = new EventEmitter<void>();
 
   readonly etiquetaNav = $localize`Navegación principal`;
+
+  /** El sidebar sigue al modo (SPEC 12): el logo va en el tono de su fondo. */
+  readonly oscuro$ = inject(AparienciaService).oscuro$;
 
   readonly textoContraer = $localize`Contraer menú`;
 
@@ -276,7 +281,7 @@ export class SideNavigationMenuComponent implements OnChanges, AfterViewInit, On
       }
     } else {
       // Pantalla fuera del menú (Mi cuenta): sin selección ni foco guardado. Si no, el nodo de la pantalla anterior
-      // conservaba .dx-state-focused y quedaba resaltado (una pastilla clara sobre el marino).
+      // conservaba .dx-state-focused y quedaba resaltado (una pastilla clara sobre el fondo).
       instancia.unselectAll();
       (instancia as unknown as { option(nombre: string, valor: unknown): void }).option('focusedElement', null);
     }

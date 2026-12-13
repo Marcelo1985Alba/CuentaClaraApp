@@ -107,6 +107,16 @@
     $base;
 }
 
+/* La misma aurora con los colores en variables de CSS (SPEC 12: el sidebar toma los del acento). Cada brillo lleva la
+   opacidad del login multiplicada por $fuerza, con color-mix. */
+@mixin degradados-color($fuerza, $base, $color1, $color2, $color3) {
+  background:
+    radial-gradient(42% 52% at var(--cc-aurora-x1) var(--cc-aurora-y1), color-mix(in srgb, #{$color1} #{50% * $fuerza}, transparent), transparent 70%),
+    radial-gradient(38% 48% at var(--cc-aurora-x2) var(--cc-aurora-y2), color-mix(in srgb, #{$color2} #{28% * $fuerza}, transparent), transparent 70%),
+    radial-gradient(32% 42% at var(--cc-aurora-x3) var(--cc-aurora-y3), color-mix(in srgb, #{$color3} #{20% * $fuerza}, transparent), transparent 70%),
+    $base;
+}
+
 // Punto de partida de la deriva (el from de cc-aurora-deriva).
 @mixin partida {
   --cc-aurora-x1: 34%;

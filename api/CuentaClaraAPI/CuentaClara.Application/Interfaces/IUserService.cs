@@ -55,6 +55,13 @@ namespace CuentaClara.Application.Interfaces
         /// </summary>
         Task<(bool Success, UserDto? User, TipoError Error, string? ErrorMessage, IReadOnlyList<string> Errores)> ActualizarPerfilAsync(
             string idUsuario, ActualizarPerfilDto dto);
+
+        /// <summary>
+        /// Apariencia de la cuenta (SPEC 12, E2): el usuario de la sesión guarda modo, acento y alto contraste.
+        /// NoEncontrado (404); Validacion (400) si un enum trae un valor que no existe. No deja nada en el registro.
+        /// </summary>
+        Task<(bool Success, AparienciaDto? Apariencia, TipoError Error, string? ErrorMessage)> GuardarAparienciaAsync(
+            string idUsuario, AparienciaDto dto);
         Task<(bool Success, string? ErrorMessage)> LogOutAsync(string token);
     }
 }

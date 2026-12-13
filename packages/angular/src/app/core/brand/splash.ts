@@ -15,6 +15,8 @@
  * `transform` / `translate` / `scale` en px sobre elementos HTML: así lo compone la GPU y no se traba.
  */
 
+import { temaInicial } from '../apariencia/apariencia';
+
 /** Frenado de los arcos hasta la C. */
 const CIERRE_MS = 360;
 
@@ -45,14 +47,6 @@ function curvaSalida(ventana: Window): string {
     || 'cubic-bezier(0.22, 1, 0.36, 1)';
 }
 
-/** Mismo criterio que el script inline de index.html: el tema que guardó ThemeService, o el claro. */
-function temaGuardado(ventana: Window): 'claro' | 'oscuro' {
-  try {
-    return ventana.localStorage.getItem('app-theme') === 'dark' ? 'oscuro' : 'claro';
-  } catch {
-    return 'claro';
-  }
-}
 
 /** Ángulo (grados) de un elemento según su transformación calculada: `matrix(a, b, c, d, e, f)` → atan2(b, a). */
 function anguloDe(elemento: Element, ventana: Window): number {
@@ -172,7 +166,14 @@ export function mostrarSplash(origen?: HTMLElement | null, doc: Document = docum
     return Promise.resolve();
   }
   const splash = plantilla.cloneNode(true) as HTMLElement;
-  splash.setAttribute('data-tema', temaGuardado(ventana));
+  // Mismo criterio que el script inline de index.html (SPEC 12, I5): la apariencia guardada, resuelta con el sistema.
+  const { tema, altoContraste } = temaInicial(ventana);
+  splash.setAttribute('data-tema', tema);
+  if (altoContraste) {
+    splash.setAttribute('data-contraste', 'alto');
+  } else {
+    splash.removeAttribute('data-contraste');
+  }
   splash.dataset['origen'] = 'login';
   doc.body.appendChild(splash);
 

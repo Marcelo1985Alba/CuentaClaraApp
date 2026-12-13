@@ -15,6 +15,7 @@
     "i18n:check": "node tools/i18n/check-translations.mjs",
     "brand": "node tools/brand/generate.mjs",
     "brand:conceptos": "node tools/brand/conceptos.mjs",
+    "temas": "node tools/temas/generar.mjs",
     "serve:build": "http-server build -p 8080 -c-1",
     "e2e": "playwright test -c e2e/playwright.config.ts",
     "e2e:pwa": "node tools/e2e-pwa.mjs"

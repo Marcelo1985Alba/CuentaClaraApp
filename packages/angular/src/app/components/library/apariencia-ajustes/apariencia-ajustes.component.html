@@ -1,0 +1,74 @@
+<div class="cc-ap">
+  <!-- Modo: radios nativos con una miniatura del tema (CSS). -->
+  <div class="cc-ap-grupo">
+    <h3 id="cc-ap-modo-titulo" class="cc-ap-subtitulo" i18n>Modo</h3>
+    <div class="cc-ap-modos" role="radiogroup" aria-labelledby="cc-ap-modo-titulo">
+      <label *ngFor="let opcion of modos" class="cc-ap-modo" [attr.data-modo]="opcion.id">
+        <input
+          type="radio"
+          class="cc-ap-radio"
+          name="cc-ap-modo"
+          [value]="opcion.id"
+          [checked]="preferencias.modo === opcion.id"
+          (change)="elegirModo(opcion.id)"
+        />
+        <span class="cc-ap-miniatura" [attr.data-miniatura]="opcion.miniatura" aria-hidden="true">
+          <span class="cc-ap-mini-lado"></span>
+          <span class="cc-ap-mini-cuerpo">
+            <span class="cc-ap-mini-barra"></span>
+            <span class="cc-ap-mini-tarjeta">
+              <span class="cc-ap-mini-linea"></span>
+              <span class="cc-ap-mini-linea cc-ap-mini-linea-corta"></span>
+            </span>
+          </span>
+        </span>
+        <span class="cc-ap-modo-pie">
+          <span class="cc-ap-modo-marca" aria-hidden="true"></span>
+          <span class="cc-ap-modo-nombre">{{ opcion.nombre }}</span>
+        </span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Alto contraste: se combina con el modo. -->
+  <div class="cc-ap-grupo">
+    <h3 id="cc-ap-contraste-titulo" class="cc-ap-subtitulo" i18n>Alto contraste</h3>
+    <p id="cc-ap-contraste-bajada" class="cc-ap-bajada" i18n>Texto y bordes más marcados, sin transparencias. Se combina con el modo.</p>
+    <div class="cc-ap-contraste" role="radiogroup" aria-labelledby="cc-ap-contraste-titulo" aria-describedby="cc-ap-contraste-bajada">
+      <label *ngFor="let opcion of opcionesContraste" class="cc-ap-opcion" [attr.data-contraste]="opcion.id">
+        <input
+          type="radio"
+          class="cc-ap-radio"
+          name="cc-ap-contraste"
+          [value]="opcion.id"
+          [checked]="contraste === opcion.id"
+          (change)="elegirContraste(opcion.id)"
+        />
+        <span class="cc-ap-modo-marca" aria-hidden="true"></span>
+        <span class="cc-ap-opcion-texto">{{ opcion.texto }}</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Color de acento. -->
+  <div class="cc-ap-grupo">
+    <h3 id="cc-ap-acento-titulo" class="cc-ap-subtitulo" i18n>Color de acento</h3>
+    <p id="cc-ap-acento-bajada" class="cc-ap-bajada" i18n>Se usa en la selección, el foco, los enlaces y los controles marcados.</p>
+    <cc-selector-acento
+      nombre="cc-ap-acento"
+      etiquetaId="cc-ap-acento-titulo"
+      descripcionId="cc-ap-acento-bajada"
+      [valor]="preferencias.acento"
+      [opcionNula]="opcionNula"
+      (valorChange)="elegirAcento($event)"
+    ></cc-selector-acento>
+    <p *ngIf="resuelta?.altoContraste" class="cc-ap-nota" data-nota="contraste">
+      <i class="dx-icon-info" aria-hidden="true"></i>
+      <span i18n>Con alto contraste se usa un acento fijo. Tu elección vuelve al desactivarlo.</span>
+    </p>
+    <p *ngIf="admin" class="cc-ap-nota" data-nota="admin">
+      <i class="dx-icon-info" aria-hidden="true"></i>
+      <span i18n>Cuando operás como un cliente con color, la app usa el color de ese cliente.</span>
+    </p>
+  </div>
+</div>

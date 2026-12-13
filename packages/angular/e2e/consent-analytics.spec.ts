@@ -186,7 +186,7 @@ test.describe('Cartel de cookies y analítica', () => {
     await expect(page.locator(banner)).toBeHidden();
   });
 
-  test('logout: conserva cc-consent y cc-lang', async ({ page }) => {
+  test('logout: conserva cc-consent, cc-lang y cc-apariencia', async ({ page }) => {
     await setupPage(page);
     await page.goto(LOGIN);
     await signedIn(page, DEMO_ADMIN);
@@ -203,12 +203,15 @@ test.describe('Cartel de cookies y analítica', () => {
     const storage = await page.evaluate(() => ({
       consent: localStorage.getItem('cc-consent'),
       lang: localStorage.getItem('cc-lang'),
-      theme: localStorage.getItem('app-theme'),
+      // SPEC 12, P4: app-theme se migró a cc-apariencia, que el logout conserva.
+      apariencia: JSON.parse(localStorage.getItem('cc-apariencia') ?? 'null')?.modo ?? null,
+      themeViejo: localStorage.getItem('app-theme'),
       user: localStorage.getItem('currentUser'),
     }));
     expect(storage.consent).not.toBeNull();
     expect(storage.lang).toBe('es');
-    expect(storage.theme).toBe('dark');
+    expect(storage.apariencia).toBe('Oscuro');
+    expect(storage.themeViejo).toBeNull();
     expect(storage.user).toBeNull();
   });
 

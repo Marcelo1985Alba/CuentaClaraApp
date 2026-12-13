@@ -6,6 +6,7 @@ using CuentaClara.Application.DTOs.Comun;
 using CuentaClara.Application.Interfaces;
 using CuentaClara.Application.Notificaciones;
 using CuentaClara.Application.Registro;
+using CuentaClara.Domain.Entities.Apariencia;
 using CuentaClara.Domain.Entities.Clientes;
 using CuentaClara.Domain.Entities.Registro;
 using CuentaClara.Domain.Interfaces;
@@ -71,6 +72,7 @@ namespace CuentaClara.Application.Services
                 Cuit = datos.Cuit,
                 EmailContacto = datos.EmailContacto,
                 Notas = datos.Notas,
+                Acento = datos.Acento,
                 Activo = true,
                 FechaAltaUtc = DateTime.UtcNow
             };
@@ -107,11 +109,14 @@ namespace CuentaClara.Application.Services
                 cambios.Add($"email: {cliente.EmailContacto ?? "(sin email)"} → {datos.EmailContacto ?? "(sin email)"}");
             if (cliente.Notas != datos.Notas)
                 cambios.Add("notas");
+            if (cliente.Acento != datos.Acento)
+                cambios.Add($"color: {MensajesClientes.NombreColor(cliente.Acento)} → {MensajesClientes.NombreColor(datos.Acento)}");
 
             cliente.Nombre = datos.Nombre;
             cliente.Cuit = datos.Cuit;
             cliente.EmailContacto = datos.EmailContacto;
             cliente.Notas = datos.Notas;
+            cliente.Acento = datos.Acento;
 
             if (cambios.Count > 0)
             {
@@ -172,7 +177,7 @@ namespace CuentaClara.Application.Services
             return await ObtenerAsync(id);
         }
 
-        private sealed record DatosCliente(string Nombre, string? Cuit, string? EmailContacto, string? Notas);
+        private sealed record DatosCliente(string Nombre, string? Cuit, string? EmailContacto, string? Notas, Acento? Acento);
 
         /// <summary>Normaliza y valida el body. Devuelve los datos o el mensaje del primer error (400).</summary>
         private static (DatosCliente? Datos, string? Error) Validar(GuardarClienteDto? dto)
@@ -195,7 +200,12 @@ namespace CuentaClara.Application.Services
             if (notas is { Length: > LargoMaximoNotas })
                 return (null, MensajesClientes.NotasLargas);
 
-            return (new DatosCliente(nombre, cuit, email, notas), null);
+            // Un texto desconocido ("Rosa") ya da 400 al leer el body; un número que no es un acento se rechaza acá.
+            var acento = dto?.Acento;
+            if (acento is { } valor && !Enum.IsDefined(valor))
+                return (null, MensajesClientes.ColorInvalido);
+
+            return (new DatosCliente(nombre, cuit, email, notas, acento), null);
         }
 
         private async Task<string?> RepetidoAsync(DatosCliente datos, Guid? excepto)
@@ -220,6 +230,7 @@ namespace CuentaClara.Application.Services
                 Nombre = c.Nombre,
                 Cuit = c.Cuit,
                 EmailContacto = c.EmailContacto,
+                Acento = c.Acento,
                 Activo = c.Activo,
                 FechaAltaUtc = DateTime.SpecifyKind(c.FechaAltaUtc, DateTimeKind.Utc),
                 CantidadUsuarios = resumen.CantidadUsuarios,

@@ -1,5 +1,6 @@
 ﻿using CuentaClara.Domain.Consultas;
 using CuentaClara.Domain.Entities;
+using CuentaClara.Domain.Entities.Apariencia;
 
 namespace CuentaClara.Domain.Interfaces
 {
@@ -42,5 +43,9 @@ namespace CuentaClara.Domain.Interfaces
         /// <summary>Mi cuenta (SPEC 11, M3): cambia solo nombre, apellido, teléfono e imagen; no toca email, roles ni cliente.</summary>
         Task<(bool Succeeded, IReadOnlyList<ErrorUsuario> Errores)> ActualizarPerfilAsync(
             string id, string firstName, string lastName, string phoneNumber, string imageUrl);
+
+        /// <summary>Apariencia de la cuenta (SPEC 12, E2): cambia solo las tres columnas de apariencia.</summary>
+        Task<(bool Succeeded, IReadOnlyList<ErrorUsuario> Errores)> GuardarAparienciaAsync(
+            string id, ModoApariencia modo, Acento? acento, bool? altoContraste);
     }
 }

@@ -2,6 +2,7 @@ import {
   Component, ElementRef, NgModule, OnDestroy, OnInit, ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { DxButtonComponent, DxButtonModule } from 'devextreme-angular/ui/button';
 import { DxCheckBoxModule, DxCheckBoxTypes } from 'devextreme-angular/ui/check-box';
@@ -25,6 +26,9 @@ import { EncabezadoPaginaModule } from 'src/app/components/utils/encabezado-pagi
 import { BotonEstadoModule, EstadoBoton } from 'src/app/components/utils/boton-estado/boton-estado.component';
 import { FormPhotoComponent, FormPhotoModule } from 'src/app/components/utils/form-photo/form-photo.component';
 import { CambiarClavePopupModule } from 'src/app/components/library/cambiar-clave-popup/cambiar-clave-popup.component';
+import { AparienciaAjustesModule } from 'src/app/components/library/apariencia-ajustes/apariencia-ajustes.component';
+import { SECCION_APARIENCIA } from 'src/app/components/library/theme-switcher/theme-switcher.component';
+import { prefersReducedMotion } from 'src/app/core/motion/reduced-motion';
 
 /** Tipos que le llegan a un usuario de un cliente (M2). */
 const TIPOS_CLIENTE: readonly TipoNotificacion[] = ['LiquidacionNueva', 'LiquidacionBorrada', 'ClienteReactivado', 'Anuncio'];
@@ -58,6 +62,8 @@ export class MiCuentaComponent implements OnInit, OnDestroy {
   @ViewChild(FormPhotoComponent, { read: ElementRef }) foto?: ElementRef<HTMLElement>;
 
   @ViewChild('botonClave') botonClave?: DxButtonComponent;
+
+  @ViewChild('seccionApariencia') seccionApariencia?: ElementRef<HTMLElement>;
 
   @ViewChild('botonCambiarFoto') botonCambiarFoto?: DxButtonComponent;
 
@@ -128,10 +134,17 @@ export class MiCuentaComponent implements OnInit, OnDestroy {
     private sesion: SesionService,
     private push: PushService,
     private instalacion: InstalacionService,
+    private ruta: ActivatedRoute,
+    private router: Router,
   ) { }
 
   get guardando(): boolean {
     return this.estadoGuardar !== 'inicial';
+  }
+
+  /** El administrador no tiene a quién pedirle los cambios: se los hace él en Usuarios (S12-F13). */
+  get esAdministrador(): boolean {
+    return esAdmin(this.usuario);
   }
 
   /** Empresa del usuario cliente; un administrador no tiene. */
@@ -204,6 +217,14 @@ export class MiCuentaComponent implements OnInit, OnDestroy {
     }));
     this.pushBloqueado = this.push.bloqueado;
     this.cargarPreferencias();
+    // "Más opciones de apariencia" (SPEC 12, I1): ?seccion=apariencia lleva a la sección y se quita de la URL, así
+    // volver a elegirlo desde el toolbar estando acá también funciona.
+    this.suscripciones.add(this.ruta.queryParamMap.subscribe((parametros) => {
+      if (parametros.get('seccion') === SECCION_APARIENCIA) {
+        setTimeout(() => this.irAApariencia());
+        this.router.navigate([], { relativeTo: this.ruta, queryParams: { seccion: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      }
+    }));
   }
 
   ngOnDestroy(): void {
@@ -405,6 +426,16 @@ export class MiCuentaComponent implements OnInit, OnDestroy {
 
   // ---------- Privados ----------
 
+  /** Lleva la sección "Apariencia" a la vista (el scroll es de .cc-mi-cuenta) y le pasa el foco a su título. */
+  private irAApariencia(): void {
+    const seccion = this.seccionApariencia?.nativeElement;
+    if (!seccion) {
+      return;
+    }
+    seccion.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    seccion.querySelector<HTMLElement>('.cc-cuenta-titulo')?.focus({ preventScroll: true });
+  }
+
   private prepararPerfil(): void {
     this.claveFormulario += 1;
     this.claveFoto += 1;
@@ -433,6 +464,7 @@ export class MiCuentaComponent implements OnInit, OnDestroy {
     BotonEstadoModule,
     FormPhotoModule,
     CambiarClavePopupModule,
+    AparienciaAjustesModule,
   ],
   declarations: [MiCuentaComponent],
 })

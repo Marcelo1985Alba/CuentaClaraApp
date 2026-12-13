@@ -3,7 +3,7 @@
     <cc-encabezado-pagina
       titulo="Mi cuenta"
       i18n-titulo
-      descripcion="Tus datos, la seguridad de tu cuenta y los avisos que recibís."
+      descripcion="Tus datos, la seguridad, los avisos y cómo se ve CuentaClara."
       i18n-descripcion
     ></cc-encabezado-pagina>
 
@@ -137,7 +137,8 @@
           </dl>
           <p class="cc-cuenta-nota">
             <i class="dx-icon-lock" aria-hidden="true"></i>
-            <span i18n>Estos datos los cambia un administrador de CuentaClara.</span>
+            <span *ngIf="!esAdministrador" i18n>Estos datos los cambia un administrador de CuentaClara.</span>
+            <span *ngIf="esAdministrador" i18n>Estos datos se cambian en Administración › Usuarios.</span>
           </p>
 
           <div class="cc-cuenta-acciones">
@@ -247,7 +248,20 @@
         </ng-container>
       </section>
 
-      <!-- 4. App (M2 y P6). -->
+      <!-- 4. Apariencia (SPEC 12, I2): se guarda sola. El menú "Apariencia" del toolbar lleva acá con ?seccion=apariencia. -->
+      <section
+        #seccionApariencia
+        class="cc-tarjeta cc-cuenta-tarjeta cc-cuenta-apariencia"
+        aria-labelledby="cc-cuenta-apariencia-titulo"
+      >
+        <header class="cc-cuenta-cabecera">
+          <h2 id="cc-cuenta-apariencia-titulo" class="cc-cuenta-titulo" tabindex="-1" i18n>Apariencia</h2>
+          <p class="cc-cuenta-bajada" i18n>Cómo se ve CuentaClara. Se guarda en tu cuenta y te sigue a cualquier dispositivo.</p>
+        </header>
+        <cc-apariencia-ajustes></cc-apariencia-ajustes>
+      </section>
+
+      <!-- 5. App (M2 y P6). -->
       <section class="cc-tarjeta cc-cuenta-tarjeta cc-cuenta-app" aria-labelledby="cc-cuenta-app-titulo">
         <header class="cc-cuenta-cabecera">
           <h2 id="cc-cuenta-app-titulo" class="cc-cuenta-titulo" i18n>App</h2>

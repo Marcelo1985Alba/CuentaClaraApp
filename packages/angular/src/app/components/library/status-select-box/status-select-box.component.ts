@@ -6,7 +6,7 @@ import { DxSelectBoxModule, DxTextBoxModule } from 'devextreme-angular';
 import { EditorStyle } from 'devextreme-angular/common';
 import { contactStatusList } from 'src/app/types/contact';
 import { ContactStatusModule } from 'src/app/components/utils/contact-status/contact-status.component';
-import { ThemeService } from 'src/app/services/theme.service';
+import { current } from 'devextreme/ui/themes';
 
 @Component({
   selector: 'status-select-box',
@@ -24,14 +24,11 @@ export class StatusSelectBoxComponent {
 
   @Input() stylingMode: EditorStyle = 'filled';
 
-  @Input() labelMode: any = this.theme.isFluent() ? 'outside' : undefined;
+  @Input() labelMode: any = current().includes('fluent') ? 'outside' : undefined;
 
   @Input() classList;
 
   @Output() valueChange = new EventEmitter<string>();
-
-  constructor(private theme: ThemeService) {}
-
 }
 
 @NgModule({

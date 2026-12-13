@@ -428,8 +428,8 @@ Calidad
 - [x] La prueba real local (paso 15) se hizo con `qa.admin` y `qa.usuario`, sin escribir datos.
 
 Ramas, publicación y documentación
-- [ ] Al terminar, `git branch -a` y `git ls-remote --heads origin` muestran solo `main`.
-- [ ] https://cuentaclara.azurewebsites.net muestra `v1.13.0` en el sidebar, con el commit de `main`.
+- [x] Al terminar, `git branch -a` y `git ls-remote --heads origin` muestran solo `main`.
+- [x] https://cuentaclara.azurewebsites.net muestra `v1.13.0` en el sidebar, con el commit de `main`.
 - [x] Existe `docs/diseno/mensajes-y-combos.md`, y `CLAUDE.md` tiene la sección "Mensajes, combos y versión (SPEC 13)" y la regla de la versión.
 
 ## Decisiones
@@ -533,6 +533,12 @@ Se aplicaron sin cambiar el alcance:
   - una descarga real del Excel: `cargando` → `exito` → `inicial`, con el foco en el botón.
 
   De ahí salió el arreglo de los combos con búsqueda (ver "Ajustes"). Los únicos pedidos que escribieron fueron los 3 inicios de sesión: no se guardaron datos.
+- **Ramas y publicación:**
+  - `main` avanzó a `ba14d87` y se subió; la rama del spec se borró, y `git branch -a` y `git ls-remote --heads origin` muestran solo `main`;
+  - `publicar-azure.ps1` publicó sin migraciones;
+  - en https://cuentaclara.azurewebsites.net, el `index.html` de es, en y pt lleva `cc-commit` `ba14d87` y `cc-compilada` 2026-12-13, y el bundle trae la versión 1.13.0;
+  - el login carga sin errores de JS y `/api/Users/me` responde 401 sin sesión;
+  - el sidebar no se miró con una sesión de producción: es el mismo bundle que los e2e verifican.
 
 ## Riesgos
 

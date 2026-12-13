@@ -16,10 +16,11 @@ import {
   ordenCategoria,
   tipoCategoria,
 } from 'src/app/core/liquidaciones/categorias';
-import { mensajeApi } from 'src/app/core/liquidaciones/liquidaciones.service';
 import { destacarFilaGuardada } from 'src/app/core/liquidaciones/filas';
 import { PlanCuentasService } from './plan-cuentas.service';
 import { ContextoClienteService } from 'src/app/core/clientes/contexto-cliente.service';
+import { AlertaModule } from 'src/app/components/utils/alerta/alerta.component';
+import { avisoDeError } from 'src/app/core/avisos/mensaje-error';
 
 /** Orden del grupo de una cuenta (1 Ventas … 4 Impuestos; 5 si no tuviera tipo). */
 function ordenGrupo(cuenta: CuentaContableDto): number {
@@ -86,7 +87,7 @@ export class PlanCuentasComponent implements OnInit, OnDestroy {
           this.puedeEditar = !!response.data?.puedeEditar;
           this.esModelo = !!response.data?.esModelo;
         },
-        error: (error) => avisar(mensajeApi(error) ?? $localize`No se pudo cargar el plan de cuentas.`, 'error'),
+        error: (error) => avisar(avisoDeError($localize`No se pudo cargar el plan de cuentas.`, error), 'error'),
       });
   };
 
@@ -139,7 +140,7 @@ export class PlanCuentasComponent implements OnInit, OnDestroy {
         },
         error: (error) => {
           Object.assign(e.newData, { codigo: e.oldData.codigo, nombre: e.oldData.nombre });
-          avisar(mensajeApi(error) ?? $localize`No se pudo guardar la cuenta.`, 'error');
+          avisar(avisoDeError($localize`No se pudo guardar la cuenta.`, error), 'error');
           resolve(false);
         },
       });
@@ -162,6 +163,7 @@ export class PlanCuentasComponent implements OnInit, OnDestroy {
 
 @NgModule({
   imports: [
+    AlertaModule,
     CommonModule,
     DxButtonModule,
     DxDataGridModule,

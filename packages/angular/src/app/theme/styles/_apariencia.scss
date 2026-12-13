@@ -368,21 +368,7 @@ html[data-zona="app"] app-header[data-tema="claro"] .cc-apariencia-ancla[data-ab
   font-weight: 600;
 }
 
-.cc-ap-nota {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0;
-  color: var(--subtitle-text-color);
-  font-size: 13px;
-  line-height: 1.5;
-
-  .dx-icon-info {
-    flex: none;
-    margin-top: 2px;
-    font-size: 14px;
-  }
-}
+// Las notas son `.cc-nota` (SPEC 13, M5; _mensajes.scss).
 
 // ---------- Muestras de color (cc-selector-acento; I2 e I3) ----------
 

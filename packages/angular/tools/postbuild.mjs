@@ -6,6 +6,9 @@
 // - Escribe en la raíz del sitio: index.html (redirige al idioma), robots.txt y sitemap.xml.
 // - Actualiza en build/<idioma>/ngsw.json el hash de los archivos que reescribe (SPEC 11, P1): el service worker
 //   compara el SHA-1 de cada archivo con hashTable y, si no coincide, no guarda esa versión en caché.
+// - Completa __CC_COMMIT__ (commit corto de HEAD) y __CC_COMPILADA__ (fecha local del build) en cada index.html
+//   (SPEC 13, V2). Si git falla, escribe "desconocido" y sigue.
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -153,8 +156,28 @@ function updateNgswHashes(locale, names) {
   writeFileSync(file, `${JSON.stringify(ngsw, null, 2)}\n`);
 }
 
+/** Commit corto de HEAD (SPEC 13, V2). Sin git, o fuera de un repositorio, "desconocido": el build no se corta. */
+function leerCommit() {
+  try {
+    const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: toolsDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    if (/^[0-9a-f]{4,40}$/.test(commit)) {
+      return commit;
+    }
+  } catch {
+    // se avisa abajo
+  }
+  console.warn('[postbuild] AVISO: no se pudo leer el commit con git; la versión dice "desconocido".');
+  return 'desconocido';
+}
+
+/** Fecha local del build, AAAA-MM-DD (la que se ve en "compilada el …"). */
+function fechaLocal(fecha) {
+  const dos = (n) => String(n).padStart(2, '0');
+  return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}`;
+}
+
 function assertNoPlaceholders(file, content) {
-  const left = content.match(/__(SITE_URL|LOCALE|BUILD_DATE)__|data-cc-meta/);
+  const left = content.match(/__(SITE_URL|LOCALE|BUILD_DATE|CC_COMMIT|CC_COMPILADA)__|data-cc-meta/);
   if (left) {
     fail(`${file} todavía contiene "${left[0]}".`);
   }
@@ -164,13 +187,17 @@ const siteUrl = readSiteUrl();
 const meta = JSON.parse(readFileSync(join(seoDir, 'meta.json'), 'utf8'));
 assertShortcutKeys(meta);
 const buildDate = new Date().toISOString().slice(0, 10);
+const commit = leerCommit();
+const compilada = fechaLocal(new Date());
 
 for (const locale of LOCALES) {
   const file = join(buildDir, locale, 'index.html');
   if (!existsSync(file)) {
     fail(`No existe ${file}. ¿Se compilaron los tres idiomas (ng build con "localize": true)?`);
   }
-  const html = localizeIndex(readFileSync(file, 'utf8'), locale, meta, siteUrl);
+  const html = localizeIndex(readFileSync(file, 'utf8'), locale, meta, siteUrl)
+    .split('__CC_COMMIT__').join(commit)
+    .split('__CC_COMPILADA__').join(compilada);
   assertNoPlaceholders(file, html);
   writeFileSync(file, html);
   localizeManifest(locale, meta);
@@ -188,4 +215,4 @@ for (const [name, template] of Object.entries(rootFiles)) {
   writeFileSync(join(buildDir, name), content);
 }
 
-console.log(`[postbuild] SITE_URL=${siteUrl} · idiomas: ${LOCALES.join(', ')} (index.html y manifest.webmanifest) · raíz: index.html, robots.txt, sitemap.xml`);
+console.log(`[postbuild] SITE_URL=${siteUrl} · commit ${commit} · compilada ${compilada} · idiomas: ${LOCALES.join(', ')} (index.html y manifest.webmanifest) · raíz: index.html, robots.txt, sitemap.xml`);

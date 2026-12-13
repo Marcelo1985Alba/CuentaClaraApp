@@ -74,7 +74,7 @@ for (const [usuario, rol] of [[DEMO_USER, 'Cliente'], [DEMO_ADMIN, 'Administrado
       await expect(perfil.locator('[data-dato="empresa"]')).toHaveText(CLIENTE_DEMO.nombre);
     }
     // SPEC 12, S12-F13: el administrador no tiene a quién pedírselo; los cambia en Usuarios.
-    await expect(perfil.locator('.cc-cuenta-nota')).toHaveText(
+    await expect(perfil.locator('.cc-nota')).toHaveText(
       rol === 'Cliente' ? 'Estos datos los cambia un administrador de CuentaClara.' : 'Estos datos se cambian en Administración › Usuarios.',
     );
     await expect(perfil.locator('input.dx-texteditor-input')).toHaveCount(3);
@@ -210,7 +210,7 @@ test('con el teclado, Enter y Espacio en "Guardar" (botón con estado) guardan e
   await expect(guardar).toBeFocused();
 
   // Vuelve solo a "inicial" a los 1,2 s; con otro cambio, Espacio también guarda (una sola vez).
-  await expect(perfil.locator('.cc-boton-estado-boton')).toHaveAttribute('data-estado', 'inicial', { timeout: 5_000 });
+  await expect(perfil.locator('.cc-cuenta-guardar .cc-boton-estado-boton')).toHaveAttribute('data-estado', 'inicial', { timeout: 5_000 });
   await nombre.fill('Marina');
   await guardar.focus();
   await page.keyboard.press(' ');
@@ -314,7 +314,7 @@ test('los tipos de push son los del rol; ClaveCambiada va marcada y deshabilitad
   await expect(casilla('ClaveCambiada')).toHaveAttribute('aria-disabled', 'true');
   const siempre = tipos.and(page.locator('[data-tipo="ClaveCambiada"]'));
   await expect(siempre).toContainText('Siempre se avisa.');
-  await expect(siempre.locator('.cc-cuenta-tipo-nota .dx-icon-lock')).toHaveCount(1);
+  await expect(siempre.locator('.cc-nota.cc-cuenta-tipo-aviso .dx-icon-lock')).toHaveCount(1);
   // Deshabilitada, la casilla se dibuja entera (sin la opacidad de Fluent) para que se lea como "siempre activo".
   expect(await casilla('ClaveCambiada').evaluate((c) => getComputedStyle(c).opacity)).toBe('1');
   await expect(casilla('LiquidacionNueva')).toContainText('Liquidación nueva');

@@ -30,6 +30,7 @@ import {
 } from '../../components';
 import { ItemMenu } from '../../components/library/side-navigation-menu/side-navigation-menu.component';
 import { BandaAppModule } from '../../components/utils/banda-app/banda-app.component';
+import { activarTooltips } from 'src/app/core/tooltip/tooltips';
 
 /** Estado del menú lateral en escritorio (SPEC 06, L3). Sobrevive al logout, como el idioma y el tema. */
 export const CLAVE_SIDEBAR = 'cc-sidebar';
@@ -40,6 +41,15 @@ const MEDIA_ESCRITORIO = '(min-width: 1024px)';
 const ANCHO_EXPANDIDO = 248;
 const ANCHO_RAIL = 68;
 const ANCHO_CAJON = 280;
+
+/**
+ * El objetivo de un Esc es un desplegable abierto, una hoja (SPEC 13, C5), un popup o un diálogo: ese Esc los cierra a
+ * ellos y no al cajón. Se mira en la captura, antes de que DevExtreme los cierre.
+ */
+function escapeDeOverlay(objetivo: EventTarget | null): boolean {
+  return objetivo instanceof Element
+    && !!objetivo.closest('.dx-popup-wrapper, .dx-popover-wrapper, .dx-texteditor-input[aria-expanded="true"]');
+}
 
 function leerEstadoSidebar(): EstadoSidebar {
   try {
@@ -66,7 +76,7 @@ export class SideNavOuterToolbarComponent implements OnInit, AfterViewInit, OnDe
   /** Esc cierra el cajón y devuelve el foco al botón de menú (L2). */
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (!this.escritorio && this.cajonAbierto) {
+    if (!this.escritorio && this.cajonAbierto && !this.escapeDeOverlay) {
       this.cerrarCajon();
     }
   }
@@ -77,6 +87,9 @@ export class SideNavOuterToolbarComponent implements OnInit, AfterViewInit, OnDe
 
   /** Solo en el tramo cajón: el cajón está abierto. */
   cajonAbierto = false;
+
+  /** El último Esc iba a un desplegable, una hoja o un popup abierto (ver `escapeDeOverlay`). */
+  private escapeDeOverlay = false;
 
   rutaActual = '';
 
@@ -144,6 +157,14 @@ export class SideNavOuterToolbarComponent implements OnInit, AfterViewInit, OnDe
     // Zona interna (SPEC 10, B1): los botones y las grillas nuevos cuelgan de html[data-zona="app"]. Va en <html> y no en
     // el layout porque los popups y los diálogos se dibujan en <body>; las pantallas de /auth/* quedan afuera.
     document.documentElement.setAttribute('data-zona', 'app');
+    // Tooltips de los botones de solo ícono (SPEC 13, B3): por delegación, fuera de Angular (escuchan el mouse y el foco
+    // en todo el documento).
+    this.zone.runOutsideAngular(() => this.subs.add(activarTooltips()));
+    const alTeclaEnCaptura = (evento: KeyboardEvent) => {
+      this.escapeDeOverlay = evento.key === 'Escape' && escapeDeOverlay(evento.target);
+    };
+    this.zone.runOutsideAngular(() => document.addEventListener('keydown', alTeclaEnCaptura, true));
+    this.subs.add(() => document.removeEventListener('keydown', alTeclaEnCaptura, true));
     this.subs.add(this.sesion.usuario$.subscribe((usuario) => {
       this.items = navegacionPara(usuario);
       this.admin = esAdmin(usuario);

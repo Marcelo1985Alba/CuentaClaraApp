@@ -24,6 +24,7 @@ import { RegistroService, TAKE_MAXIMO_REGISTRO } from 'src/app/core/registro/reg
 import { GridSkeletonModule } from 'src/app/components/utils/grid-skeleton/grid-skeleton.component';
 import { EncabezadoPaginaModule } from 'src/app/components/utils/encabezado-pagina/encabezado-pagina.component';
 import { EstadoVacioModule, medirFilasGrilla } from 'src/app/components/utils/estado-vacio/estado-vacio.component';
+import { botonesFiltro } from 'src/app/core/combos/combos';
 
 const PAGINA_GRILLA = 50;
 
@@ -61,6 +62,8 @@ export class AdminRegistroComponent implements OnInit, OnDestroy {
     sinClientes: $localize`Ningún cliente coincide.`,
     admin: $localize`Admin`,
     porAdmin: $localize`Lo hizo un administrador`,
+    filtroCliente: $localize`Cliente`,
+    filtroAccion: $localize`Acción`,
   };
 
   // Sin etiqueta flotante, "Todo" solo no dice de qué: acá es "Todo el período".
@@ -78,6 +81,15 @@ export class AdminRegistroComponent implements OnInit, OnDestroy {
   readonly tamanoPaginaGrilla = PAGINA_GRILLA;
 
   readonly cascada = new Cascada();
+
+  readonly periodoInicial = PERIODO_INICIAL;
+
+  /** La cruz de los filtros (SPEC 13, C4): vuelve cada uno al valor de "Limpiar filtros". */
+  readonly botonesPeriodo = botonesFiltro(this.textos.periodo, () => this.quitarFiltro('periodo'));
+
+  readonly botonesCliente = botonesFiltro(this.textos.filtroCliente, () => this.quitarFiltro('cliente'));
+
+  readonly botonesAccion = botonesFiltro(this.textos.filtroAccion, () => this.quitarFiltro('accion'));
 
   periodo: PeriodoHistorial = PERIODO_INICIAL;
 
@@ -202,6 +214,27 @@ export class AdminRegistroComponent implements OnInit, OnDestroy {
       return;
     }
     this.accion = accion;
+    this.sincronizarUrl();
+    this.recargar();
+  }
+
+  quitarFiltro(filtro: 'periodo' | 'cliente' | 'accion'): void {
+    if (filtro === 'periodo') {
+      if (this.periodo === PERIODO_INICIAL) {
+        return;
+      }
+      this.periodo = PERIODO_INICIAL;
+    } else if (filtro === 'cliente') {
+      if (this.cliente === TODOS) {
+        return;
+      }
+      this.cliente = TODOS;
+    } else {
+      if (this.accion === TODOS) {
+        return;
+      }
+      this.accion = TODOS;
+    }
     this.sincronizarUrl();
     this.recargar();
   }

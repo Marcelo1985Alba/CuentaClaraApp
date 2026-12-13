@@ -14,7 +14,7 @@ import { AnilloModule } from 'src/app/components/utils/anillo/anillo.component';
 import { BotonEstadoModule, EstadoBoton } from 'src/app/components/utils/boton-estado/boton-estado.component';
 import { animarSalida } from 'src/app/core/motion/salida';
 import { DUR_BASE_MS } from 'src/app/core/motion/animations';
-import { avisar } from 'src/app/core/avisos/avisos';
+import { accionReintentar, avisar } from 'src/app/core/avisos/avisos';
 import { confirmar } from 'src/app/core/avisos/confirmar';
 import { SpotlightModule } from 'src/app/core/motion/spotlight.directive';
 import { GridSkeletonModule } from 'src/app/components/utils/grid-skeleton/grid-skeleton.component';
@@ -34,7 +34,6 @@ import {
 } from 'src/app/core/liquidaciones/liquidaciones.models';
 import {
   CATEGORIAS,
-  CATEGORIAS_ASIGNABLES,
   PROCESADORAS,
   etiquetaTipo,
   nombreProcesadora,
@@ -56,6 +55,9 @@ import {
   mensajeApi,
 } from 'src/app/core/liquidaciones/liquidaciones.service';
 import { PlanCuentasService } from '../plan-cuentas/plan-cuentas.service';
+import { AlertaModule } from 'src/app/components/utils/alerta/alerta.component';
+import { avisoDeError } from 'src/app/core/avisos/mensaje-error';
+import { EDITOR_CATEGORIA, prepararEditorCategoria } from 'src/app/core/combos/combos';
 
 /** Concepto de la revisión: guarda la categoría leída para saber cuáles corrigió el usuario. */
 interface ConceptoRevision extends ConceptoDto {
@@ -112,6 +114,8 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
   }));
 
   readonly categorias = CATEGORIAS;
+
+  readonly editorCategoria = EDITOR_CATEGORIA;
 
   readonly extensiones = EXTENSIONES;
 
@@ -174,7 +178,8 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
   liquidacionId: string | null = null;
 
   /** Descarga en curso (para deshabilitar su botón): `<procesadora>-<formato>` o `excel`. */
-  descargando: string | null = null;
+  /** Botones de descarga con estado (SPEC 13, B2), por clave: `excel` o `<procesadora>-<formato>`. */
+  estadosDescarga: Record<string, EstadoBoton> = {};
 
   /**
    * Con qué cliente se importa (SPEC 09, F4): el administrador en "Todos los clientes" no puede importar y ve un
@@ -248,14 +253,26 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
     this.procesadora = procesadora;
   }
 
+  estadoDescarga(clave: string): EstadoBoton {
+    return this.estadosDescarga[clave] ?? 'inicial';
+  }
+
   descargarEjemplo(procesadora: Procesadora, formato: FormatoEjemplo): void {
     const clave = `${procesadora}-${formato}`;
-    this.descargando = clave;
-    this.liquidaciones.descargarEjemplo(procesadora, formato)
-      .pipe(finalize(() => this.descargando = this.descargando === clave ? null : this.descargando))
-      .subscribe({
-        error: (error) => avisar(mensajeApi(error) ?? $localize`No se pudo descargar el ejemplo.`, 'error'),
-      });
+    if (this.estadoDescarga(clave) !== 'inicial') {
+      return;
+    }
+    this.estadosDescarga[clave] = 'cargando';
+    this.liquidaciones.descargarEjemplo(procesadora, formato).subscribe({
+      complete: () => this.estadosDescarga[clave] = 'exito',
+      error: (error) => {
+        this.estadosDescarga[clave] = 'inicial';
+        avisar({
+          ...avisoDeError($localize`No se pudo descargar el ejemplo.`, error),
+          accion: accionReintentar(() => this.descargarEjemplo(procesadora, formato)),
+        }, 'error');
+      },
+    });
   }
 
   // ---------- Navegación ----------
@@ -343,10 +360,7 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
   }
 
   onEditorPreparing(e: DxDataGridTypes.EditorPreparingEvent): void {
-    // En el editor solo se ofrecen categorías asignables (el lookup de la columna conserva las 14 para mostrar).
-    if (e.parentType === 'dataRow' && e.dataField === 'categoria') {
-      e.editorOptions.dataSource = CATEGORIAS_ASIGNABLES;
-    }
+    prepararEditorCategoria(e);
   }
 
   onRowPrepared(e: DxDataGridTypes.RowPreparedEvent): void {
@@ -406,19 +420,24 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
   // ---------- Paso 4: listo ----------
 
   descargarExcel(): void {
-    if (!this.liquidacionId || !this.preview) {
+    if (!this.liquidacionId || !this.preview || this.estadoDescarga('excel') !== 'inicial') {
       return;
     }
-    this.descargando = 'excel';
+    this.estadosDescarga['excel'] = 'cargando';
     this.liquidaciones.descargarExcel({
       id: this.liquidacionId,
       procesadora: this.preview.procesadora,
       numeroLiquidacion: this.preview.numeroLiquidacion,
-    })
-      .pipe(finalize(() => this.descargando = null))
-      .subscribe({
-        error: (error) => avisar(mensajeApi(error) ?? $localize`No se pudo descargar el Excel.`, 'error'),
-      });
+    }).subscribe({
+      complete: () => this.estadosDescarga['excel'] = 'exito',
+      error: (error) => {
+        this.estadosDescarga['excel'] = 'inicial';
+        avisar({
+          ...avisoDeError($localize`No se pudo descargar el Excel.`, error),
+          accion: accionReintentar(() => this.descargarExcel()),
+        }, 'error');
+      },
+    });
   }
 
   verEnHistorial(): void {
@@ -464,8 +483,10 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
     }
     return confirmar({
       titulo: $localize`Cambiar de cliente`,
-      mensaje: $localize`Vas a perder la liquidación leída. ¿Cambiar de cliente igual?`,
+      mensaje: $localize`¿Cambiar de cliente?`,
+      consecuencia: $localize`Vas a perder la liquidación leída.`,
       accion: $localize`Cambiar de cliente`,
+      tono: 'atencion',
     });
   }
 
@@ -613,6 +634,7 @@ export class LiquidacionesImportarComponent implements OnInit, OnDestroy {
 
 @NgModule({
   imports: [
+    AlertaModule,
     CommonModule,
     DxButtonModule,
     DxDataGridModule,

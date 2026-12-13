@@ -10,6 +10,7 @@ import { ContadorModule } from 'src/app/core/liquidaciones/contador.directive';
 import { SpotlightModule } from 'src/app/core/motion/spotlight.directive';
 import { SalidaModule } from 'src/app/core/motion/salida.directive';
 import { CUENTACLARA_PALETTE } from 'src/app/theme/viz-palette';
+import { AlertaModule } from 'src/app/components/utils/alerta/alerta.component';
 
 /** Barra de "Por procesadora": `escala` (0 a 1) es el neto relativo al mayor de los 3, para un `scaleX`. */
 export interface BarraProcesadora {
@@ -163,7 +164,7 @@ export class HistorialKpisComponent implements OnChanges {
 }
 
 @NgModule({
-  imports: [CommonModule, DxButtonModule, ContadorModule, SpotlightModule, SalidaModule],
+  imports: [AlertaModule, CommonModule, DxButtonModule, ContadorModule, SpotlightModule, SalidaModule],
   declarations: [HistorialKpisComponent],
   exports: [HistorialKpisComponent],
 })

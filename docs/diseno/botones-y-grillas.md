@@ -103,11 +103,15 @@ import { confirmar, escaparHtml } from 'src/app/core/avisos/confirmar';
 
 const confirmado = await confirmar({
   titulo: $localize`Borrar usuario`,
-  mensaje: $localize`¿Borrar a ${nombre}:nombre:? ...`, // HTML: los datos del usuario van con escaparHtml()
+  mensaje: $localize`¿Borrar a ${nombre}:nombre:?`,     // la pregunta, en HTML: los datos van con escaparHtml()
+  consecuencia: $localize`Ya no va a poder entrar…`,    // texto plano, en su propio párrafo (SPEC 13)
   accion: $localize`Borrar`,                             // el verbo, nunca "Sí"
-  peligro: true,                                         // peligro relleno
+  tono: 'peligro',                                       // 'peligro' (relleno rojo) | 'atencion' | 'neutro'
 });
 ```
+
+Desde el SPEC 13, `peligro: boolean` es `tono` y el diálogo suma ícono, consecuencia y "escribir para confirmar": ver
+[Mensajes, combos y versión](mensajes-y-combos.md#diálogos-confirmar).
 
 - Botones `[Cancelar] [Acción]`, alineados a la derecha. El foco inicial queda en "Cancelar", así que Enter no borra.
 - "Cancelar" y Esc resuelven `false`; solo el botón de acción resuelve `true`.

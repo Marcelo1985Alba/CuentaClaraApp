@@ -31,46 +31,52 @@
       <span i18n>Cargando la liquidación…</span>
     </div>
 
-    <div *ngIf="errorCarga && !isLoading" class="cc-alerta cc-alerta-error" role="alert">
-      <i class="dx-icon-errorcircle" aria-hidden="true"></i>
-      <div>
-        <p class="cc-alerta-texto">{{ errorCarga }}</p>
-      </div>
-    </div>
+    <cc-alerta *ngIf="errorCarga && !isLoading" tipo="error">
+      <p>{{ errorCarga }}</p>
+    </cc-alerta>
 
     <!-- Con el panel abierto, otra liquidación entra con un fundido (SPEC 07, H1). -->
     <div *ngIf="detalle && totales && !isLoading" class="cc-liq-panel-contenido" [class.cc-liq-panel-fundido]="fundir">
       <!-- Mismo orden que los pies de los otros paneles (SPEC 10, J2): [Borrar] a la izquierda y el primario a la derecha. -->
       <div class="cc-liq-panel-acciones">
-        <dx-button
+        <!-- Botones con estado (SPEC 13, B2): el anillo mientras esperan a la API y el check al terminar. -->
+        <cc-boton-estado
           *ngIf="puedeBorrar"
           class="cc-boton-borrar"
-          text="Borrar"
-          i18n-text
-          type="danger"
-          stylingMode="text"
-          icon="trash"
-          [disabled]="borrando"
-          (onClick)="borrar()"
-        ></dx-button>
+          texto="Borrar"
+          i18n-texto
+          icono="trash"
+          tipo="danger"
+          modo="text"
+          textoCargando="Borrando…"
+          i18n-textoCargando
+          [estado]="estadoBorrar"
+          (estadoChange)="alTerminarBorrado($event)"
+          (pulsar)="borrar()"
+        ></cc-boton-estado>
         <div class="cc-panel-acciones-grupo">
-          <dx-button
-            text="Descargar original"
-            i18n-text
-            stylingMode="outlined"
-            icon="download"
-            [disabled]="descargando === 'original'"
-            (onClick)="descargarOriginal()"
-          ></dx-button>
-          <dx-button
-            text="Descargar Excel"
-            i18n-text
-            type="default"
-            stylingMode="contained"
-            icon="exportxlsx"
-            [disabled]="descargando === 'excel'"
-            (onClick)="descargarExcel()"
-          ></dx-button>
+          <cc-boton-estado
+            class="cc-liq-descargar-original"
+            texto="Descargar original"
+            i18n-texto
+            icono="download"
+            tipo="normal"
+            modo="outlined"
+            textoCargando="Descargando…"
+            i18n-textoCargando
+            [(estado)]="estadoOriginal"
+            (pulsar)="descargarOriginal()"
+          ></cc-boton-estado>
+          <cc-boton-estado
+            class="cc-liq-descargar-excel"
+            texto="Descargar Excel"
+            i18n-texto
+            icono="exportxlsx"
+            textoCargando="Descargando…"
+            i18n-textoCargando
+            [(estado)]="estadoExcel"
+            (pulsar)="descargarExcel()"
+          ></cc-boton-estado>
         </div>
       </div>
 
@@ -121,15 +127,11 @@
         </div>
       </div>
 
-      <div *ngIf="totales.descuadrada" class="cc-alerta cc-alerta-aviso cc-aviso-cuadre" role="status">
-        <i class="dx-icon-warning" aria-hidden="true"></i>
-        <div>
-          <p class="cc-alerta-titulo" i18n>La liquidación no cuadra</p>
-          <p class="cc-alerta-texto" i18n>
-            La suma de los conceptos difiere del neto informado en {{ totales.diferencia | ccImporte }}.
-          </p>
-        </div>
-      </div>
+      <cc-alerta *ngIf="totales.descuadrada" tipo="aviso" class="cc-aviso-cuadre" rol="status" titulo="La liquidación no cuadra" i18n-titulo>
+        <p i18n>
+          La suma de los conceptos difiere del neto informado en {{ totales.diferencia | ccImporte }}.
+        </p>
+      </cc-alerta>
 
       <div class="cc-revision-toolbar">
         <span
@@ -159,7 +161,8 @@
         (onRowUpdating)="onRowUpdating($event)"
         (onRowUpdated)="onRowUpdated($event)"
       >
-        <dxo-editing mode="cell" [allowUpdating]="true"></dxo-editing>
+        <!-- El texto queda elegido al editar: la búsqueda de la categoría reemplaza el valor, no se le suma (S13-D5). -->
+        <dxo-editing mode="cell" [allowUpdating]="true" [selectTextOnEditStart]="true"></dxo-editing>
         <dxo-sorting mode="none"></dxo-sorting>
         <dxo-paging [pageSize]="25"></dxo-paging>
         <!-- "auto": el paginador aparece recién con más de una página (SPEC 10, G10). -->
@@ -185,7 +188,14 @@
           [format]="formatoImporte"
           [allowEditing]="false"
         ></dxi-column>
-        <dxi-column dataField="categoria" caption="Categoría" i18n-caption cssClass="cc-col-categoria" [minWidth]="190">
+        <dxi-column
+          dataField="categoria"
+          caption="Categoría"
+          i18n-caption
+          cssClass="cc-col-categoria"
+          [minWidth]="190"
+          [editorOptions]="editorCategoria"
+        >
           <dxo-lookup [dataSource]="categorias" valueExpr="codigo" displayExpr="etiqueta"></dxo-lookup>
         </dxi-column>
         <dxi-column caption="Tipo" i18n-caption [calculateCellValue]="tipoConcepto" [allowEditing]="false" [hidingPriority]="3"></dxi-column>

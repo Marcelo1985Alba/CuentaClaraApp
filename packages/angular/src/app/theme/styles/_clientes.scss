@@ -258,11 +258,6 @@ html.cc-morphing cliente-panel .cc-usuario-panel {
   .cc-clave-reglas {
     margin-top: -2px;
   }
-
-  // Con la nueva inválida, el globo del mensaje va debajo del campo: las reglas le dejan lugar.
-  dx-text-box.dx-invalid + .cc-clave-reglas {
-    margin-top: 30px;
-  }
 }
 
 .cc-clave-form-acciones {
@@ -355,18 +350,6 @@ html.cc-morphing cliente-panel .cc-usuario-panel {
   .dx-icon-home {
     color: var(--accent-color);
     font-size: 16px;
-  }
-}
-
-// ---------- Plan modelo (F4) ----------
-
-.cc-banda-lectura.cc-banda-modelo {
-  border-color: color-mix(in srgb, var(--accent-color) 35%, var(--base-bg));
-  background-color: color-mix(in srgb, var(--accent-color) 8%, var(--base-bg));
-
-  .cc-banda-lectura-icono {
-    background-color: color-mix(in srgb, var(--accent-color) 14%, transparent);
-    color: var(--accent-color);
   }
 }
 

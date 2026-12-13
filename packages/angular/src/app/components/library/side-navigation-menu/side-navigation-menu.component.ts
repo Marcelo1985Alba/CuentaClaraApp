@@ -23,6 +23,7 @@ import { SelectorClienteModule } from 'src/app/components/library/selector-clien
 import { SpotlightModule } from 'src/app/core/motion/spotlight.directive';
 import { prefersReducedMotion } from 'src/app/core/motion/reduced-motion';
 import { sinSplash } from 'src/app/core/brand/splash';
+import { versionApp, versionCompleta, versionCorta } from 'src/app/core/version/version';
 import { AparienciaService } from 'src/app/core/apariencia/apariencia.service';
 
 /** Ítem que recibe el menú: el layout le pasa navegacionPara(usuario), ya filtrado por rol. */
@@ -101,6 +102,16 @@ export class SideNavigationMenuComponent implements OnChanges, AfterViewInit, On
   tooltipTarget: Element | null = null;
 
   tooltipTexto = '';
+
+  /** Segunda línea del tooltip: la versión, en el del botón de rail (SPEC 13, V3). */
+  tooltipDetalle = '';
+
+  /** La versión del pie (SPEC 13, V3): `v1.13.0`, "Versión 1.13.0" para el lector y el detalle del tooltip. */
+  readonly version = {
+    corta: versionCorta(),
+    etiqueta: $localize`Versión ${versionApp().numero}:numero:`,
+    completa: versionCompleta(),
+  };
 
   /** El indicador ya se ubicó una vez: recién ahí anima los cambios (al cargar aparece en su lugar). */
   indicadorListo = false;
@@ -215,6 +226,17 @@ export class SideNavigationMenuComponent implements OnChanges, AfterViewInit, On
     }
   }
 
+  /** En rail, el botón de rail muestra su acción y la versión (SPEC 13, V3). Con el foco, solo desde el teclado. */
+  mostrarTooltipRail(boton: HTMLElement, conFoco = false): void {
+    if (!this.rail || (conFoco && !boton.matches(':focus-visible'))) {
+      return;
+    }
+    this.tooltipTarget = boton;
+    this.tooltipTexto = this.textoExpandir;
+    this.tooltipDetalle = this.version.corta;
+    this.tooltipVisible = true;
+  }
+
   private mostrarTooltip(item: Element, nodo: Element): void {
     const id = nodo.getAttribute('data-item-id');
     const texto = this.items.find((i) => i.id === id)?.text;
@@ -223,6 +245,7 @@ export class SideNavigationMenuComponent implements OnChanges, AfterViewInit, On
     }
     this.tooltipTarget = item;
     this.tooltipTexto = texto;
+    this.tooltipDetalle = '';
     this.tooltipVisible = true;
   }
 

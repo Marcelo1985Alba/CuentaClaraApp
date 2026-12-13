@@ -10,53 +10,7 @@ $compactar-en: 96px;
 
 // ---------- Avisos (core/avisos/avisos.ts, C2) ----------
 
-/* `avisar()` pone `cc-aviso cc-aviso-<tipo>` en el wrapper del toast. Superficie de la app con el borde completo y un
-   tinte del color del tipo (los rellenos de Fluent no son los de la marca), sin franja lateral (Impeccable, SPEC 07).
-   Entra con resorte; la salida la funde DevExtreme. */
-.cc-aviso {
-  --cc-aviso-color: var(--accent-color);
-
-  &.cc-aviso-exito {
-    --cc-aviso-color: var(--success-color);
-  }
-
-  &.cc-aviso-aviso {
-    --cc-aviso-color: var(--warning-color);
-  }
-
-  &.cc-aviso-error {
-    --cc-aviso-color: var(--error-color);
-  }
-
-  .dx-toast-content {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    padding: 12px 16px;
-    border: 1px solid color-mix(in srgb, var(--cc-aviso-color) 45%, var(--border-color));
-    border-radius: 12px;
-    background-color: color-mix(in srgb, var(--cc-aviso-color) 6%, var(--base-bg));
-    color: var(--base-text-color);
-    box-shadow: var(--shadow-lift);
-    font-size: 14px;
-    line-height: 1.45;
-    animation: cc-aviso-entra var(--dur-base) var(--ease-spring) backwards;
-  }
-
-  .dx-toast-message {
-    white-space: normal;
-  }
-}
-
-// translate/scale (no transform): DevExtreme posiciona el contenido del overlay con transform.
-@keyframes cc-aviso-entra {
-  from {
-    opacity: 0;
-    translate: 0 12px;
-    scale: 0.96;
-  }
-}
+/* Los avisos (`avisar()`) tienen sus estilos en _mensajes.scss (SPEC 13, M1). */
 
 // ---------- Encabezado común (cc-encabezado-pagina, C1) ----------
 
@@ -206,6 +160,15 @@ cc-encabezado-pagina {
   to {
     opacity: 1;
   }
+}
+
+/* Sin scroll anchoring en los contenedores del encabezado (SPEC 13, S13-F1). Al compactarse, el encabezado cambia de
+   alto: el navegador corregía el scroll para conservar el ancla, eso movía el avance de la animación y el alto otra
+   vez, y quedaba un evento `scroll` por cuadro (con el desplazamiento a mitad de camino). Ese evento cerraba al
+   instante las listas desplegables (`hideOnParentScroll`): la categoría de Revisión no se abría. Cada pantalla es su
+   propio contenedor de scroll, a distinta profundidad: la regla alcanza a todos los ancestros del encabezado. */
+.content :has(cc-encabezado-pagina) {
+  overflow-anchor: none;
 }
 
 /* Scroll-driven animations: el avance sale del desplazamiento (0 a 96 px), no del tiempo. El rango en px mantiene

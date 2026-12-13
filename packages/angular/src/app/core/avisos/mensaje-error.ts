@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { mensajeApi } from '../liquidaciones/liquidaciones.service';
+import { ContenidoAviso } from './avisos';
 
 /**
  * El texto para mostrar un error de la API (SPEC 11, S11-E2):
@@ -17,4 +18,13 @@ export function mensajeError(error: unknown, generico: string): string {
     }
   }
   return mensajeApi(error) ?? generico;
+}
+
+/**
+ * El aviso de un error (SPEC 13, M2): el genérico como título ("No se pudo descargar el Excel.") y, como detalle, el
+ * mensaje específico (el de la API, el de sin conexión o el del servidor), si es distinto del título.
+ */
+export function avisoDeError(generico: string, error: unknown): ContenidoAviso {
+  const especifico = mensajeError(error, generico);
+  return { titulo: generico, detalle: especifico !== generico ? especifico : null };
 }

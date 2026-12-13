@@ -63,3 +63,4 @@ export * from './utils/anillo/anillo.component';
 export * from './utils/selector-acento/selector-acento.component';
 export * from './utils/boton-estado/boton-estado.component';
 export * from './utils/banda-app/banda-app.component';
+export * from './utils/alerta/alerta.component';

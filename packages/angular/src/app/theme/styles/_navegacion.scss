@@ -405,6 +405,36 @@ html[data-tema="claro"] .cc-sidebar-fondo {
   transition: opacity var(--dur-fast) var(--ease-out);
 }
 
+/* Versión (SPEC 13, V3): debajo del botón de rail, en 12 px y el color de etiqueta. No es un link ni se enfoca; el
+   detalle (commit y fecha) va en el tooltip (data-cc-tooltip) y en Mi cuenta › App. En el cajón, el pie queda solo con
+   la versión. */
+.cc-sidebar-version {
+  width: fit-content; // el tooltip aparece solo sobre el número, no en todo el ancho del pie
+  margin: 4px 0 0;
+  padding: 0 12px;
+  font-size: 12px;
+  line-height: 16px;
+  color: $texto-tenue;
+  white-space: nowrap;
+  cursor: default;
+  font-variant-numeric: tabular-nums;
+}
+
+.cc-sidebar-pie-solo-version {
+  padding-top: 10px;
+
+  .cc-sidebar-version {
+    margin-top: 0;
+  }
+}
+
+.cc-nav-tooltip-detalle {
+  margin-top: 2px;
+  opacity: 0.8;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Tooltip del rail (S2): oscuro en los dos modos. Con .dx-tooltip-wrapper le gana a la regla del tema, que tiene la misma
    especificidad y carga después (lo dejaba blanco y sin sombra en claro). */
 .cc-nav-tooltip.dx-tooltip-wrapper .dx-overlay-content {

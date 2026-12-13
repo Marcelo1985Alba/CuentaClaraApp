@@ -51,13 +51,21 @@
     </dx-tree-view>
   </div>
 
-  <div class="cc-sidebar-pie" *ngIf="conRail">
+  <!-- Pie: el botón de rail (solo en escritorio) y la versión (SPEC 13, V3). En rail, la versión va en el tooltip del botón;
+       en el cajón, que no tiene rail, queda sola al final del menú. -->
+  <div class="cc-sidebar-pie" [class.cc-sidebar-pie-solo-version]="!conRail">
     <button
+      *ngIf="conRail"
+      #botonRail
       type="button"
       class="cc-sidebar-rail"
       [attr.aria-expanded]="!rail"
       [attr.aria-label]="rail ? textoExpandir : textoContraer"
       (click)="alternarRail.emit()"
+      (pointerenter)="mostrarTooltipRail(botonRail)"
+      (pointerleave)="onPointerLeave()"
+      (focus)="mostrarTooltipRail(botonRail, true)"
+      (blur)="onFocusOut()"
     >
       <svg class="cc-sidebar-rail-icono" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
         <rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2.75" />
@@ -66,6 +74,10 @@
       </svg>
       <span class="cc-sidebar-rail-texto">{{ rail ? textoExpandir : textoContraer }}</span>
     </button>
+    <p *ngIf="!rail" class="cc-sidebar-version" data-cc-tooltip-lado="derecha" [attr.data-cc-tooltip]="version.completa">
+      <span class="cc-sr-only">{{ version.etiqueta }}</span>
+      <span aria-hidden="true">{{ version.corta }}</span>
+    </p>
   </div>
 
   <dx-tooltip
@@ -76,6 +88,9 @@
     [wrapperAttr]="{ class: 'cc-nav-tooltip' }"
     [animation]="{ show: { type: 'fade', duration: 150 }, hide: { type: 'fade', duration: 100 } }"
   >
-    <div *dxTemplate="let data of 'content'">{{ tooltipTexto }}</div>
+    <div *dxTemplate="let data of 'content'">
+      <div>{{ tooltipTexto }}</div>
+      <div *ngIf="tooltipDetalle" class="cc-nav-tooltip-detalle">{{ tooltipDetalle }}</div>
+    </div>
   </dx-tooltip>
 </nav>

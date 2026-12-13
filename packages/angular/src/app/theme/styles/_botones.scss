@@ -34,6 +34,7 @@
     dx-button.dx-button,
     .dx-dialog-wrapper .dx-button,
     .dx-fileuploader-button.dx-button,
+    .dx-button.cc-combo-hoja-listo,
     .cc-toolbar-acciones .language-switcher .dx-button {
       height: 32px;
       min-width: 32px;
@@ -98,7 +99,8 @@
     /* ---------- Primario ---------- */
 
     dx-button.dx-button.dx-button-mode-contained.dx-button-default,
-    .dx-dialog-wrapper .dx-button.dx-button-mode-contained.dx-button-default {
+    .dx-dialog-wrapper .dx-button.dx-button-mode-contained.dx-button-default,
+    .dx-button.cc-combo-hoja-listo.dx-button-mode-contained.dx-button-default {
       border-color: transparent;
       background-color: var(--cc-boton-primario);
       box-shadow: $sombra-primario;
@@ -142,6 +144,13 @@
       .dx-icon {
         color: var(--cc-boton-exito-texto);
       }
+    }
+
+    /* Las otras variantes con estado (SPEC 13, B2): el anillo toma el color del texto del botón (currentColor) y el
+       éxito cierra en esmeralda, sin cambiar el fondo ni el texto. */
+    dx-button.dx-button.cc-boton-estado-boton[data-estado="exito"]:not(.dx-button-mode-contained) cc-anillo {
+      --cc-anillo-color: var(--cc-esmeralda-texto);
+      --cc-anillo-tilde-color: var(--cc-esmeralda-texto);
     }
 
     /* ---------- Secundario ---------- */

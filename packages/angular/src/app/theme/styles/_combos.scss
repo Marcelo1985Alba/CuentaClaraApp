@@ -1,0 +1,467 @@
+/* Combos, botones internos y tooltips de la zona interna (SPEC 13, B1, B3 y C1–C7). Guía:
+   docs/diseno/mensajes-y-combos.md.
+
+   Se incluye desde variables-mixin.scss (los 4 bundles del tema, después de DevExtreme). Todo cuelga de
+   html[data-zona="app"]: las listas de los combos y los tooltips van en <body>, y el atributo está en <html>.
+
+   - B1: el desplegable, la cruz de limpiar, la lupa, el ojo de las contraseñas y la cruz de los chips miden 28 px de
+     ancho y el alto del campo menos 4 px, con radio de 6 px y el hover terciario. El chevron gira al abrir.
+   - C2: la lista (`.dx-dropdownlist-popup-wrapper`): 4 px debajo del campo, radio de 10 px, opciones de 36 px, hover
+     neutro y la elegida con check (en el acento) y tinte. C3: la coincidencia (`mark.cc-coincidencia`) en negrita.
+   - C5: la hoja inferior (`.cc-combo-hoja`, core/combos/combos.ts). C6: los chips de Roles.
+   - B3: el tooltip de los botones de solo ícono (`.cc-tooltip`, core/tooltip/tooltips.ts). */
+
+$icono-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
+
+@mixin reglas($mode) {
+  /* Tintes neutros de las grillas (SPEC 10): el texto al 4 % (6 % en oscuro) para el hover y al 7 % para la elegida. */
+  $hover: 4%;
+
+  @if $mode == "dark" {
+    $hover: 6%;
+  }
+
+  html[data-zona="app"] {
+    /* ---------- B1: botones internos ---------- */
+
+    .dx-texteditor-buttons-container {
+      align-items: stretch;
+      gap: 2px;
+      padding-right: 2px;
+
+      // El desplegable no lleva la clase dx-button (DevExtreme 24.2): se nombra aparte.
+      > .dx-button,
+      > .dx-dropdowneditor-button,
+      > .dx-clear-button-area {
+        align-self: stretch;
+        width: 28px;
+        min-width: 28px;
+        height: auto;
+        margin: 1px 0;
+        padding: 0;
+        border: 0;
+        border-radius: 6px;
+        background-color: transparent;
+        box-shadow: none;
+        color: var(--texteditor-label-color);
+        transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+
+        &.dx-state-hover,
+        &:hover {
+          background-color: var(--cc-boton-hover);
+          color: var(--base-text-color);
+        }
+
+        .dx-button-content {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 0;
+        }
+
+        .dx-icon,
+        .dx-icon-clear {
+          width: 16px;
+          height: 16px;
+          margin: 0;
+          font-size: 16px;
+          line-height: 16px;
+          color: inherit;
+        }
+      }
+
+      > .dx-clear-button-area {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+
+        .dx-icon-clear {
+          position: static;
+          margin: 0;
+          transform: none;
+          background: transparent;
+        }
+      }
+    }
+
+    /* El desplegable: un chevron que gira 180° al abrir. */
+    .dx-dropdowneditor-button .dx-dropdowneditor-icon {
+      width: 16px;
+      height: 16px;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font-size: 16px;
+      transition: transform var(--dur-fast) var(--ease-out);
+    }
+
+    .dx-dropdowneditor-active .dx-dropdowneditor-button .dx-dropdowneditor-icon {
+      transform: rotate(180deg);
+    }
+
+    /* La lupa de las búsquedas: la misma caja que los botones (es un ícono, no un botón). */
+    .dx-searchbox .dx-icon-search {
+      top: 1px;
+      width: 28px;
+      height: calc(100% - 2px);
+      border-radius: 6px;
+      font-size: 16px;
+      color: var(--texteditor-label-color);
+    }
+
+    /* El ojo de las contraseñas (SPEC 10 lo dejó en 32 px de alto). */
+    .cc-clave-ojo.dx-button {
+      width: 28px;
+      min-width: 28px;
+    }
+
+    /* C4: la cruz de los filtros del encabezado solo con un valor distinto del de "Limpiar filtros". */
+    .dx-selectbox:not(.cc-filtro-con-valor) .cc-filtro-limpiar {
+      display: none;
+    }
+
+    /* ---------- C2: la lista ---------- */
+
+    .dx-dropdownlist-popup-wrapper:not(.cc-combo-hoja) {
+      > .dx-overlay-content {
+        margin-top: 4px;
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        background-color: var(--base-bg);
+        box-shadow: var(--shadow-lift);
+        overflow: hidden;
+        animation: cc-lista-entra var(--dur-fast) var(--ease-out);
+      }
+
+      &.dx-dropdowneditor-overlay-flipped > .dx-overlay-content,
+      .dx-dropdowneditor-overlay-flipped > .dx-overlay-content {
+        margin-top: -4px;
+      }
+
+      .dx-popup-content {
+        padding: 4px;
+      }
+    }
+
+    .dx-dropdownlist-popup-wrapper {
+      .dx-list-item {
+        border: 0;
+        border-radius: 6px;
+        color: var(--base-text-color);
+
+        .dx-list-item-content {
+          display: flex;
+          align-items: center;
+          min-height: 36px;
+          padding: 0 12px;
+          line-height: 20px;
+          white-space: normal;
+        }
+
+        &.dx-state-hover,
+        &.dx-state-focused {
+          background-color: color-mix(in srgb, var(--base-text-color) $hover, transparent);
+          color: var(--base-text-color);
+        }
+
+        &.dx-list-item-selected {
+          background-color: color-mix(in srgb, var(--base-text-color) 7%, transparent);
+          color: var(--base-text-color);
+          font-weight: 500;
+
+          .dx-list-item-content::after {
+            content: "";
+            flex: none;
+            width: 16px;
+            height: 16px;
+            margin-left: auto;
+            padding-left: 8px;
+            background-color: var(--accent-color);
+            mask: #{$icono-check} right center / 16px 16px no-repeat;
+          }
+        }
+      }
+
+      // El tag box con casillas: la casilla ya dice cuál está elegida.
+      .dx-list-select-checkbox ~ .dx-list-item-content::after,
+      .dx-list-item:has(.dx-list-select-checkbox) .dx-list-item-content::after {
+        display: none;
+      }
+
+      .dx-empty-message {
+        padding: 10px 12px;
+        font-size: 13px;
+        white-space: normal; // "Sin resultados para «…»." con una búsqueda larga no se corta
+        overflow-wrap: anywhere;
+        color: var(--texteditor-label-color);
+      }
+    }
+
+    /* C3: la coincidencia con la búsqueda, en negrita y sin fondo. */
+    mark.cc-coincidencia {
+      padding: 0;
+      background: transparent;
+      color: inherit;
+      font-weight: 700;
+    }
+
+    /* ---------- C5: la hoja inferior ---------- */
+
+    /*
+     * El envoltorio cubre la pantalla (es también el velo). DevExtreme lo ubica sobre el campo (absoluto, con el ancho
+     * del campo y un `transform`), y un `transform` lo vuelve el bloque contenedor del contenido `fixed`: sin esto la
+     * hoja quedaba del ancho del campo y pegada a él.
+     */
+    .dx-dropdownlist-popup-wrapper.cc-combo-hoja {
+      position: fixed !important;
+      inset: 0 !important;
+      width: auto !important;
+      height: auto !important;
+      transform: none !important;
+
+      > .dx-overlay-content {
+        position: fixed !important;
+        inset: auto 0 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+        height: auto !important;
+        max-height: 70dvh !important;
+        margin: 0;
+        border: 1px solid var(--border-color);
+        border-bottom: 0;
+        border-radius: 16px 16px 0 0;
+        background-color: var(--base-bg);
+        box-shadow: 0 -12px 32px -12px rgba(2, 6, 23, 0.35);
+        transform: none !important;
+        animation: cc-hoja-entra var(--dur-base) var(--ease-out);
+
+        // La manija (decorativa).
+        &::before {
+          content: "";
+          position: absolute;
+          top: 6px;
+          left: 50%;
+          width: 32px;
+          height: 4px;
+          border-radius: 2px;
+          background-color: var(--border-color);
+          translate: -50% 0;
+        }
+      }
+
+      .dx-popup-title {
+        padding: 14px 16px 6px;
+        border: 0;
+        font-weight: 600;
+      }
+
+      .dx-popup-content {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-height: calc(70dvh - 120px) !important;
+        padding: 4px 8px 8px;
+      }
+
+      .dx-list {
+        flex: 1;
+        min-height: 0;
+      }
+
+      .dx-list-item .dx-list-item-content {
+        min-height: 44px;
+      }
+
+      .dx-popup-bottom {
+        padding: 8px 16px 12px;
+      }
+
+      // "Listo" (tag box de Roles): el primario del SPEC 10, con 44 px para el dedo (S13-D9).
+      .dx-popup-bottom .dx-button.cc-combo-hoja-listo {
+        height: 44px;
+        min-width: 88px;
+      }
+
+      // Con búsqueda, alto fijo: si no, la hoja se achicaba al filtrar y el campo bajaba (S13-D6).
+      &:has(.cc-combo-hoja-busqueda:not([hidden])) > .dx-overlay-content {
+        height: 70dvh !important;
+      }
+    }
+
+    .cc-combo-hoja-busqueda[hidden] {
+      display: none;
+    }
+
+    .cc-combo-hoja-campo {
+      box-sizing: border-box;
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border: 1px solid var(--cc-boton-borde-fuerte, var(--border-color));
+      border-radius: 8px;
+      background-color: var(--base-bg);
+      color: var(--base-text-color);
+      font: inherit;
+      font-size: 16px; // 16 px: iOS no hace zoom al enfocar.
+
+      &:focus {
+        border-color: var(--cc-acento);
+        outline: 2px solid color-mix(in srgb, var(--cc-acento) 35%, transparent);
+        outline-offset: 0;
+      }
+    }
+
+    /* ---------- C6: chips de Roles ---------- */
+
+    .dx-tagbox .dx-tag-content {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      height: 24px;
+      margin: 2px 4px 2px 0;
+      padding: 0 2px 0 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 24px;
+    }
+
+    .dx-tagbox .dx-tag-remove-button {
+      position: static;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      transform: none;
+
+      &::before,
+      &::after {
+        position: static;
+        inset: auto;
+        margin: 0;
+        transform: none;
+      }
+
+      &::before {
+        content: "";
+        width: 16px;
+        height: 16px;
+        background-color: currentcolor;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round'%3E%3Cpath d='M5 5l6 6M11 5l-6 6'/%3E%3C/svg%3E") center / 16px no-repeat;
+      }
+
+      &::after {
+        display: none;
+      }
+
+      &:hover {
+        background-color: var(--cc-boton-hover);
+      }
+    }
+
+    /* ---------- B3: tooltip de los botones de solo ícono ---------- */
+
+    .cc-tooltip {
+      position: fixed;
+      z-index: 20000;
+      max-width: min(280px, calc(100vw - 16px));
+      padding: 5px 8px;
+      border-radius: 6px;
+      background-color: #1e293b;
+      color: #f8fafc;
+      font-size: 12px;
+      line-height: 16px;
+      white-space: normal;
+      pointer-events: auto;
+      box-shadow: 0 6px 16px -6px rgba(2, 6, 23, 0.45);
+
+      &[data-visible="no"] {
+        visibility: hidden;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      &[data-visible="si"][data-movimiento="si"] {
+        animation: cc-tooltip-entra var(--dur-fast) var(--ease-out);
+      }
+    }
+
+    .cc-tooltip-flecha {
+      position: absolute;
+      width: 0;
+      height: 0;
+      border: 6px solid transparent;
+      translate: -50% 0;
+    }
+
+    .cc-tooltip[data-lado="arriba"] .cc-tooltip-flecha {
+      top: 100%;
+      border-top-color: #1e293b;
+    }
+
+    .cc-tooltip[data-lado="abajo"] .cc-tooltip-flecha {
+      bottom: 100%;
+      border-bottom-color: #1e293b;
+    }
+
+    .cc-tooltip[data-lado="derecha"] .cc-tooltip-flecha {
+      right: 100%;
+      border-right-color: #1e293b;
+      translate: 0 -50%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html[data-zona="app"] {
+      .dx-dropdownlist-popup-wrapper > .dx-overlay-content,
+      .cc-tooltip {
+        animation: none !important;
+      }
+
+      .dx-dropdowneditor-button .dx-dropdowneditor-icon {
+        transition: none;
+      }
+
+      .dx-dropdowneditor-active .dx-dropdowneditor-button .dx-dropdowneditor-icon {
+        transform: none;
+      }
+    }
+  }
+
+  /* Colores forzados (K4): la lista, la hoja y el tooltip con borde visible. */
+  @media (forced-colors: active) {
+    html[data-zona="app"] {
+      .dx-dropdownlist-popup-wrapper > .dx-overlay-content,
+      .cc-tooltip {
+        border: 1px solid CanvasText;
+      }
+
+      .dx-list-item-selected .dx-list-item-content::after {
+        background-color: CanvasText;
+      }
+    }
+  }
+}
+
+// translate (no transform): DevExtreme posiciona el contenido del overlay con transform.
+@keyframes cc-lista-entra {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+@keyframes cc-hoja-entra {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes cc-tooltip-entra {
+  from {
+    opacity: 0;
+  }
+}

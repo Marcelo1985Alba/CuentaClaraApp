@@ -16,6 +16,8 @@ import { cerrarConEscape } from 'src/app/core/avisos/cerrar-con-escape';
 import { mensajeApi } from 'src/app/core/liquidaciones/liquidaciones.service';
 import { BotonEstadoModule, EstadoBoton } from '../../utils/boton-estado/boton-estado.component';
 import { ReglaClave, reglasClave } from '../usuario-panel/clave';
+import { AlertaModule } from 'src/app/components/utils/alerta/alerta.component';
+import { enfocarPrimerInvalido } from 'src/app/core/avisos/validacion';
 
 /** Clase del wrapper del popup (estilos en theme/styles/_admin.scss y selector de los e2e). */
 export const CLASE_CLAVE_POPUP = 'cc-clave-popup';
@@ -161,8 +163,8 @@ export class CambiarClavePopupComponent implements OnChanges {
     const resultado = this.grupo?.instance.validate();
     if (resultado && !resultado.isValid) {
       this.analytics.trackValidation('clave', resultado.brokenRules);
-      const primera = resultado.brokenRules?.[0] as { validator?: { focus?: () => void } } | undefined;
-      primera?.validator?.focus?.();
+      // El foco va al primer campo inválido (SPEC 13, M4).
+      enfocarPrimerInvalido(resultado);
       return;
     }
     this.error = null;
@@ -261,6 +263,7 @@ export class CambiarClavePopupComponent implements OnChanges {
 
 @NgModule({
   imports: [
+    AlertaModule,
     CommonModule,
     DxButtonModule,
     DxPopupModule,

@@ -89,7 +89,7 @@ export class ThemeSwitcherComponent implements OnInit, OnDestroy {
     return this.anclaRef.nativeElement;
   }
 
-  /** Tooltip del botón: el modo en uso y si sale del sistema (el ícono solo muestra claro u oscuro; S12-F2). */
+  /** Tooltip del botón (`data-cc-tooltip`, SPEC 13, B3): el modo en uso y si sale del sistema (S12-F2). */
   get pista(): string {
     if (this.modo === 'Sistema') {
       return this.oscuro ? $localize`Apariencia: oscuro, según el sistema` : $localize`Apariencia: claro, según el sistema`;

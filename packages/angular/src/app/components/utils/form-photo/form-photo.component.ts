@@ -27,6 +27,9 @@ export class FormPhotoComponent implements OnInit {
   /** Sin foto, estas letras en un círculo esmeralda, como `user-avatar` (SPEC 11, Mi cuenta). Vacío: el fondo solo. */
   @Input() iniciales = '';
 
+  /** La subida (SPEC 13, B2): `inicio`, `ok` o `error`. "Cambiar foto" muestra con esto su estado. */
+  @Output() subida = new EventEmitter<'inicio' | 'ok' | 'error'>();
+
   imageUrl: SafeStyle;
 
 
@@ -51,8 +54,8 @@ export class FormPhotoComponent implements OnInit {
     e.request.withCredentials = true;
   }
 
-  onUploadStarted(e: any) {
-    console.log('🚀 Upload started:', e);
+  onUploadStarted(): void {
+    this.subida.emit('inicio');
   }
 
   onUploaded(e: any): void {
@@ -63,11 +66,13 @@ export class FormPhotoComponent implements OnInit {
       this.link = response.body.imageUrl;
       this.imageUrl = this.sanitizer.bypassSecurityTrustStyle(`url('${this.link}')`);
       this.updateLink(this.link); // emite el nuevo valor
+      this.subida.emit('ok');
     }
     else {
       // Manejar el error de carga aquí
       this.analytics.track('photo_upload', { result: 'error', reason: 'server' });
       console.error('Error uploading file:', e.request.statusText);
+      this.subida.emit('error');
       avisar($localize`Error al subir el archivo`, 'error');
     }
   }
@@ -76,6 +81,7 @@ export class FormPhotoComponent implements OnInit {
   onUploadError(e: { request?: XMLHttpRequest }): void {
     const status = e.request?.status ?? 0;
     this.analytics.track('photo_upload', { result: 'error', reason: status === 0 ? 'network' : 'server' });
+    this.subida.emit('error');
     avisar($localize`Error al subir el archivo`, 'error');
   }
 

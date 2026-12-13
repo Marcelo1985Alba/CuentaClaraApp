@@ -6,6 +6,7 @@ import { Subscription } from 'rxjs';
 import { DxButtonModule } from 'devextreme-angular/ui/button';
 import { ConexionService } from 'src/app/core/pwa/conexion.service';
 import { ActualizacionesService, EstadoActualizacion } from 'src/app/core/pwa/actualizaciones.service';
+import { BotonEstadoModule } from '../boton-estado/boton-estado.component';
 
 /**
  * Banda de estado de la app (SPEC 11, P5), entre el toolbar y el contenido del layout interno (no aparece en
@@ -14,16 +15,17 @@ import { ActualizacionesService, EstadoActualizacion } from 'src/app/core/pwa/ac
  * - Versión nueva (`ActualizacionesService`, `VERSION_READY`): "Actualizar" activa la versión y recarga. No recarga
  *   sola, para no perder una importación a medio revisar.
  * - Irrecuperable (`unrecoverable`): "Recargar".
- * Si están las dos, "Sin conexión" va primero. El contenedor es una región `role="status"` que existe siempre, así los
+ * Cada banda lleva el nivel de los mensajes (SPEC 13, M5): "Sin conexión" es `aviso`, la versión nueva `info` e
+ * irrecuperable `error`, con sus íconos y colores (`data-nivel`). Si están las dos, "Sin conexión" va primero. El contenedor es una región `role="status"` que existe siempre, así los
  * lectores de pantalla anuncian cada aviso cuando aparece. Estilos en theme/styles/_notificaciones.scss.
  */
 @Component({
   selector: 'cc-banda-app',
   template: `
     <div class="cc-banda-app" role="status">
-      <div *ngIf="!enLinea" class="cc-banda" data-tipo="sin-conexion">
+      <div *ngIf="!enLinea" class="cc-banda" data-tipo="sin-conexion" data-nivel="aviso">
         <svg class="cc-banda-icono" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-          <path d="M2.5 7.6a11 11 0 0 1 4.2-2.4M10 5a11 11 0 0 1 7.5 2.6M5 10.3a7 7 0 0 1 3-1.6M12.4 8.9A7 7 0 0 1 15 10.3M7.6 13a3.5 3.5 0 0 1 4.8 0M10 16.2v.1M3 3l14 14" />
+          <path d="M8.6 3.6 2.4 14.4a1.6 1.6 0 0 0 1.4 2.4h12.4a1.6 1.6 0 0 0 1.4-2.4L11.4 3.6a1.6 1.6 0 0 0-2.8 0z" /><path d="M10 7.75v3.75" /><path d="M10 14v.01" />
         </svg>
         <!-- En celulares va el texto corto (theme/styles/_notificaciones.scss): la banda ocupa un renglón a 390 px. -->
         <p class="cc-banda-texto">
@@ -31,20 +33,28 @@ import { ActualizacionesService, EstadoActualizacion } from 'src/app/core/pwa/ac
           <span class="cc-banda-corto" i18n>Sin conexión. Nada se guarda hasta que vuelva.</span>
         </p>
       </div>
-      <div *ngIf="actualizacion === 'version-nueva'" class="cc-banda" data-tipo="version-nueva">
-        <i class="cc-banda-icono dx-icon-refresh" aria-hidden="true"></i>
+      <div *ngIf="actualizacion === 'version-nueva'" class="cc-banda" data-tipo="version-nueva" data-nivel="info">
+        <svg class="cc-banda-icono" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+          <circle cx="10" cy="10" r="7.75" /><path d="M10 9.25v4.5" /><path d="M10 6.5v.01" />
+        </svg>
         <p class="cc-banda-texto" i18n>Hay una versión nueva de CuentaClara.</p>
-        <dx-button
+        <!-- Con estado (SPEC 13, B2): el anillo gira hasta que la página se recarga. -->
+        <cc-boton-estado
           class="cc-banda-accion"
-          text="Actualizar"
-          i18n-text
-          stylingMode="outlined"
-          [disabled]="actualizando"
-          (onClick)="actualizar()"
-        ></dx-button>
+          texto="Actualizar"
+          i18n-texto
+          tipo="normal"
+          modo="outlined"
+          textoCargando="Actualizando…"
+          i18n-textoCargando
+          [estado]="actualizando ? 'cargando' : 'inicial'"
+          (pulsar)="actualizar()"
+        ></cc-boton-estado>
       </div>
-      <div *ngIf="actualizacion === 'irrecuperable'" class="cc-banda" data-tipo="irrecuperable">
-        <i class="cc-banda-icono dx-icon-warning" aria-hidden="true"></i>
+      <div *ngIf="actualizacion === 'irrecuperable'" class="cc-banda" data-tipo="irrecuperable" data-nivel="error">
+        <svg class="cc-banda-icono" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+          <circle cx="10" cy="10" r="7.75" /><path d="M7.5 7.5l5 5M12.5 7.5l-5 5" />
+        </svg>
         <p class="cc-banda-texto" i18n>La app necesita recargarse para seguir funcionando.</p>
         <dx-button
           class="cc-banda-accion"
@@ -89,6 +99,9 @@ export class BandaAppComponent implements OnInit, OnDestroy {
   }
 
   actualizar(): void {
+    if (this.actualizando) {
+      return;
+    }
     this.actualizando = true;
     this.actualizaciones.actualizar();
   }
@@ -99,7 +112,7 @@ export class BandaAppComponent implements OnInit, OnDestroy {
 }
 
 @NgModule({
-  imports: [CommonModule, DxButtonModule],
+  imports: [BotonEstadoModule, CommonModule, DxButtonModule],
   declarations: [BandaAppComponent],
   exports: [BandaAppComponent],
 })

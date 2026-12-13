@@ -986,3 +986,108 @@ También, a partir de las capturas del DESPUÉS: en el alto contraste oscuro, el
   - el ícono propio para "Según el sistema" en el botón: el I1 del spec pide el ícono del modo resuelto, y el tooltip ya lo dice;
   - la altura pareja de las tarjetas de modo a 390 y la diagonal de la miniatura "Sistema": son detalles visuales sin impacto en el uso.
 - **Fuera de alcance (anterior al spec):** en Importar, el círculo de las tarjetas de procesadora sin elegir casi no se ve en oscuro (1,2–1,7:1). La tarjeta se reconoce por su texto.
+
+## SPEC 13 — Mensajes, botones y combos
+
+### Método
+
+Fecha: 2026-12-13.
+- **ANTES (I1) y DESPUÉS (I2):** `critique` y `audit` de 13 estados en claro y oscuro, a 1440×900 y 390×844:
+  - un aviso de error;
+  - el diálogo de borrar cliente;
+  - la validación de `usuario-panel` (al guardar, sin foco y con foco);
+  - el filtro de rol y su búsqueda;
+  - la categoría de Revisión;
+  - las alertas de Importar y del Plan;
+  - el sidebar y el rail;
+  - el selector de cliente con búsqueda;
+  - los chips de Roles.
+
+  En el DESPUÉS se sumaron:
+  - 6 de esos estados en alto contraste oscuro y en violeta oscuro, a 1440;
+  - la pila de avisos con el panel abierto, a 1280;
+  - el tooltip del cerrar.
+- **Corridas delegadas, de solo lectura,** en un solo contexto, con `critique-rubric.md`, `critique.md` y `audit.md`. La evaluación de diseño (A) se escribió antes de abrir el detector y axe (B).
+- **Evidencia:**
+  - el build estático de la configuración `e2e` (http-server), con la API mockeada por `e2e/support.ts`, en Chrome real;
+  - 95 capturas en el DESPUÉS;
+  - medición de cajas, contraste con las capas de alfa compuestas y la duración del aviso con y sin el mouse;
+  - `impeccable detect --cdp` y axe-core 4.10.2 (WCAG 2.0/2.1 A y AA) sobre 29 estados abiertos;
+  - `detect --json` sobre los 21 templates del antes, más `alerta`, `boton-estado` y `banda-app`.
+- **No se hizo:**
+  - lectores de pantalla reales;
+  - `forced-colors: active` ni el zoom al 200 % (el primero lo cubre el e2e);
+  - el alto contraste claro ni los otros 4 acentos;
+  - táctil real.
+- Las capturas y los informes quedaron fuera del repo.
+
+### Puntaje
+
+| | Antes | Después | Meta |
+| --- | :---: | :---: | :---: |
+| Critique (Nielsen) | 26/40 | **33/40** | 32 |
+| Audit, claro y oscuro | 14/20 | **18/20** | 18 |
+| Audit, alto contraste oscuro | — | **18/20** | 18 |
+| Audit, violeta oscuro | — | **18/20** | 18 |
+| P0 / P1 | 0 / 2 | **0 / 0** | 0 / 0 |
+| axe (violaciones) | — | **0** | 0 |
+| `detect --json` sobre los templates | 0 | **0** | no sumar |
+
+- **Critique (DESPUÉS).** Visibilidad 3, mundo real 3, control 4, consistencia 3, prevención 3, reconocimiento 4, flexibilidad 3, estética 3, recuperación 4 y ayuda 3. Lo que más subió:
+  - reconocimiento: errores visibles sin foco, check en la elegida, búsqueda resaltada y tooltips;
+  - recuperación: título, detalle y "Reintentar"; el foco va al primer inválido;
+  - control: el aviso se pausa y se cierra, los filtros tienen cruz y Esc cierra la lista y la hoja.
+- **Audit (DESPUÉS).** Accesibilidad 4, rendimiento 4, theming 4, responsive 3 e integridad 3. El 4 de accesibilidad dependía de D10 y D11 (ninguno incumple un criterio AA, pero una lectura estricta los contaría): los dos se corrigieron.
+- **Mediciones del DESPUÉS:**
+  - el aviso de error dura 8 s sin el mouse, sigue con el mouse encima y se va 8,5 s después de salir; la cruz lo cierra en 256 ms;
+  - en alto contraste oscuro, textos de 14,25:1 a 21:1, íconos de 8,75:1 a 12,76:1 y bordes de aviso, diálogo y lista de 8,27:1;
+  - en violeta oscuro, el check da 5,58:1 y los íconos, de 5,52:1 a 9,65:1.
+- **Después del DESPUÉS** se corrigieron D1, D2 y D4 a D11, y lo que faltaba de F15, cada uno con su comprobación en el e2e cuando era medible. No se volvió a puntuar.
+
+### Hallazgos del ANTES
+
+| N° | Hallazgo | Sev. | Estado | Acción o motivo |
+| --- | --- | :---: | --- | --- |
+| S13-F1 | La lista de la categoría no se abría con la página a mitad de desplazamiento | P1 | Corregido | El encabezado que se compacta y el scroll anchoring generaban un evento `scroll` por cuadro, y `hideOnParentScroll` cerraba la lista. `overflow-anchor: none` en los ancestros del encabezado. e2e (0 eventos en 500 ms y la lista abierta). |
+| S13-F2 | El aviso de error no se pausaba ni se cerraba (WCAG 2.2.1) | P1 | Corregido | `avisar()` maneja el tiempo: pausa con mouse o foco y cruz "Cerrar aviso" (M1). e2e. |
+| S13-F3 | Los mensajes de validación solo se veían con el foco | P2 | Corregido | `configurarValidacion()` copia el texto a un `<p class="cc-campo-error">` en el flujo (M4). |
+| S13-F4 | El globo de validación tapaba el campo siguiente y a 390 salía del panel | P2 | Corregido | Mensaje en el flujo, a 6 px del campo; el globo queda solo en las grillas. |
+| S13-F5 | El error de descarga perdía qué había fallado | P2 | Corregido | `avisoDeError()`: título genérico, detalle de la API y "Reintentar" (M1 y M2). |
+| S13-F6 | El diálogo de borrar no tenía ícono, mezclaba la consecuencia y no pedía el nombre | P2 | Corregido | `confirmar()` con `tono`, `consecuencia` y `escribir` (M3). El título cortado que apareció después es D1. |
+| S13-F7 | La lista era la de fábrica: opciones de 24 px, sin check ni borde | P2 | Corregido | C2: 36 px, check, borde, 4 px del campo y radio 10. |
+| S13-F8 | A 390, la lista de la categoría cortaba los nombres | P2 | Corregido | Hoja inferior con opciones de 44 px (C5); en escritorio los nombres pasan a dos renglones. |
+| S13-F9 | El editor de la categoría mostraba "SinClasificar" (el código) | P2 | Corregido (con D5) | Estaba fuera de alcance, pero rompía la búsqueda (D5). Con un concepto sin clasificar, el editor arranca vacío, con "Elegí una categoría" (`prepararEditorCategoria`). |
+| S13-F10 | Chips de Roles de 15 px con texto de 10 px | P2 | Corregido | C6: 24 px, 12 px, radio 6 y cruz de B1. |
+| S13-F11 | Alertas en línea dispersas: 8 clases, tintes distintos y roles mezclados | P2 | Corregido | `cc-alerta` única (M5). El `status` del panel de liquidación queda como decisión: no interrumpe al abrir. |
+| S13-F12 | "Seleccionar Todo" en el tag box de Roles | P2 | Fuera de alcance | Anotado para otro spec. |
+| S13-F13 | Sin estado de trabajo en descargas, borrados y "Enviar prueba" | P2 | Corregido | `cc-boton-estado` en la tabla de B2, con `aria-busy` y el foco conservado. |
+| S13-F14 | Botones de solo ícono sin tooltip | P2 | Corregido | `activarTooltips()` (B3). |
+| S13-F15 | El toast no tenía ícono y a 390 tenía márgenes desparejos | P3 | Corregido | Ícono por tipo (M1); a 390 el DESPUÉS medía 22 y 10 px, y ahora la pila va a 16 px de los bordes. |
+| S13-F16 | La búsqueda no resaltaba la coincidencia | P3 | Corregido | `mark.cc-coincidencia` (C3), también en la hoja. |
+| S13-F17 | Botones internos de fábrica y filtros sin cruz | P3 | Corregido | B1 (28 px, radio 6, giro del chevron) y C4. El glifo de la cruz se unificó en D7. |
+| S13-F18 | Íconos fuera de la tabla B4 | P3 | Corregido | "Cambiar archivo" → `upload`, "Enviar una de prueba" → `send`. "Instalar app" y los ejemplos conservan los suyos (documentado en el spec). |
+| S13-F19 | No había versión visible | P3 | Corregido | `v1.13.0` en el sidebar, el rail, el cajón y Mi cuenta › App (V3 y V4). |
+| S13-F20 | A 390, el diálogo iba de borde a borde | P3 | Fuera de alcance | Anotado para otro spec. |
+| S13-F21 | A 390, `usuario-panel` dejaba poco alto útil | P3 | Fuera de alcance | Anotado para otro spec. |
+
+### Hallazgos del DESPUÉS
+
+| N° | Hallazgo | Sev. | Estado | Acción o motivo |
+| --- | --- | :---: | --- | --- |
+| S13-D1 | El título de los diálogos con ícono quedaba cortado ("Borrar" en vez de "Borrar cliente"): DevExtreme mide el `max-width` del título antes de que `confirmar()` le sume el ícono | P2 | Corregido | `max-width: none` en el título de `.cc-dialogo`. El e2e mira que ningún elemento que recorta desborde, en los 8 diálogos. |
+| S13-D2 | El tooltip de la versión tapaba "Contraer menú" y se quedaba con el primer clic | P2 | Corregido | La versión pide el tooltip a la derecha (`data-cc-tooltip-lado="derecha"`) y mide solo el texto (`width: fit-content`). e2e: el centro del botón queda libre y el primer clic contrae. |
+| S13-D3 | El mensaje del campo Cliente fuera del `aria-describedby` | — | Descartado | Error de medición: el mensaje sí está. |
+| S13-D4 | Con un panel abierto, la pila de avisos quedaba sobre el sidebar | P3 | Corregido | `right: min(808px, 100vw - 664px)` (y `508px` con usuario o cliente): sin pasar el borde del sidebar. Donde no entra al costado, tapa el borde izquierdo del panel, lejos de su pie. e2e. |
+| S13-D5 | En escritorio, lo que se escribía en la categoría se sumaba al valor ("SinClasificarret") | P2 | Corregido | La causa era F9: `SinClasificar` no está entre las asignables, así que el editor no encontraba el ítem. Arranca vacío para un concepto sin clasificar; con otra categoría, `selectTextOnEditStart` deja el texto elegido. "Sin resultados para «…»." pasa a dos renglones. e2e en Revisión y en el panel. |
+| S13-D6 | La hoja con búsqueda cambiaba de alto al filtrar | P3 | Corregido | Alto fijo (70 dvh) cuando tiene búsqueda. |
+| S13-D7 | Dos glifos para limpiar: ⊗ en los filtros y × en la búsqueda | P3 | Corregido | `icon: 'close'` en `botonesFiltro()`. "Limpiar filtros" sigue con `clear`. |
+| S13-D8 | En alto contraste, el borde de las alertas daba 1,9:1 y 2,32:1 | P3 | Corregido | En `_alto-contraste.scss`, el borde de `cc-alerta` toma el color pleno del tipo. El criterio de bordes se lee con K2: los bordes de superficie de M1 y C2 son decorativos (`--border-color`), y el 4,5:1 del alto contraste vale para lista, hoja, avisos, diálogos y alertas. |
+| S13-D9 | "Listo" de la hoja del tag box quedaba fuera del sistema (43 × 24 px, esmeralda) | P3 | Corregido | `cc-combo-hoja-listo`: el primario de `_botones.scss`, con 44 px de alto en la hoja. |
+| S13-D10 | Las reglas de la contraseña salían del `aria-describedby` mientras el campo era inválido (venía de antes) | P3 | Corregido | `mantenerDescripcion()` en los dos campos de contraseña de `usuario-panel`. |
+| S13-D11 | A 390, el error de guardado de `usuario-panel` quedaba fuera de la vista | P2 | Corregido | `cc-alerta` con `[aLaVista]="true"` se desplaza a la vista al aparecer (usuario y cliente). |
+
+Observaciones menores del DESPUÉS, sin cambios en este spec:
+- el selector de cliente del cajón mide 24 px de alto (viene del SPEC 09);
+- en oscuro, los chips de Roles son más oscuros que el campo;
+- la cruz de los chips no tiene nombre accesible (se borran con Retroceso, como en DevExtreme);
+- el error de guardado de los paneles no tiene título, a diferencia de los avisos.

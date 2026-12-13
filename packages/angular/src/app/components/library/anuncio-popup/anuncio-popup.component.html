@@ -17,10 +17,9 @@
     <dx-validation-group *ngFor="let k of [claveFormulario]">
       <p class="cc-anuncio-bajada" i18n>Les llega a los usuarios como notificación, en la campana y, si las activaron, en su dispositivo.</p>
 
-      <div *ngIf="error" class="cc-admin-alerta" role="alert">
-        <i class="dx-icon-errorcircle" aria-hidden="true"></i>
-        <p class="cc-admin-alerta-texto">{{ error }}</p>
-      </div>
+      <cc-alerta *ngIf="error" tipo="error">
+        <p>{{ error }}</p>
+      </cc-alerta>
 
       <dx-select-box
         label="Para"

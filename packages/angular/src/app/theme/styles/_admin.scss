@@ -37,50 +37,12 @@ $ancho-panel: 460px;
   }
 }
 
-// Notas que explican una acción deshabilitada o un campo de solo lectura (texto visible, no tooltip).
-.cc-admin-nota {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin: 6px 0 0;
-  color: var(--subtitle-text-color);
-  font-size: 13px;
-  line-height: 1.45;
-
-  .dx-icon-lock {
-    flex: none;
-    margin-top: 1px;
-    font-size: 14px;
-  }
-}
-
-// Error dentro del panel o del popup (role="alert"): borde completo, tinte e ícono, sin franja lateral (Impeccable, SPEC 07).
-.cc-admin-alerta {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid color-mix(in srgb, var(--cc-danger-text) 45%, transparent);
-  border-radius: 10px;
-  background-color: color-mix(in srgb, var(--cc-danger-text) 7%, var(--base-bg));
-  color: var(--base-text-color);
-  animation: cc-fade-up var(--dur-base) var(--ease-out) both;
-
-  > .dx-icon-errorcircle {
-    flex: none;
-    color: var(--cc-danger-text);
-    font-size: 18px;
-  }
-}
-
-.cc-admin-alerta .cc-admin-alerta-texto {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.45;
-}
-
-.cc-admin-alerta .cc-admin-alerta-texto + .cc-admin-alerta-texto {
-  margin-top: 4px;
+/* Notas que explican una acción deshabilitada o un campo de solo lectura (texto visible, no tooltip). Son `.cc-nota`
+   (SPEC 13, M5; _mensajes.scss): acá, el aire de 6 px debajo del campo o del botón que explican. */
+.cc-usuario-panel .cc-nota,
+.cc-rol-form .cc-nota,
+.cc-rol-tarjeta .cc-nota {
+  margin-top: 6px;
 }
 
 // ---------- Chips de rol ----------
@@ -360,16 +322,6 @@ $ancho-panel: 460px;
   }
 }
 
-.cc-usuarios-mas-error {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px 12px;
-  padding: 16px;
-  color: var(--base-text-color);
-}
-
 .cc-usuarios-centinela {
   height: 1px;
 }
@@ -535,7 +487,7 @@ html.cc-morphing usuario-panel .cc-usuario-panel {
     margin-left: -12px;
   }
 
-  .cc-admin-nota {
+  .cc-nota {
     flex: 1 0 100%;
     order: 2;
     max-width: 56ch;
@@ -656,14 +608,6 @@ html.cc-morphing usuario-panel .cc-usuario-panel {
   margin: 12px 0 0;
   padding: 0;
   list-style: none;
-}
-
-/* Con una contraseña inválida, el mensaje de Fluent va en un globo debajo del campo: las reglas le dejan lugar en vez de
-   quedar tapadas, porque la primera fila es justo la que se está mirando (Impeccable, SPEC 07). El campo usa
-   validationMessageMode="always", así que el globo y el lugar dependen solo de .dx-invalid y no del foco: si no, al
-   hacer clic en "Generar" o "Copiar" el blur subía los botones entre el mousedown y el mouseup, y el clic se perdía. */
-.cc-clave dx-text-box.dx-invalid + .cc-clave-reglas {
-  margin-top: 36px;
 }
 
 .cc-clave-regla {
@@ -916,7 +860,7 @@ html.cc-morphing usuario-panel .cc-usuario-panel {
     gap: 12px;
   }
 
-  .cc-admin-nota {
+  .cc-nota {
     margin-top: -4px;
   }
 
@@ -944,7 +888,6 @@ html.cc-morphing usuario-panel .cc-usuario-panel {
     transition-duration: 0s !important;
   }
 
-  .cc-admin-alerta,
   .cc-clave-regla.is-cumplida .cc-clave-regla-icono,
   .cc-usuario-tarjeta.cc-fila-guardada,
   .cc-rol-tarjeta.cc-fila-guardada {
@@ -967,7 +910,6 @@ html.cc-morphing usuario-panel .cc-usuario-panel {
   .cc-insignia-sistema,
   .cc-vista-selector,
   .cc-usuario-panel,
-  .cc-admin-alerta,
   .cc-clave-regla-icono,
   .cc-avatar-apilado.cc-avatar-mas {
     border-color: CanvasText;

@@ -30,6 +30,9 @@ import { BotonEstadoModule, EstadoBoton } from '../../utils/boton-estado/boton-e
 import { FormPhotoComponent, FormPhotoModule } from '../../utils/form-photo/form-photo.component';
 import { UserAvatarModule } from '../user-avatar/user-avatar.component';
 import { ReglaClave, generarClave, reglasClave } from './clave';
+import { AlertaModule } from 'src/app/components/utils/alerta/alerta.component';
+import { enfocarPrimerInvalido } from 'src/app/core/avisos/validacion';
+import { mantenerDescripcion } from 'src/app/core/avisos/descripcion-campo';
 
 /** `clave`: restablecer la contraseña del usuario (SPEC 09, K2). */
 export type ModoUsuarioPanel = 'ver' | 'editar' | 'alta' | 'clave';
@@ -166,7 +169,13 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
 
   estadoGuardar: EstadoBoton = 'inicial';
 
-  borrando = false;
+  /** Botones con estado (SPEC 13, B2): "Borrar usuario" y "Cambiar foto" (mientras sube). */
+  estadoBorrar: EstadoBoton = 'inicial';
+
+  estadoFoto: EstadoBoton = 'inicial';
+
+  /** El usuario borrado mientras "Borrar usuario" muestra el éxito: se avisa a la página al terminar. */
+  private borradoPendiente: IUserDto | null = null;
 
   /** Mensajes de error del último intento, en líneas (los `errors` de la API van uno por línea). */
   error: string[] | null = null;
@@ -205,6 +214,9 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
   /** Sube con cada formulario nuevo: la respuesta de un guardado anterior ya no toca el panel. */
   private versionGuardado = 0;
 
+  /** Campos de contraseña que ya conservan sus reglas en el `aria-describedby` (ver `describirCon`). */
+  private descritos = new WeakSet<Element>();
+
   constructor(
     private usuarios: UsersService,
     private roles: RolesService,
@@ -229,7 +241,7 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
 
   /** Mientras guarda (o muestra el éxito) el formulario queda de solo lectura. */
   get ocupado(): boolean {
-    return this.estadoGuardar !== 'inicial' || this.borrando;
+    return this.estadoGuardar !== 'inicial' || this.estadoBorrar !== 'inicial';
   }
 
   /** Con Admin marcado el usuario no tiene cliente: el campo se oculta. */
@@ -288,6 +300,13 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
     // estado desaparece sin volver a `inicial` y el panel quedaría ocupado: ese guardado se da por cerrado.
     if (this.estadoGuardar !== 'inicial' && changes['modo']) {
       this.estadoGuardar = 'inicial';
+    }
+    // Lo mismo con el borrado: si muestra el éxito y el panel pasa a otro usuario, el borrado se da por terminado.
+    if (this.estadoBorrar !== 'inicial' && (changes['usuario'] || changes['modo'] || abriendo)) {
+      this.terminarBorrado();
+    }
+    if (abriendo || changes['usuario']) {
+      this.estadoFoto = 'inicial';
     }
     // Mientras guarda o muestra el éxito no se pisa el formulario (la página actualiza `usuario` con la respuesta).
     // Al abrir de nuevo, en cambio, se empieza de cero aunque el éxito anterior no haya terminado.
@@ -387,6 +406,23 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
     }
   }
 
+  /** La subida de la foto (form-photo): "Cambiar foto" muestra el anillo mientras sube y el check al terminar. */
+  /**
+   * Las reglas de la contraseña siguen en el `aria-describedby` del campo mientras es inválido: DevExtreme lo pisa con
+   * el id del mensaje y lo borra entero cuando el error se va (S13-D10).
+   */
+  describirCon(e: { element: unknown }, id: string): void {
+    const campo = (e.element as HTMLElement | undefined)?.querySelector?.('.dx-texteditor-input');
+    if (campo && !this.descritos.has(campo)) {
+      this.descritos.add(campo);
+      mantenerDescripcion(campo, id);
+    }
+  }
+
+  alSubirFoto(evento: 'inicio' | 'ok' | 'error'): void {
+    this.estadoFoto = evento === 'inicio' ? 'cargando' : evento === 'ok' ? 'exito' : 'inicial';
+  }
+
   cambiarFoto(): void {
     // form-photo abre el selector de archivos con un clic en su host (dialogTrigger).
     this.foto?.nativeElement.click();
@@ -411,7 +447,7 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
       await navigator.clipboard.writeText(clave);
       avisar($localize`Contraseña copiada.`, 'exito');
     } catch {
-      avisar($localize`No se pudo copiar la contraseña. Seleccionala y copiala a mano.`, 'error');
+      avisar({ titulo: $localize`No se pudo copiar la contraseña.`, detalle: $localize`Seleccionala y copiala a mano.` }, 'error');
     }
   }
 
@@ -422,8 +458,8 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
     const resultado = this.grupo?.instance.validate();
     if (resultado && !resultado.isValid) {
       this.analytics.trackValidation('user', resultado.brokenRules);
-      const primera = resultado.brokenRules?.[0] as { validator?: { focus?: () => void } } | undefined;
-      primera?.validator?.focus?.();
+      // El foco va al primer campo inválido (SPEC 13, M4).
+      enfocarPrimerInvalido(resultado);
       return;
     }
     this.error = null;
@@ -463,21 +499,53 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
     const nombre = escaparHtml(nombreCompleto(usuario));
     const confirmado = await confirmar({
       titulo: $localize`Borrar usuario`,
-      mensaje: $localize`¿Borrar a ${nombre}:nombre:? Ya no va a poder entrar a CuentaClara. Esta acción no se puede deshacer.`,
+      mensaje: $localize`¿Borrar a ${nombre}:nombre:?`,
+      consecuencia: $localize`Ya no va a poder entrar a CuentaClara. Esta acción no se puede deshacer.`,
       accion: $localize`Borrar`,
-      peligro: true,
+      tono: 'peligro',
     });
     if (!confirmado) {
       return;
     }
-    this.borrando = true;
+    this.estadoBorrar = 'cargando';
     this.error = null;
-    this.usuarios.borrar(usuario.id)
-      .pipe(finalize(() => this.borrando = false))
-      .subscribe({
-        next: () => this.borrado.emit(usuario),
-        error: (error) => this.error = this.mensajesError(error, 'borrar'),
-      });
+    this.usuarios.borrar(usuario.id).subscribe({
+      next: () => {
+        if (this.usuario?.id !== usuario.id) {
+          // El panel ya muestra a otro: la lista se actualiza igual.
+          this.borrado.emit(usuario);
+          return;
+        }
+        // El check se ve 1,2 s y recién ahí el panel se cierra (alTerminarBorrado), como cambiar-clave-popup.
+        this.borradoPendiente = usuario;
+        this.estadoBorrar = 'exito';
+      },
+      error: (error) => {
+        if (this.usuario?.id === usuario.id) {
+          this.estadoBorrar = 'inicial';
+          this.error = this.mensajesError(error, 'borrar');
+        } else {
+          avisar({ titulo: $localize`No se pudo borrar el usuario.`, detalle: this.mensajesError(error, 'borrar').join(' ') }, 'error');
+        }
+      },
+    });
+  }
+
+  alTerminarBorrado(estado: EstadoBoton): void {
+    this.estadoBorrar = estado;
+    if (estado === 'inicial') {
+      this.terminarBorrado();
+    }
+  }
+
+  /** Avisa el borrado que esperaba el fin del éxito (la página cierra el panel y quita la fila). */
+  private terminarBorrado(): void {
+    this.estadoBorrar = 'inicial';
+    const usuario = this.borradoPendiente;
+    this.borradoPendiente = null;
+    if (usuario) {
+      this.borrado.emit(usuario);
+    }
   }
 
   /** `clienteId` del formulario: `null` si tiene Admin (SPEC 09, A6). */
@@ -570,12 +638,12 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
         }
         this.estadoGuardar = 'exito';
         this.claveRestablecida = true;
-        avisar($localize`Contraseña restablecida. Copiala y pasásela al usuario.`, 'exito');
+        avisar({ titulo: $localize`Contraseña restablecida.`, detalle: $localize`Copiala y pasásela al usuario.` }, 'exito');
       },
       error: (error) => {
         const mensajes = this.mensajesError(error, 'clave');
         if (version !== this.versionGuardado) {
-          avisar(mensajes.join(' '), 'error');
+          avisar({ titulo: $localize`No se pudo guardar el usuario.`, detalle: mensajes.join(' ') }, 'error');
           return;
         }
         this.estadoGuardar = 'inicial';
@@ -596,7 +664,7 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
     this.analytics.track('user_save', { result: 'error' });
     const mensajes = this.mensajesError(error, accion);
     if (version !== this.versionGuardado) {
-      avisar(mensajes.join(' '), 'error');
+      avisar({ titulo: $localize`No se pudo guardar el usuario.`, detalle: mensajes.join(' ') }, 'error');
       return;
     }
     this.estadoGuardar = 'inicial';
@@ -759,6 +827,7 @@ export class UsuarioPanelComponent implements OnChanges, OnDestroy {
 
 @NgModule({
   imports: [
+    AlertaModule,
     CommonModule,
     DxButtonModule,
     DxSelectBoxModule,

@@ -22,6 +22,8 @@
         displayExpr="etiqueta"
         [items]="periodos"
         [value]="periodo"
+        [buttons]="botonesPeriodo"
+        [class.cc-filtro-con-valor]="periodo !== periodoInicial"
         [inputAttr]="{ 'aria-label': textos.periodo }"
         (onValueChanged)="alCambiarPeriodo($event)"
       ></dx-select-box>
@@ -34,6 +36,8 @@
         [dataSource]="fuenteClientes"
         [displayExpr]="textoCliente"
         [value]="cliente"
+        [buttons]="botonesCliente"
+        [class.cc-filtro-con-valor]="cliente !== 'todos'"
         [searchEnabled]="true"
         [searchTimeout]="300"
         [minSearchLength]="0"
@@ -48,6 +52,8 @@
         displayExpr="texto"
         [items]="opcionesAccion"
         [value]="accion"
+        [buttons]="botonesAccion"
+        [class.cc-filtro-con-valor]="accion !== 'todos'"
         [inputAttr]="{ 'aria-label': textos.accion }"
         (onValueChanged)="alCambiarAccion($event)"
       ></dx-select-box>

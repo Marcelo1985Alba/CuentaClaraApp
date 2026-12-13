@@ -20,12 +20,9 @@
   </header>
 
   <div class="cc-usuario-panel-cuerpo">
-    <div *ngIf="error?.length" class="cc-admin-alerta" role="alert">
-      <i class="dx-icon-errorcircle" aria-hidden="true"></i>
-      <div>
-        <p *ngFor="let linea of error" class="cc-admin-alerta-texto">{{ linea }}</p>
-      </div>
-    </div>
+    <cc-alerta *ngIf="error?.length" tipo="error" [aLaVista]="true">
+      <p *ngFor="let linea of error">{{ linea }}</p>
+    </cc-alerta>
 
     <!-- Ver -->
     <div *ngIf="modo === 'ver' && detalle" class="cc-usuario-panel-contenido cc-cliente-ver" [attr.data-cliente]="detalle.id">
@@ -193,7 +190,7 @@
               ></dxi-validation-rule>
             </dx-validator>
           </dx-text-box>
-          <p id="cc-cliente-cuit-nota" class="cc-admin-nota cc-cliente-cuit-nota" i18n>Opcional. Con o sin guiones: 30-71234567-1.</p>
+          <p id="cc-cliente-cuit-nota" class="cc-nota cc-cliente-cuit-nota" i18n>Opcional. Con o sin guiones: 30-71234567-1.</p>
 
           <dx-text-box
             label="Email de contacto"
@@ -225,7 +222,7 @@
               [soloLectura]="ocupado"
               (valorChange)="formulario.acento = $event"
             ></cc-selector-acento>
-            <p id="cc-cliente-color-nota" class="cc-admin-nota" i18n>Sus usuarios ven la app con este color, salvo que elijan otro.</p>
+            <p id="cc-cliente-color-nota" class="cc-nota" i18n>Sus usuarios ven la app con este color, salvo que elijan otro.</p>
           </div>
 
           <dx-text-area
@@ -248,29 +245,38 @@
   <!-- Pie (SPEC 10, J2): [Borrar cliente] a la izquierda, sola; [secundarios] [Cancelar] [Primario] a la derecha. -->
   <footer class="cc-usuario-panel-acciones">
     <div *ngIf="modo === 'ver' && detalle" class="cc-usuario-borrar">
-      <dx-button
-        text="Borrar cliente"
-        i18n-text
-        icon="trash"
-        type="danger"
-        stylingMode="text"
-        [disabled]="!puedeBorrar || ocupado"
-        [elementAttr]="puedeBorrar ? { class: 'cc-cliente-borrar' } : { class: 'cc-cliente-borrar', 'aria-describedby': 'cc-cliente-borrar-nota' }"
-        (onClick)="borrar()"
-      ></dx-button>
-      <p *ngIf="!puedeBorrar" id="cc-cliente-borrar-nota" class="cc-admin-nota">{{ textos.noBorrar }}</p>
+      <cc-boton-estado
+        class="cc-cliente-borrar"
+        texto="Borrar cliente"
+        i18n-texto
+        icono="trash"
+        tipo="danger"
+        modo="text"
+        textoCargando="Borrando…"
+        i18n-textoCargando
+        [deshabilitado]="!puedeBorrar || (ocupado && estadoBorrar === 'inicial')"
+        [descripcion]="puedeBorrar ? '' : 'cc-cliente-borrar-nota'"
+        [estado]="estadoBorrar"
+        (estadoChange)="alTerminarBorrado($event)"
+        (pulsar)="borrar()"
+      ></cc-boton-estado>
+      <p *ngIf="!puedeBorrar" id="cc-cliente-borrar-nota" class="cc-nota">{{ textos.noBorrar }}</p>
     </div>
 
     <div class="cc-panel-acciones-grupo">
       <ng-container *ngIf="modo === 'ver'">
-        <dx-button
-          [text]="activo ? textosAccion.suspender : textosAccion.reactivar"
-          [icon]="activo ? 'clock' : 'revert'"
-          stylingMode="outlined"
-          [disabled]="!detalle || ocupado"
-          [elementAttr]="{ class: activo ? 'cc-cliente-suspender' : 'cc-cliente-reactivar' }"
-          (onClick)="suspenderOReactivar()"
-        ></dx-button>
+        <cc-boton-estado
+          [class.cc-cliente-suspender]="accionActivar === 'suspender'"
+          [class.cc-cliente-reactivar]="accionActivar === 'reactivar'"
+          [texto]="textosAccion[accionActivar]"
+          [icono]="accionActivar === 'suspender' ? 'clock' : 'revert'"
+          tipo="normal"
+          modo="outlined"
+          [textoCargando]="accionActivar === 'suspender' ? textosAccion.suspendiendo : textosAccion.reactivando"
+          [deshabilitado]="!detalle || (ocupado && estadoActivar === 'inicial')"
+          [(estado)]="estadoActivar"
+          (pulsar)="suspenderOReactivar()"
+        ></cc-boton-estado>
         <dx-button
           text="Editar"
           i18n-text

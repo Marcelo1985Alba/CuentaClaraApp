@@ -23,6 +23,8 @@ import { BotonEstadoModule, EstadoBoton } from '../../utils/boton-estado/boton-e
 import { OpcionAcentoNula, SelectorAcentoModule } from '../../utils/selector-acento/selector-acento.component';
 import { claveAcento, nombreAcento } from 'src/app/core/apariencia/acentos';
 import { IdAcento } from 'src/app/core/apariencia/apariencia';
+import { AlertaModule } from 'src/app/components/utils/alerta/alerta.component';
+import { enfocarPrimerInvalido } from 'src/app/core/avisos/validacion';
 
 export type ModoClientePanel = 'ver' | 'editar' | 'alta';
 
@@ -122,6 +124,8 @@ export class ClientePanelComponent implements OnChanges, OnDestroy {
   readonly textosAccion = {
     suspender: $localize`Suspender`,
     reactivar: $localize`Reactivar`,
+    suspendiendo: $localize`Suspendiendo…`,
+    reactivando: $localize`Reactivando…`,
   };
 
   formulario: FormularioCliente = ClientePanelComponent.formularioVacio();
@@ -133,8 +137,16 @@ export class ClientePanelComponent implements OnChanges, OnDestroy {
 
   estadoGuardar: EstadoBoton = 'inicial';
 
-  /** Suspender, reactivar o borrar en curso. */
-  accionEnCurso: 'suspender' | 'reactivar' | 'borrar' | null = null;
+  /** Botones con estado (SPEC 13, B2): "Borrar cliente" y "Suspender" / "Reactivar". */
+  estadoBorrar: EstadoBoton = 'inicial';
+
+  estadoActivar: EstadoBoton = 'inicial';
+
+  /** Lo que hace el botón de estado: mientras muestra el éxito conserva el texto de lo que hizo. */
+  private accionHecha: 'suspender' | 'reactivar' | null = null;
+
+  /** El cliente borrado mientras "Borrar cliente" muestra el éxito: se avisa a la página al terminar. */
+  private borradoPendiente: IClienteResumen | null = null;
 
   /** Mensajes de error del último intento, en líneas. */
   error: string[] | null = null;
@@ -152,7 +164,15 @@ export class ClientePanelComponent implements OnChanges, OnDestroy {
   constructor(private clientes: ClientesService, private analytics: AnalyticsService) { }
 
   get ocupado(): boolean {
-    return this.estadoGuardar !== 'inicial' || this.accionEnCurso !== null;
+    return this.estadoGuardar !== 'inicial' || this.estadoBorrar !== 'inicial' || this.estadoActivar !== 'inicial';
+  }
+
+  /** "Suspender" o "Reactivar", según el cliente (o lo que se hizo, mientras el botón muestra el éxito). */
+  get accionActivar(): 'suspender' | 'reactivar' {
+    if (this.estadoActivar !== 'inicial' && this.accionHecha) {
+      return this.accionHecha;
+    }
+    return this.activo ? 'suspender' : 'reactivar';
   }
 
   get textoModo(): string {
@@ -204,6 +224,13 @@ export class ClientePanelComponent implements OnChanges, OnDestroy {
     const otroCliente = !!changes['cliente'] && !!this.cliente && this.cliente.id !== this.detalle?.id;
     if (this.estadoGuardar !== 'inicial' && (!!changes['modo'] || otroCliente)) {
       this.estadoGuardar = 'inicial';
+    }
+    // Lo mismo con borrar, suspender y reactivar (SPEC 13, B2).
+    if (!!changes['modo'] || otroCliente || abriendo) {
+      this.estadoActivar = 'inicial';
+      if (this.estadoBorrar !== 'inicial') {
+        this.terminarBorrado();
+      }
     }
     if (abriendo || ((changes['modo'] || changes['cliente']) && this.estadoGuardar === 'inicial')) {
       this.preparar(abriendo || !!changes['cliente']);
@@ -277,8 +304,8 @@ export class ClientePanelComponent implements OnChanges, OnDestroy {
     const resultado = this.grupo?.instance.validate();
     if (resultado && !resultado.isValid) {
       this.analytics.trackValidation('cliente', resultado.brokenRules);
-      const primera = resultado.brokenRules?.[0] as { validator?: { focus?: () => void } } | undefined;
-      primera?.validator?.focus?.();
+      // El foco va al primer campo inválido (SPEC 13, M4).
+      enfocarPrimerInvalido(resultado);
       return;
     }
     const f = this.formulario;
@@ -322,7 +349,7 @@ export class ClientePanelComponent implements OnChanges, OnDestroy {
       error: (error) => {
         const mensajes = this.mensajesError(error, alta ? 'alta' : 'editar');
         if (version !== this.versionGuardado) {
-          avisar(mensajes.join(' '), 'error');
+          avisar({ titulo: $localize`No se pudo guardar el cliente.`, detalle: mensajes.join(' ') }, 'error');
           return;
         }
         this.estadoGuardar = 'inicial';
@@ -348,34 +375,46 @@ export class ClientePanelComponent implements OnChanges, OnDestroy {
     const nombre = escaparHtml(cliente.nombre);
     const confirmado = await confirmar({
       titulo: suspender ? $localize`Suspender cliente` : $localize`Reactivar cliente`,
-      mensaje: suspender
-        ? $localize`¿Suspender a ${nombre}:nombre:? Sus usuarios no van a poder entrar hasta que lo reactives. Sus datos no se tocan.`
-        : $localize`¿Reactivar a ${nombre}:nombre:? Sus usuarios van a poder volver a entrar.`,
+      mensaje: suspender ? $localize`¿Suspender a ${nombre}:nombre:?` : $localize`¿Reactivar a ${nombre}:nombre:?`,
+      consecuencia: suspender
+        ? $localize`Sus usuarios no van a poder entrar hasta que lo reactives. Sus datos no se tocan.`
+        : $localize`Sus usuarios van a poder volver a entrar.`,
       accion: suspender ? $localize`Suspender` : $localize`Reactivar`,
+      tono: suspender ? 'atencion' : 'neutro',
     });
     if (!confirmado) {
       return;
     }
-    this.accionEnCurso = suspender ? 'suspender' : 'reactivar';
+    this.accionHecha = suspender ? 'suspender' : 'reactivar';
+    this.estadoActivar = 'cargando';
     this.error = null;
-    (suspender ? this.clientes.suspender(cliente.id) : this.clientes.reactivar(cliente.id))
-      .pipe(finalize(() => this.accionEnCurso = null))
-      .subscribe({
-        next: (respuesta) => {
-          const actualizado: ICliente = respuesta?.data ?? {
-            ...comoDetalle(cliente),
-            activo: !suspender,
-            fechaSuspensionUtc: suspender ? new Date().toISOString() : null,
-          };
+    (suspender ? this.clientes.suspender(cliente.id) : this.clientes.reactivar(cliente.id)).subscribe({
+      next: (respuesta) => {
+        const actualizado: ICliente = respuesta?.data ?? {
+          ...comoDetalle(cliente),
+          activo: !suspender,
+          fechaSuspensionUtc: suspender ? new Date().toISOString() : null,
+        };
+        const vigente = (this.detalle ?? this.cliente)?.id === cliente.id;
+        if (vigente) {
           this.detalle = actualizado;
-          this.guardado.emit({ cliente: actualizado, creado: false });
-          avisar(
-            suspender ? $localize`Cliente suspendido. Sus usuarios ya no pueden entrar.` : $localize`Cliente reactivado.`,
-            suspender ? 'aviso' : 'exito',
-          );
-        },
-        error: (error) => this.error = this.mensajesError(error, suspender ? 'suspender' : 'reactivar'),
-      });
+          this.estadoActivar = 'exito';
+        }
+        this.guardado.emit({ cliente: actualizado, creado: false });
+        avisar(
+          suspender
+            ? { titulo: $localize`Cliente suspendido.`, detalle: $localize`Sus usuarios ya no pueden entrar.` }
+            : $localize`Cliente reactivado.`,
+          suspender ? 'aviso' : 'exito',
+        );
+      },
+      error: (error) => {
+        if ((this.detalle ?? this.cliente)?.id === cliente.id) {
+          this.estadoActivar = 'inicial';
+          this.error = this.mensajesError(error, suspender ? 'suspender' : 'reactivar');
+        }
+      },
+    });
   }
 
   async borrar(): Promise<void> {
@@ -386,21 +425,51 @@ export class ClientePanelComponent implements OnChanges, OnDestroy {
     const nombre = escaparHtml(cliente.nombre);
     const confirmado = await confirmar({
       titulo: $localize`Borrar cliente`,
-      mensaje: $localize`¿Borrar a ${nombre}:nombre:? También se borra su plan de cuentas. Esta acción no se puede deshacer.`,
+      mensaje: $localize`¿Borrar a ${nombre}:nombre:?`,
+      consecuencia: $localize`También se borra su plan de cuentas. Esta acción no se puede deshacer.`,
       accion: $localize`Borrar`,
-      peligro: true,
+      tono: 'peligro',
+      escribir: cliente.nombre,
     });
     if (!confirmado) {
       return;
     }
-    this.accionEnCurso = 'borrar';
+    this.estadoBorrar = 'cargando';
     this.error = null;
-    this.clientes.borrar(cliente.id)
-      .pipe(finalize(() => this.accionEnCurso = null))
-      .subscribe({
-        next: () => this.borrado.emit(cliente),
-        error: (error) => this.error = this.mensajesError(error, 'borrar'),
-      });
+    this.clientes.borrar(cliente.id).subscribe({
+      next: () => {
+        if ((this.detalle ?? this.cliente)?.id !== cliente.id) {
+          this.borrado.emit(cliente);
+          return;
+        }
+        // El check se ve 1,2 s y recién ahí el panel se cierra (alTerminarBorrado), como cambiar-clave-popup.
+        this.borradoPendiente = cliente;
+        this.estadoBorrar = 'exito';
+      },
+      error: (error) => {
+        if ((this.detalle ?? this.cliente)?.id === cliente.id) {
+          this.estadoBorrar = 'inicial';
+          this.error = this.mensajesError(error, 'borrar');
+        }
+      },
+    });
+  }
+
+  alTerminarBorrado(estado: EstadoBoton): void {
+    this.estadoBorrar = estado;
+    if (estado === 'inicial') {
+      this.terminarBorrado();
+    }
+  }
+
+  /** Avisa el borrado que esperaba el fin del éxito (la página cierra el panel y quita la fila). */
+  private terminarBorrado(): void {
+    this.estadoBorrar = 'inicial';
+    const cliente = this.borradoPendiente;
+    this.borradoPendiente = null;
+    if (cliente) {
+      this.borrado.emit(cliente);
+    }
   }
 
   /**
@@ -531,6 +600,7 @@ export class ClientePanelComponent implements OnChanges, OnDestroy {
 
 @NgModule({
   imports: [
+    AlertaModule,
     CommonModule,
     DxButtonModule,
     DxTextAreaModule,

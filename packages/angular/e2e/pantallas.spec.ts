@@ -544,14 +544,26 @@ async function elegirConTeclado(page: Page, caja: Locator): Promise<void> {
   await expect(input).toHaveAttribute('aria-expanded', 'false');
 }
 
-/** Comprueba un aviso de `avisar()`: toast abajo a la derecha con el estilo del tipo y el texto en la región viva. */
+/**
+ * Comprueba un aviso de `avisar()`: toast abajo a la derecha con el estilo del tipo y el texto en la región viva. Con un
+ * panel lateral abierto (usuario o cliente desde 1024 px, liquidación desde 1280 px) la pila va a la izquierda del
+ * panel, sin tapar su pie (SPEC 13).
+ */
 async function verificarAviso(page: Page, mensaje: string, tipo: 'exito' | 'info' | 'aviso' | 'error'): Promise<void> {
   const toast = page.locator(`.cc-aviso-${tipo} .dx-toast-content`).filter({ hasText: mensaje }).last();
   await expect(toast).toBeVisible();
   const caja = await toast.boundingBox();
   const vista = page.viewportSize();
   expect(caja && vista).toBeTruthy();
-  if (caja && vista) {
+  const panel = vista && vista.width >= 1024
+    ? page.locator(vista.width >= 1280 ? '.cc-usuario-panel.is-abierto, .cc-liq-panel.open' : '.cc-usuario-panel.is-abierto')
+      .filter({ visible: true }).first()
+    : null;
+  const cajaPanel = panel && (await panel.count()) ? await panel.boundingBox() : null;
+  if (caja && vista && cajaPanel) {
+    expect(caja.x + caja.width, 'el aviso está a la izquierda del panel').toBeLessThanOrEqual(cajaPanel.x + 0.5);
+    expect(vista.height - (caja.y + caja.height), 'pegado al borde de abajo').toBeLessThan(120);
+  } else if (caja && vista) {
     expect(caja.x + caja.width / 2, 'el aviso está a la derecha').toBeGreaterThan(vista.width / 2);
     expect(caja.y + caja.height / 2, 'el aviso está abajo').toBeGreaterThan(vista.height / 2);
     expect(vista.width - (caja.x + caja.width), 'pegado al borde derecho').toBeLessThan(80);
@@ -1008,7 +1020,7 @@ test.describe('SPEC 07: capa compartida', () => {
 
     // confirmar() al borrar un rol sin usuarios: escala 0,96 → 1 (Popup.defaultOptions).
     await muestrear(page, '.dx-dialog .dx-overlay-content, .dx-overlay-content:has(.dx-dialog-message)');
-    await tarjetaRol(page, 'Auditor').locator('.cc-rol-borrar').click();
+    await tarjetaRol(page, 'Auditor').locator('.cc-rol-borrar .dx-button').click();
     await expect(dialogo(page)).toContainText('¿Borrar el rol Auditor?');
     muestras = await leerMuestras(page, 800);
     const escalas = muestras.escalas.map((m) => m.escala);
@@ -1382,10 +1394,10 @@ test.describe('SPEC 07: Plan de cuentas', () => {
     page.on('request', (r) => r.method() === 'PUT' && puts.push(r.url()));
     await abrir(page, 'liquidaciones/plan-cuentas', { usuario: DEMO_USER }, { puedeEditar: false });
     await listo(page, 'liquidaciones/plan-cuentas');
-    const banda = page.locator('div.cc-banda-lectura[role="note"]');
+    const banda = page.locator('.cc-plan-lectura .cc-alerta[role="note"]');
     await expect(banda).toBeVisible();
     await expect(banda).toHaveText(/No tenés permiso para editar el plan de cuentas\./);
-    await expect(banda.locator('.cc-banda-lectura-icono')).toHaveAttribute('aria-hidden', 'true');
+    await expect(banda.locator('.cc-alerta-icono')).toHaveAttribute('aria-hidden', 'true');
     const fila = page.locator('.cc-plan-cuentas .dx-data-row').filter({ hasText: 'Arancel / comisión' });
     await fila.locator('td.cc-col-editable').first().click();
     await fila.locator('td.cc-col-editable').last().dblclick();
@@ -1397,7 +1409,7 @@ test.describe('SPEC 07: Plan de cuentas', () => {
   test('como Admin: sin la banda, y la edición guarda con avisar() y el destello', async ({ page }) => {
     await abrir(page, 'liquidaciones/plan-cuentas', {}, { puedeEditar: true });
     await listo(page, 'liquidaciones/plan-cuentas');
-    await expect(page.locator('.cc-banda-lectura')).toHaveCount(0);
+    await expect(page.locator('.cc-plan-lectura')).toHaveCount(0);
     const fila = page.locator('.cc-plan-cuentas .dx-data-row').filter({ hasText: 'Arancel / comisión' });
     await fila.locator('td.cc-col-editable').last().click();
     const input = page.locator('.cc-plan-cuentas .dx-editor-cell input.dx-texteditor-input');
@@ -1597,7 +1609,7 @@ test.describe('SPEC 07: Usuarios', () => {
     await page.locator('.dx-selectbox-popup-wrapper .dx-list-item').filter({ hasText: CLIENTE_DEMO.nombre }).click();
     await panel.locator('.cc-clave-generar').click();
     await panel.getByRole('button', { name: 'Crear usuario', exact: true }).click();
-    const alerta = panel.locator('.cc-admin-alerta[role="alert"]');
+    const alerta = panel.locator('.cc-alerta[role="alert"]');
     await expect(alerta).toHaveText('Ya existe un usuario con ese nombre de usuario o email.');
     await expect(panel).toHaveAttribute('data-modo', 'alta');
   });
@@ -1608,7 +1620,7 @@ test.describe('SPEC 07: Usuarios', () => {
     await filaUsuario(page, 'Demo User').locator('td').first().click();
     const panel = panelUsuario(page);
     await expect(panel).toHaveAttribute('data-modo', 'ver');
-    const borrar = panel.locator('.cc-usuario-borrar-boton');
+    const borrar = panel.locator('.cc-usuario-borrar-boton .dx-button');
     await expect(borrar).toHaveAttribute('aria-disabled', 'true');
     await expect(borrar).toHaveAttribute('aria-describedby', 'cc-usuario-borrar-nota');
     await expect(panel.locator('#cc-usuario-borrar-nota')).toHaveText('No podés borrar tu propio usuario.');
@@ -1634,7 +1646,7 @@ test.describe('SPEC 07: Usuarios', () => {
     await listo(page, 'admin-users-list');
     await filaUsuario(page, 'Ana Pérez').locator('td').first().click();
     const panel = panelUsuario(page);
-    await panel.locator('.cc-usuario-borrar-boton').click();
+    await panel.locator('.cc-usuario-borrar-boton .dx-button').click();
     await expect(dialogo(page)).toContainText('¿Borrar a Ana Pérez?');
     const borrado = page.waitForRequest((r) => r.method() === 'DELETE');
     await dialogo(page).getByRole('button', { name: 'Borrar', exact: true }).click();
@@ -1711,15 +1723,15 @@ test.describe('SPEC 07: Roles', () => {
       ['Soporte', 'Para borrarlo, quitáselo antes a sus usuarios.'],
     ]) {
       const tarjeta = tarjetaRol(page, nombre);
-      const borrar = tarjeta.locator('.cc-rol-borrar');
+      const borrar = tarjeta.locator('.cc-rol-borrar .dx-button');
       await expect(borrar).toHaveAttribute('aria-disabled', 'true');
       const id = await tarjeta.getAttribute('data-rol-id');
       await expect(borrar).toHaveAttribute('aria-describedby', `cc-rol-nota-${id}`);
       await expect(tarjeta.locator('.cc-rol-nota')).toHaveText(motivo);
     }
     const auditor = tarjetaRol(page, 'Auditor');
-    await expect(auditor.locator('.cc-rol-borrar')).not.toHaveAttribute('aria-disabled', 'true');
-    await auditor.locator('.cc-rol-borrar').click();
+    await expect(auditor.locator('.cc-rol-borrar .dx-button')).not.toHaveAttribute('aria-disabled', 'true');
+    await auditor.locator('.cc-rol-borrar .dx-button').click();
     await expect(dialogo(page)).toContainText('¿Borrar el rol Auditor?');
     const borrado = page.waitForRequest((r) => r.method() === 'DELETE');
     await dialogo(page).getByRole('button', { name: 'Borrar', exact: true }).click();
@@ -1758,7 +1770,7 @@ test.describe('SPEC 07: Roles', () => {
     await expect(popup.locator('textarea')).toHaveValue('');
     await nombre.fill('Soporte');
     await popup.getByRole('button', { name: 'Crear rol', exact: true }).click();
-    await expect(popup.locator('.cc-admin-alerta[role="alert"]')).toHaveText('Ya existe un rol con ese nombre.');
+    await expect(popup.locator('.cc-alerta[role="alert"]')).toHaveText('Ya existe un rol con ese nombre.');
     await expect(popup).toBeVisible();
   });
 });
@@ -1785,7 +1797,7 @@ test.describe('SPEC 07: por rol', () => {
 
     await page.goto('/#/liquidaciones/plan-cuentas');
     await listo(page, 'liquidaciones/plan-cuentas');
-    await expect(page.locator('div.cc-banda-lectura[role="note"]')).toBeVisible();
+    await expect(page.locator('.cc-plan-lectura .cc-alerta[role="note"]')).toBeVisible();
 
     for (const ruta of ['admin-users-list', 'admin-role-list']) {
       await page.goto(`/#/${ruta}`);
@@ -1906,7 +1918,7 @@ test.describe('SPEC 07: movimiento reducido', () => {
     await expect(panel).toBeVisible();
     expect(await panel.evaluate((el) => getComputedStyle(el).transitionDuration.split(',').every((d) => d.trim() === '0s'))).toBe(true);
     await muestrear(page, '.dx-dialog .dx-overlay-content, .dx-overlay-content:has(.dx-dialog-message)', 600);
-    await panel.locator('.cc-usuario-borrar-boton').click();
+    await panel.locator('.cc-usuario-borrar-boton .dx-button').click();
     await expect(dialogo(page)).toContainText('¿Borrar a Ana Pérez?');
     const muestras = await leerMuestras(page, 600);
     expect(muestras.escalas.length).toBeGreaterThan(0);
@@ -1944,7 +1956,7 @@ test.describe('SPEC 07: movimiento reducido', () => {
     await expect(popupRol(page)).toBeHidden();
 
     await muestrear(page, '.dx-dialog .dx-overlay-content, .dx-overlay-content:has(.dx-dialog-message)', 600);
-    await tarjetaRol(page, 'Auditor').locator('.cc-rol-borrar').click();
+    await tarjetaRol(page, 'Auditor').locator('.cc-rol-borrar .dx-button').click();
     await expect(dialogo(page)).toContainText('¿Borrar el rol Auditor?');
     muestras = await leerMuestras(page, 600);
     expect(muestras.escalas.length).toBeGreaterThan(0);

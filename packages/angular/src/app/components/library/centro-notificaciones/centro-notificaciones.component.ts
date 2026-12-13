@@ -15,12 +15,14 @@ import {
 import { SesionService } from 'src/app/core/auth/sesion.service';
 import { esAdmin } from 'src/app/core/auth/roles';
 import { ClienteSeleccionadoService } from 'src/app/core/clientes/cliente-seleccionado.service';
-import { mensajeError } from 'src/app/core/avisos/mensaje-error';
-import { avisar } from 'src/app/core/avisos/avisos';
+import { avisoDeError, mensajeError } from 'src/app/core/avisos/mensaje-error';
+import { accionReintentar, avisar } from 'src/app/core/avisos/avisos';
 import { formatFechaHora } from 'src/app/core/liquidaciones/liquidaciones.formato';
 import { animacionPopup } from 'src/app/core/motion/popups';
 import { prefersReducedMotion } from 'src/app/core/motion/reduced-motion';
 import { EstadoVacioModule } from '../../utils/estado-vacio/estado-vacio.component';
+import { AlertaModule } from 'src/app/components/utils/alerta/alerta.component';
+import { BotonEstadoModule, EstadoBoton } from 'src/app/components/utils/boton-estado/boton-estado.component';
 
 /** Cuánto dura el vaivén de la campana (`cc-campana-vaiven` dura --dur-slow, 420 ms; esto le da margen). */
 const VAIVEN_MS = 600;
@@ -87,7 +89,8 @@ export class CentroNotificacionesComponent implements OnInit, OnDestroy {
   /** Error de la última carga: `null` sin error; si no, el mensaje de la API ('' si no vino ninguno). */
   error: string | null = null;
 
-  marcando = false;
+  /** "Marcar todas como leídas" con estado (SPEC 13, B2). */
+  estadoMarcar: EstadoBoton = 'inicial';
 
   readonly textoCargarMas = $localize`Cargar más`;
 
@@ -297,22 +300,37 @@ export class CentroNotificacionesComponent implements OnInit, OnDestroy {
   }
 
   marcarTodas(): void {
-    if (this.marcando || this.noLeidas === 0) {
+    if (this.estadoMarcar !== 'inicial' || this.noLeidas === 0) {
       return;
     }
-    this.marcando = true;
+    this.estadoMarcar = 'cargando';
     this.notificaciones.marcarTodas().subscribe({
       next: () => {
         this.items = this.items.map((n) => (n.leida ? n : { ...n, leida: true }));
-        this.marcando = false;
-        this.enfocarPrimero();
+        this.estadoMarcar = 'exito';
       },
       error: (error: unknown) => {
         // El botón no se deshabilita mientras marca (perdía el foco); un error se avisa (S11-D3).
-        this.marcando = false;
-        avisar(mensajeError(error, $localize`No se pudieron marcar como leídas. Intentá de nuevo.`), 'error');
+        this.estadoMarcar = 'inicial';
+        avisar({
+          ...avisoDeError($localize`No se pudieron marcar como leídas.`, error),
+          accion: accionReintentar(() => this.marcarTodas()),
+        }, 'error');
       },
     });
+  }
+
+  /**
+   * Al terminar el éxito, "Marcar todas" queda deshabilitado (no hay no leídas) y DevExtreme le quita el `tabindex`:
+   * si tenía el foco, pasa a la primera notificación (como antes, al marcar).
+   */
+  alTerminarMarcar(estado: EstadoBoton): void {
+    const boton = this.panel?.nativeElement.querySelector('.cc-notificaciones-todas');
+    const teniaFoco = !!boton && boton.contains(document.activeElement);
+    this.estadoMarcar = estado;
+    if (estado === 'inicial' && teniaFoco) {
+      this.enfocarPrimero();
+    }
   }
 
   /** Marca la notificación como leída, cierra el panel y navega al enlace. */
@@ -441,7 +459,7 @@ export class CentroNotificacionesComponent implements OnInit, OnDestroy {
 }
 
 @NgModule({
-  imports: [CommonModule, DxButtonModule, DxPopoverModule, EstadoVacioModule],
+  imports: [AlertaModule, BotonEstadoModule, CommonModule, DxButtonModule, DxPopoverModule, EstadoVacioModule],
   declarations: [CentroNotificacionesComponent],
   exports: [CentroNotificacionesComponent],
 })

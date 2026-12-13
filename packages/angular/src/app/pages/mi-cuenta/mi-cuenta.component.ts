@@ -14,8 +14,8 @@ import { SesionService } from 'src/app/core/auth/sesion.service';
 import { esAdmin, nombreRol } from 'src/app/core/auth/roles';
 import { IActualizarPerfilDto, IUserDto } from 'src/app/core/models/user/user-dto';
 import { etiquetaRol } from 'src/app/core/models/user/usuarios';
-import { avisar } from 'src/app/core/avisos/avisos';
-import { mensajeError } from 'src/app/core/avisos/mensaje-error';
+import { accionReintentar, avisar } from 'src/app/core/avisos/avisos';
+import { avisoDeError, mensajeError } from 'src/app/core/avisos/mensaje-error';
 import { PushService } from 'src/app/core/notificaciones/push.service';
 import {
   IPreferenciasNotificacion, TIPO_SIEMPRE_AVISADO, TipoNotificacion,
@@ -29,6 +29,9 @@ import { CambiarClavePopupModule } from 'src/app/components/library/cambiar-clav
 import { AparienciaAjustesModule } from 'src/app/components/library/apariencia-ajustes/apariencia-ajustes.component';
 import { SECCION_APARIENCIA } from 'src/app/components/library/theme-switcher/theme-switcher.component';
 import { prefersReducedMotion } from 'src/app/core/motion/reduced-motion';
+import { versionCompleta } from 'src/app/core/version/version';
+import { AlertaModule } from 'src/app/components/utils/alerta/alerta.component';
+import { enfocarPrimerInvalido } from 'src/app/core/avisos/validacion';
 
 /** Tipos que le llegan a un usuario de un cliente (M2). */
 const TIPOS_CLIENTE: readonly TipoNotificacion[] = ['LiquidacionNueva', 'LiquidacionBorrada', 'ClienteReactivado', 'Anuncio'];
@@ -65,7 +68,7 @@ export class MiCuentaComponent implements OnInit, OnDestroy {
 
   @ViewChild('seccionApariencia') seccionApariencia?: ElementRef<HTMLElement>;
 
-  @ViewChild('botonCambiarFoto') botonCambiarFoto?: DxButtonComponent;
+  @ViewChild('botonCambiarFoto', { read: ElementRef }) botonCambiarFoto?: ElementRef<HTMLElement>;
 
   @ViewChild('switchPush') switchPush?: DxSwitchComponent;
 
@@ -77,6 +80,9 @@ export class MiCuentaComponent implements OnInit, OnDestroy {
 
   /** Teléfono: dígitos, espacios, +, - y paréntesis (el largo lo controla otra regla). */
   readonly patronTelefono = /^[0-9 +()-]*$/;
+
+  /** "Versión 1.13.0 · 7241d84 · compilada el 13/12/2026" (SPEC 13, V4). */
+  readonly version = versionCompleta();
 
   usuario: IUserDto | null = null;
 
@@ -110,7 +116,10 @@ export class MiCuentaComponent implements OnInit, OnDestroy {
 
   procesandoPush = false;
 
-  enviandoPrueba = false;
+  /** Botones con estado (SPEC 13, B2): "Enviar una de prueba" y "Cambiar foto" (mientras sube). */
+  estadoPrueba: EstadoBoton = 'inicial';
+
+  estadoFoto: EstadoBoton = 'inicial';
 
   /** El navegador bloqueó las notificaciones (también si se bloquea al pedir el permiso). */
   pushBloqueado = false;
@@ -233,6 +242,11 @@ export class MiCuentaComponent implements OnInit, OnDestroy {
 
   // ---------- Perfil ----------
 
+  /** La subida de la foto (form-photo): "Cambiar foto" muestra el anillo mientras sube y el check al terminar. */
+  alSubirFoto(evento: 'inicio' | 'ok' | 'error'): void {
+    this.estadoFoto = evento === 'inicio' ? 'cargando' : evento === 'ok' ? 'exito' : 'inicial';
+  }
+
   cambiarFoto(): void {
     // form-photo abre el selector de archivos con un clic en su host (dialogTrigger).
     this.foto?.nativeElement.click();
@@ -242,7 +256,7 @@ export class MiCuentaComponent implements OnInit, OnDestroy {
     this.perfil.imageUrl = null;
     this.claveFoto += 1;
     // "Quitar foto" desaparece: el foco pasa a "Cambiar foto" en lugar de caer a <body> (S11-E3).
-    setTimeout(() => this.botonCambiarFoto?.instance.focus());
+    setTimeout(() => this.botonCambiarFoto?.nativeElement.querySelector<HTMLElement>('.dx-button')?.focus());
   }
 
   guardarPerfil(): void {
@@ -251,8 +265,8 @@ export class MiCuentaComponent implements OnInit, OnDestroy {
     }
     const resultado = this.grupo?.instance.validate();
     if (resultado && !resultado.isValid) {
-      const primera = resultado.brokenRules?.[0] as { validator?: { focus?: () => void } } | undefined;
-      primera?.validator?.focus?.();
+      // El foco va al primer campo inválido (SPEC 13, M4).
+      enfocarPrimerInvalido(resultado);
       return;
     }
     this.errorPerfil = null;
@@ -332,6 +346,14 @@ export class MiCuentaComponent implements OnInit, OnDestroy {
     this.guardarTipos();
   }
 
+  private reintentarTipos(silenciadas: TipoNotificacion[]): void {
+    if (!this.preferencias || this.guardandoTipos) {
+      return;
+    }
+    this.preferencias = { ...this.preferencias, silenciadas };
+    this.guardarTipos();
+  }
+
   private guardarTipos(): void {
     const silenciadas = this.preferencias?.silenciadas ?? [];
     this.guardandoTipos = true;
@@ -352,7 +374,11 @@ export class MiCuentaComponent implements OnInit, OnDestroy {
         if (this.preferencias && this.silenciadasConfirmadas) {
           this.preferencias = { ...this.preferencias, silenciadas: this.silenciadasConfirmadas };
         }
-        avisar(mensajeError(error, $localize`No se pudieron guardar las preferencias.`), 'error');
+        // "Reintentar" vuelve a pedir lo que se quiso guardar (las casillas ya volvieron a lo confirmado).
+        avisar({
+          ...avisoDeError($localize`No se pudieron guardar las preferencias.`, error),
+          accion: accionReintentar(() => this.reintentarTipos(silenciadas)),
+        }, 'error');
       },
     });
   }
@@ -404,17 +430,20 @@ export class MiCuentaComponent implements OnInit, OnDestroy {
   }
 
   async enviarPrueba(): Promise<void> {
-    if (this.enviandoPrueba) {
+    if (this.estadoPrueba !== 'inicial') {
       return;
     }
-    this.enviandoPrueba = true;
+    this.estadoPrueba = 'cargando';
     try {
       await this.push.enviarPrueba();
+      this.estadoPrueba = 'exito';
       avisar($localize`Te enviamos una notificación de prueba.`, 'exito');
     } catch (error) {
-      avisar(mensajeError(error, $localize`No se pudo enviar la notificación de prueba.`), 'error');
-    } finally {
-      this.enviandoPrueba = false;
+      this.estadoPrueba = 'inicial';
+      avisar({
+        ...avisoDeError($localize`No se pudo enviar la notificación de prueba.`, error),
+        accion: accionReintentar(() => this.enviarPrueba()),
+      }, 'error');
     }
   }
 
@@ -453,6 +482,7 @@ export class MiCuentaComponent implements OnInit, OnDestroy {
 
 @NgModule({
   imports: [
+    AlertaModule,
     CommonModule,
     DxButtonModule,
     DxCheckBoxModule,

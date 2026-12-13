@@ -53,26 +53,34 @@
               <span class="cc-procesadora-check" aria-hidden="true"><i class="dx-icon-check"></i></span>
             </button>
             <div class="cc-procesadora-ejemplos">
-              <dx-button
+              <cc-boton-estado
                 class="cc-ejemplo-link"
-                stylingMode="text"
-                icon="pdffile"
-                text="Ejemplo PDF"
-                i18n-text
-                [elementAttr]="{ 'aria-label': tarjeta.ariaEjemploPdf }"
-                [disabled]="descargando === tarjeta.codigo + '-pdf'"
-                (onClick)="descargarEjemplo(tarjeta.codigo, 'pdf')"
-              ></dx-button>
-              <dx-button
+                texto="Ejemplo PDF"
+                i18n-texto
+                icono="pdffile"
+                tipo="normal"
+                modo="text"
+                textoCargando="Descargando…"
+                i18n-textoCargando
+                [etiqueta]="tarjeta.ariaEjemploPdf"
+                [estado]="estadoDescarga(tarjeta.codigo + '-pdf')"
+                (estadoChange)="estadosDescarga[tarjeta.codigo + '-pdf'] = $event"
+                (pulsar)="descargarEjemplo(tarjeta.codigo, 'pdf')"
+              ></cc-boton-estado>
+              <cc-boton-estado
                 class="cc-ejemplo-link"
-                stylingMode="text"
-                icon="xlsxfile"
-                text="Ejemplo Excel"
-                i18n-text
-                [elementAttr]="{ 'aria-label': tarjeta.ariaEjemploXlsx }"
-                [disabled]="descargando === tarjeta.codigo + '-xlsx'"
-                (onClick)="descargarEjemplo(tarjeta.codigo, 'xlsx')"
-              ></dx-button>
+                texto="Ejemplo Excel"
+                i18n-texto
+                icono="xlsxfile"
+                tipo="normal"
+                modo="text"
+                textoCargando="Descargando…"
+                i18n-textoCargando
+                [etiqueta]="tarjeta.ariaEjemploXlsx"
+                [estado]="estadoDescarga(tarjeta.codigo + '-xlsx')"
+                (estadoChange)="estadosDescarga[tarjeta.codigo + '-xlsx'] = $event"
+                (pulsar)="descargarEjemplo(tarjeta.codigo, 'xlsx')"
+              ></cc-boton-estado>
             </div>
           </div>
         </div>
@@ -128,29 +136,22 @@
           </div>
         </div>
 
-        <div *ngIf="errorArchivo" class="cc-alerta cc-alerta-error" role="alert">
-          <i class="dx-icon-errorcircle" aria-hidden="true"></i>
-          <div>
-            <p class="cc-alerta-titulo" i18n>No pudimos leer el archivo</p>
-            <p class="cc-alerta-texto">{{ errorArchivo }}</p>
-          </div>
-        </div>
+        <cc-alerta *ngIf="errorArchivo" tipo="error" titulo="No pudimos leer el archivo" i18n-titulo>
+          <p>{{ errorArchivo }}</p>
+        </cc-alerta>
 
-        <div *ngIf="duplicadaMensaje" class="cc-alerta cc-alerta-aviso cc-duplicada" role="alert">
-          <i class="dx-icon-warning" aria-hidden="true"></i>
-          <div>
-            <p class="cc-alerta-titulo" i18n>Liquidación ya importada</p>
-            <p class="cc-alerta-texto">{{ duplicadaMensaje }}</p>
-            <dx-button
-              *ngIf="duplicadaId"
-              text="Abrir liquidación existente"
-              i18n-text
-              stylingMode="outlined"
-              icon="activefolder"
-              (onClick)="abrirExistente()"
-            ></dx-button>
-          </div>
-        </div>
+        <cc-alerta *ngIf="duplicadaMensaje" tipo="aviso" class="cc-duplicada" titulo="Liquidación ya importada" i18n-titulo>
+          <p>{{ duplicadaMensaje }}</p>
+          <dx-button
+            acciones
+            *ngIf="duplicadaId"
+            text="Abrir liquidación existente"
+            i18n-text
+            stylingMode="outlined"
+            icon="activefolder"
+            (onClick)="abrirExistente()"
+          ></dx-button>
+        </cc-alerta>
 
         <!-- Ficha del archivo aceptado (SPEC 07, I1): formato, nombre, tamaño y "Cambiar archivo". Entra con resorte. -->
         <div *ngIf="preview && archivo" class="cc-ficha-archivo cc-lectura-ok" [attr.data-formato]="preview.formato">
@@ -173,7 +174,7 @@
             text="Cambiar archivo"
             i18n-text
             stylingMode="outlined"
-            icon="refresh"
+            icon="upload"
             (onClick)="cambiarArchivo()"
           ></dx-button>
         </div>
@@ -256,15 +257,11 @@
             </div>
           </div>
 
-          <div *ngIf="totales.descuadrada" class="cc-alerta cc-alerta-aviso cc-aviso-cuadre" role="alert">
-            <i class="dx-icon-warning" aria-hidden="true"></i>
-            <div>
-              <p class="cc-alerta-titulo" i18n>La liquidación no cuadra</p>
-              <p class="cc-alerta-texto" i18n>
-                La suma de los conceptos difiere del neto informado en {{ totales.diferencia | ccImporte }}. Podés guardarla igual: la diferencia queda registrada en la hoja Resumen del Excel.
-              </p>
-            </div>
-          </div>
+          <cc-alerta *ngIf="totales.descuadrada" tipo="aviso" class="cc-aviso-cuadre" titulo="La liquidación no cuadra" i18n-titulo>
+            <p i18n>
+              La suma de los conceptos difiere del neto informado en {{ totales.diferencia | ccImporte }}. Podés guardarla igual: la diferencia queda registrada en la hoja Resumen del Excel.
+            </p>
+          </cc-alerta>
 
           <div class="cc-revision-toolbar">
             <span
@@ -304,7 +301,8 @@
             (onRowPrepared)="onRowPrepared($event)"
             (onRowUpdated)="onRowUpdated($event)"
           >
-            <dxo-editing mode="cell" [allowUpdating]="true"></dxo-editing>
+            <!-- El texto queda elegido al editar: la búsqueda de la categoría reemplaza el valor, no se le suma (S13-D5). -->
+            <dxo-editing mode="cell" [allowUpdating]="true" [selectTextOnEditStart]="true"></dxo-editing>
             <dxo-sorting mode="none"></dxo-sorting>
             <dxo-paging [pageSize]="25"></dxo-paging>
             <!-- "auto": el paginador aparece recién con más de una página (SPEC 10, G10). -->
@@ -338,6 +336,7 @@
               cssClass="cc-col-categoria"
               [minWidth]="200"
               [setCellValue]="setCategoria"
+              [editorOptions]="editorCategoria"
             >
               <dxo-lookup [dataSource]="categorias" valueExpr="codigo" displayExpr="etiqueta"></dxo-lookup>
             </dxi-column>
@@ -355,29 +354,22 @@
             ></dxi-column>
           </dx-data-grid>
 
-          <div *ngIf="errorGuardado" class="cc-alerta cc-alerta-error" role="alert">
-            <i class="dx-icon-errorcircle" aria-hidden="true"></i>
-            <div>
-              <p class="cc-alerta-titulo" i18n>No se guardó la liquidación</p>
-              <p class="cc-alerta-texto">{{ errorGuardado }}</p>
-            </div>
-          </div>
+          <cc-alerta *ngIf="errorGuardado" tipo="error" titulo="No se guardó la liquidación" i18n-titulo>
+            <p>{{ errorGuardado }}</p>
+          </cc-alerta>
 
-          <div *ngIf="duplicadaMensaje" class="cc-alerta cc-alerta-aviso cc-duplicada" role="alert">
-            <i class="dx-icon-warning" aria-hidden="true"></i>
-            <div>
-              <p class="cc-alerta-titulo" i18n>Liquidación ya importada</p>
-              <p class="cc-alerta-texto">{{ duplicadaMensaje }}</p>
-              <dx-button
-                *ngIf="duplicadaId"
-                text="Abrir liquidación existente"
-                i18n-text
-                stylingMode="outlined"
-                icon="activefolder"
-                (onClick)="abrirExistente()"
-              ></dx-button>
-            </div>
-          </div>
+          <cc-alerta *ngIf="duplicadaMensaje" tipo="aviso" class="cc-duplicada" titulo="Liquidación ya importada" i18n-titulo>
+            <p>{{ duplicadaMensaje }}</p>
+            <dx-button
+              acciones
+              *ngIf="duplicadaId"
+              text="Abrir liquidación existente"
+              i18n-text
+              stylingMode="outlined"
+              icon="activefolder"
+              (onClick)="abrirExistente()"
+            ></dx-button>
+          </cc-alerta>
         </ng-container>
 
         <div class="cc-wizard-acciones">
@@ -418,15 +410,18 @@
           </p>
           <!-- Los 3 botones entran en cascada cuando el anillo termina de cerrarse (_liquidaciones.scss). -->
           <div class="cc-exito-acciones">
-            <dx-button
-              text="Descargar Excel"
-              i18n-text
-              type="default"
-              stylingMode="contained"
-              icon="exportxlsx"
-              [disabled]="!liquidacionId || descargando === 'excel'"
-              (onClick)="descargarExcel()"
-            ></dx-button>
+            <cc-boton-estado
+              class="cc-exito-excel"
+              texto="Descargar Excel"
+              i18n-texto
+              icono="exportxlsx"
+              textoCargando="Descargando…"
+              i18n-textoCargando
+              [deshabilitado]="!liquidacionId"
+              [estado]="estadoDescarga('excel')"
+              (estadoChange)="estadosDescarga['excel'] = $event"
+              (pulsar)="descargarExcel()"
+            ></cc-boton-estado>
             <dx-button
               text="Ver en historial"
               i18n-text

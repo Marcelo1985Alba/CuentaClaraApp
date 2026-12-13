@@ -45,6 +45,8 @@
         displayExpr="texto"
         [items]="opcionesRol"
         [value]="rol"
+        [buttons]="botonesRol"
+        [class.cc-filtro-con-valor]="rol !== 'todos'"
         [inputAttr]="{ 'aria-label': textos.filtroRol }"
         (onValueChanged)="alCambiarRol($event)"
       ></dx-select-box>
@@ -57,6 +59,8 @@
         [dataSource]="fuenteClientes"
         [displayExpr]="textoCliente"
         [value]="cliente"
+        [buttons]="botonesCliente"
+        [class.cc-filtro-con-valor]="cliente !== 'todos'"
         [searchEnabled]="true"
         [searchTimeout]="300"
         [minSearchLength]="0"
@@ -248,10 +252,10 @@
           </ng-container>
         </ul>
 
-        <div *ngIf="errorMas" class="cc-usuarios-mas-error" role="alert">
+        <cc-alerta *ngIf="errorMas" class="cc-usuarios-mas-alerta" tipo="error">
           <span i18n>No se pudieron cargar más usuarios.</span>
-          <dx-button text="Reintentar" i18n-text icon="refresh" stylingMode="outlined" (onClick)="cargarMasTarjetas()"></dx-button>
-        </div>
+          <dx-button acciones text="Reintentar" i18n-text icon="refresh" stylingMode="outlined" (onClick)="cargarMasTarjetas()"></dx-button>
+        </cc-alerta>
 
         <div #centinela class="cc-usuarios-centinela" aria-hidden="true"></div>
       </div>

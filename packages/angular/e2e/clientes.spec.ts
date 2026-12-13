@@ -177,7 +177,7 @@ test.describe('SPEC 09: pantalla Clientes', () => {
     await panel.locator('input[name="cuit"]').fill('20-12345678-5');
     await panel.getByRole('button', { name: 'Crear cliente', exact: true }).click();
     await expect(panel.locator('.dx-texteditor.dx-invalid input[name="cuit"]')).toHaveCount(1);
-    await expect(page.getByText('El CUIT no es válido: revisá los 11 dígitos.')).toBeVisible();
+    await expect(page.locator('.cc-campo-error', { hasText: 'El CUIT no es válido: revisá los 11 dígitos.' })).toBeVisible();
     expect(cuerpos).toEqual([]);
 
     await panel.locator('input[name="cuit"]').fill('20-12345678-6');
@@ -207,7 +207,7 @@ test.describe('SPEC 09: pantalla Clientes', () => {
     const panel = panelCliente(page);
     await panel.locator('input[name="nombre"]').fill(CLIENTE_DEMO.nombre);
     await panel.getByRole('button', { name: 'Crear cliente', exact: true }).click();
-    await expect(panel.locator('.cc-admin-alerta[role="alert"]')).toContainText('Ya existe un cliente con ese nombre o CUIT.');
+    await expect(panel.locator('.cc-alerta[role="alert"]')).toContainText('Ya existe un cliente con ese nombre o CUIT.');
     await expect(panel).toHaveAttribute('data-modo', 'alta');
   });
 
@@ -244,7 +244,7 @@ test.describe('SPEC 09: pantalla Clientes', () => {
     await expect(panel.locator('.cc-cliente-ficha-nombre')).toHaveText(CLIENTE_DEMO.nombre);
     await page.waitForTimeout(1_500);
     await expect(panel.locator('.cc-cliente-agregar-usuario')).not.toHaveClass(/dx-state-disabled/);
-    await expect(panel.locator('.cc-cliente-suspender')).not.toHaveClass(/dx-state-disabled/);
+    await expect(panel.locator('.cc-cliente-suspender .dx-button')).not.toHaveClass(/dx-state-disabled/);
   });
 
   test('"Borrar cliente" deshabilitado con usuarios o liquidaciones; uno vacío se borra con confirmación', async ({ page }) => {
@@ -254,17 +254,22 @@ test.describe('SPEC 09: pantalla Clientes', () => {
     await filaCliente(page, CLIENTE_DEMO.nombre).locator('td').first().click();
     const panel = panelCliente(page);
     await expect(panel).toHaveAttribute('data-modo', 'ver');
-    await expect(panel.locator('.cc-cliente-borrar')).toHaveClass(/dx-state-disabled/);
+    await expect(panel.locator('.cc-cliente-borrar .dx-button')).toHaveClass(/dx-state-disabled/);
     await expect(panel.locator('#cc-cliente-borrar-nota')).toBeVisible();
     await expect(panel.locator('.cc-cliente-notas')).toContainText('Paga por transferencia.');
 
     await filaCliente(page, 'Kiosco Sur').locator('td').first().click();
     await expect(panel.locator('.cc-cliente-ficha-nombre')).toHaveText('Kiosco Sur');
-    await expect(panel.locator('.cc-cliente-borrar')).not.toHaveClass(/dx-state-disabled/);
-    await panel.locator('.cc-cliente-borrar').click();
+    await expect(panel.locator('.cc-cliente-borrar .dx-button')).not.toHaveClass(/dx-state-disabled/);
+    await panel.locator('.cc-cliente-borrar .dx-button').click();
     await expect(dialogo(page)).toContainText('Kiosco Sur');
+    // SPEC 13, M3: "Borrar" se habilita recién al escribir el nombre (sin distinguir mayúsculas ni espacios de los extremos).
+    const verbo = dialogo(page).getByRole('button', { name: 'Borrar', exact: true });
+    await expect(verbo).toHaveAttribute('aria-disabled', 'true');
+    await dialogo(page).locator('.cc-dialogo-escribir-campo').fill(' kiosco SUR ');
+    await expect(verbo).not.toHaveAttribute('aria-disabled', 'true');
     const borrado = page.waitForRequest((r) => r.method() === 'DELETE');
-    await dialogo(page).getByRole('button', { name: 'Borrar', exact: true }).click();
+    await verbo.click();
     expect((await borrado).url()).toBe(`${API}/api/Clientes/${clientesDemo()[2].id}`);
     await expect(aviso(page, 'Cliente borrado.', 'exito')).toBeVisible();
     await expect(filaCliente(page, 'Kiosco Sur')).toHaveCount(0);
@@ -276,13 +281,13 @@ test.describe('SPEC 09: pantalla Clientes', () => {
     await esperarClientes(page);
     await filaCliente(page, CLIENTE_DEMO.nombre).locator('td').first().click();
     const panel = panelCliente(page);
-    await panel.locator('.cc-cliente-suspender').click();
+    await panel.locator('.cc-cliente-suspender .dx-button').click();
     await expect(dialogo(page)).toContainText(`¿Suspender a ${CLIENTE_DEMO.nombre}?`);
     const put = page.waitForRequest((r) => r.method() === 'PUT');
     await dialogo(page).getByRole('button', { name: 'Suspender', exact: true }).click();
     expect((await put).url()).toBe(`${API}/api/Clientes/${CLIENTE_DEMO.id}/suspender`);
     await expect(aviso(page, 'Cliente suspendido. Sus usuarios ya no pueden entrar.', 'aviso')).toBeVisible();
-    await expect(panel.locator('.cc-cliente-reactivar')).toBeVisible();
+    await expect(panel.locator('.cc-cliente-reactivar .dx-button')).toBeVisible();
     await expect(filaCliente(page, CLIENTE_DEMO.nombre).locator('.cc-chip-estado')).toHaveAttribute('data-estado', 'suspendido');
   });
 
@@ -530,12 +535,12 @@ test.describe('SPEC 09: contraseñas', () => {
     await nueva.fill('Nueva-Clave-1');
     await repetida.fill('Otra-Clave-1');
     await cambiar.click();
-    await expect(popup(page).getByText('Las contraseñas no coinciden.')).toBeVisible();
+    await expect(popup(page).locator('.cc-campo-error', { hasText: 'Las contraseñas no coinciden.' })).toBeVisible();
     expect(cuerpos).toEqual([]);
 
     await repetida.fill('Nueva-Clave-1');
     await cambiar.click();
-    await expect(popup(page).locator('.cc-admin-alerta[role="alert"]')).toContainText('La contraseña actual no es correcta.');
+    await expect(popup(page).locator('.cc-alerta[role="alert"]')).toContainText('La contraseña actual no es correcta.');
     await expect(actual).toHaveValue('');
     await expect(actual).toBeFocused();
     expect(cuerpos).toEqual([{ claveActual: 'Vieja-Clave-1', claveNueva: 'Nueva-Clave-1' }]);
@@ -569,7 +574,11 @@ test.describe('SPEC 09: contraseñas', () => {
     const post = page.waitForRequest((r) => r.method() === 'POST' && r.url() === `${API}/api/Users/${ANA.id}/clave`);
     await panel.getByRole('button', { name: 'Restablecer contraseña', exact: true }).click();
     expect((await post).postDataJSON()).toEqual({ claveNueva: generada });
-    await expect(aviso(page, 'Contraseña restablecida. Copiala y pasásela al usuario.', 'exito')).toBeVisible();
+    const avisoRestablecida = aviso(page, 'Contraseña restablecida. Copiala y pasásela al usuario.', 'exito');
+    await expect(avisoRestablecida).toBeVisible();
+    // SPEC 13: con el panel abierto, la pila de avisos va a su izquierda y no tapa "Listo" (el mouse lo pausaría).
+    const cajaAviso = (await avisoRestablecida.boundingBox())!;
+    expect(cajaAviso.x + cajaAviso.width).toBeLessThanOrEqual((await panel.boundingBox())!.x);
     await expect(panel.locator('.cc-clave-lista[role="status"]')).toBeVisible();
     await expect(clave).toHaveValue(generada);
     await panel.locator('.cc-usuario-clave-listo').click();
@@ -607,7 +616,7 @@ test.describe('SPEC 09: Usuarios con cliente', () => {
     await panel.locator('.cc-clave-generar').click();
     await panel.getByRole('button', { name: 'Crear usuario', exact: true }).click();
     await expect(panel.locator('.cc-usuario-cliente-campo .dx-invalid')).toHaveCount(1);
-    await expect(page.getByText('Elegí el cliente del usuario.')).toBeVisible();
+    await expect(page.locator('.cc-campo-error', { hasText: 'Elegí el cliente del usuario.' })).toBeVisible();
     expect(registrados).toEqual([]);
   });
 });

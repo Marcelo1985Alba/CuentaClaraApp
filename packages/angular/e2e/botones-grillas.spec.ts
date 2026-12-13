@@ -248,7 +248,7 @@ test.describe('Botones (SPEC 10)', () => {
         ['primario', page.locator('.cc-usuarios-agregar')],
         ['terciario', page.locator('.cc-encabezado-acciones dx-button').nth(1)],
         ['secundario', panel.locator('.cc-usuario-restablecer')],
-        ['peligro', panel.locator('.cc-usuario-borrar-boton')],
+        ['peligro', panel.locator('.cc-usuario-borrar-boton .dx-button')],
       ];
       for (const [nombre, boton] of variantes) {
         await page.mouse.move(5, 895);
@@ -257,7 +257,7 @@ test.describe('Botones (SPEC 10)', () => {
         await page.waitForTimeout(250);
         expect(await contraste(boton), `${nombre} con hover`).toBeGreaterThanOrEqual(4.5);
       }
-      await panel.locator('.cc-usuario-borrar-boton').click();
+      await panel.locator('.cc-usuario-borrar-boton .dx-button').click();
       const borrar = page.locator('.dx-dialog-button').filter({ hasText: 'Borrar' });
       await expect(borrar).toBeVisible();
       expect(await contraste(borrar), 'peligro relleno').toBeGreaterThanOrEqual(4.5);
@@ -292,12 +292,12 @@ test.describe('Botones (SPEC 10)', () => {
     const panel = page.locator('usuario-panel');
     await expect(panel.locator('.cc-usuario-editar')).toBeVisible();
     const x = async (sel: string) => (await panel.locator(sel).boundingBox())!.x;
-    expect(await x('.cc-usuario-borrar-boton')).toBeLessThan(await x('.cc-usuario-restablecer'));
+    expect(await x('.cc-usuario-borrar-boton .dx-button')).toBeLessThan(await x('.cc-usuario-restablecer'));
     expect(await x('.cc-usuario-restablecer')).toBeLessThan(await x('.cc-usuario-editar'));
     await panel.locator('.cc-usuario-editar').click();
     const cancelar = panel.locator('.cc-usuario-panel-acciones dx-button').filter({ hasText: 'Cancelar' });
     await expect(cancelar).toBeVisible();
-    expect((await cancelar.boundingBox())!.x).toBeLessThan((await panel.locator('cc-boton-estado').boundingBox())!.x);
+    expect((await cancelar.boundingBox())!.x).toBeLessThan((await panel.locator('cc-boton-estado.cc-usuario-guardar').boundingBox())!.x);
   });
 
   test('al guardar, el botón con estado se pinta de esmeralda durante el éxito', async ({ page }) => {
@@ -306,7 +306,7 @@ test.describe('Botones (SPEC 10)', () => {
     });
     await page.locator('.cc-usuarios-grilla .dx-data-row').filter({ hasText: 'Ana Pérez' }).locator('td').first().click();
     await page.locator('usuario-panel .cc-usuario-editar').click();
-    const guardar = page.locator('usuario-panel cc-boton-estado dx-button');
+    const guardar = page.locator('usuario-panel cc-boton-estado.cc-usuario-guardar dx-button');
     await expect(guardar).toBeVisible();
     await guardar.click();
     await expect(guardar).toHaveAttribute('data-estado', 'exito');
@@ -323,7 +323,7 @@ test.describe('Botones (SPEC 10)', () => {
       },
     });
     await page.locator('.cc-usuarios-grilla .dx-data-row').filter({ hasText: 'Ana Pérez' }).locator('td').first().click();
-    await page.locator('usuario-panel .cc-usuario-borrar-boton').click();
+    await page.locator('usuario-panel .cc-usuario-borrar-boton .dx-button').click();
     const botones = page.locator('.dx-dialog-button');
     await expect(botones).toHaveText(['Cancelar', 'Borrar']);
     expect((await estilo(botones.nth(1))).fondo).toBe('rgb(185, 28, 28)');

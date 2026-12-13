@@ -89,10 +89,10 @@
     </div>
   </div>
 
-  <p *ngIf="error && !cargando" class="cc-kpis-error" role="status">
+  <cc-alerta *ngIf="error && !cargando" class="cc-kpis-alerta" tipo="error" rol="status">
     <span i18n>No pudimos calcular el resumen.</span>
-    <dx-button text="Reintentar" i18n-text icon="refresh" stylingMode="outlined" (onClick)="reintentar.emit()"></dx-button>
-  </p>
+    <dx-button acciones text="Reintentar" i18n-text icon="refresh" stylingMode="outlined" (onClick)="reintentar.emit()"></dx-button>
+  </cc-alerta>
 </section>
 
 <ng-template #sinValor>

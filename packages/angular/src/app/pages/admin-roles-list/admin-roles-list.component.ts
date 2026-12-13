@@ -23,6 +23,8 @@ import { UserAvatarModule } from 'src/app/components/library/user-avatar/user-av
 import {
   CLASE_ROL_POPUP, RolGuardado, RolPopupComponent, RolPopupModule,
 } from 'src/app/components/library/rol-popup/rol-popup.component';
+import { avisoDeError } from 'src/app/core/avisos/mensaje-error';
+import { BotonEstadoModule, EstadoBoton } from 'src/app/components/utils/boton-estado/boton-estado.component';
 
 /** Avatares apilados por tarjeta (la API trae hasta 5). */
 const AVATARES_MAXIMO = 5;
@@ -75,6 +77,12 @@ export class AdminRolesListComponent implements OnInit, AfterViewInit, OnDestroy
   rolEditado: IRolResumen | null = null;
 
   borrandoId: string | null = null;
+
+  /** "Borrar" con estado (SPEC 13, B2): el de la tarjeta `borrandoId`. */
+  estadoBorrar: EstadoBoton = 'inicial';
+
+  /** La tarjeta borrada mientras su botón muestra el éxito: sale de la lista al terminar. */
+  private borradoPendiente: { rol: IRolResumen; tarjeta: HTMLElement } | null = null;
 
   private pedido?: Subscription;
 
@@ -160,7 +168,7 @@ export class AdminRolesListComponent implements OnInit, AfterViewInit, OnDestroy
         }
         this.cargando = false;
         if (silencioso) {
-          avisar(mensajeApi(error) ?? $localize`No se pudo actualizar la lista de roles.`, 'error');
+          avisar(avisoDeError($localize`No se pudo actualizar la lista de roles.`, error), 'error');
         } else {
           // El 401 lo resuelve el interceptor (vuelve al login); el resto es un estado con "Reintentar" (C3).
           this.error = mensajeApi(error) ?? '';
@@ -204,29 +212,45 @@ export class AdminRolesListComponent implements OnInit, AfterViewInit, OnDestroy
     const nombre = escaparHtml(rol.name);
     const confirmado = await confirmar({
       titulo: $localize`Borrar rol`,
-      mensaje: $localize`¿Borrar el rol ${nombre}:nombre:? Esta acción no se puede deshacer.`,
+      mensaje: $localize`¿Borrar el rol ${nombre}:nombre:?`,
+      consecuencia: $localize`Esta acción no se puede deshacer.`,
       accion: $localize`Borrar`,
-      peligro: true,
+      tono: 'peligro',
     });
     if (!confirmado) {
       return;
     }
     this.borrandoId = rol.id;
+    this.estadoBorrar = 'cargando';
     this.rolesService.borrar(rol.id).subscribe({
-      next: async () => {
-        await animarSalida(tarjeta);
-        const indice = this.roles.findIndex((r) => r.id === rol.id);
-        this.roles = this.roles.filter((r) => r.id !== rol.id);
-        this.borrandoId = null;
-        this.cargar(true);
+      next: () => {
+        // El check se ve 1,2 s y recién ahí la tarjeta sale (alTerminarBorrado).
+        this.borradoPendiente = { rol, tarjeta };
+        this.estadoBorrar = 'exito';
         avisar($localize`Rol borrado.`, 'exito');
-        this.enfocarTarjeta(indice);
       },
       error: (error: unknown) => {
         this.borrandoId = null;
-        avisar(mensajeApi(error) ?? $localize`No se pudo borrar el rol.`, 'error');
+        this.estadoBorrar = 'inicial';
+        avisar(avisoDeError($localize`No se pudo borrar el rol.`, error), 'error');
       },
     });
+  }
+
+  async alTerminarBorrado(estado: EstadoBoton): Promise<void> {
+    this.estadoBorrar = estado;
+    const pendiente = this.borradoPendiente;
+    if (estado !== 'inicial' || !pendiente) {
+      return;
+    }
+    this.borradoPendiente = null;
+    const { rol, tarjeta } = pendiente;
+    await animarSalida(tarjeta);
+    const indice = this.roles.findIndex((r) => r.id === rol.id);
+    this.roles = this.roles.filter((r) => r.id !== rol.id);
+    this.borrandoId = null;
+    this.cargar(true);
+    this.enfocarTarjeta(indice);
   }
 
   /** Creado o guardado: aviso y recarga; la tarjeta destella al cerrarse el popup (C9). */
@@ -313,6 +337,7 @@ export class AdminRolesListComponent implements OnInit, AfterViewInit, OnDestroy
   imports: [
     CommonModule,
     RouterModule,
+    BotonEstadoModule,
     DxButtonModule,
     EncabezadoPaginaModule,
     EstadoVacioModule,

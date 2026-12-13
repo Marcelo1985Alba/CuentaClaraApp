@@ -20,7 +20,11 @@ export const EXITO_BOTON_MS = 1200;
  * - `exito`: el anillo se cierra con el check (≤ 600 ms) y, a los 1,2 s, el botón vuelve solo a `inicial` y lo
  *   avisa con `estadoChange` (sirve para `[(estado)]`).
  * El anillo es el mismo nodo en `cargando` y en `exito`, para que el giro no se reinicie antes de cerrar.
- * El nombre accesible es el texto visible (sin `aria-label`): por eso el `dx-button` no recibe `text` ni `icon`.
+ * El nombre accesible es el texto visible (sin `aria-label`): por eso el `dx-button` no recibe `text` ni `icon`. Si el
+ * texto solo no alcanza (los ejemplos de Importar: "Ejemplo PDF de Getnet"), `etiqueta` lo reemplaza y, en
+ * `cargando`, suma el `textoCargando`.
+ * Variantes (SPEC 13, B2): los `tipo` / `modo` del SPEC 10 (primario, secundario, terciario y peligro). El anillo toma
+ * el color del texto del botón y el éxito es esmeralda (theme/styles/_botones.scss).
  *
  * ```html
  * <cc-boton-estado
@@ -84,6 +88,12 @@ export class BotonEstadoComponent implements OnChanges, OnDestroy {
   /** `width` del `dx-button` (por ejemplo, `'100%'`). */
   @Input() ancho: number | string | undefined = undefined;
 
+  /** Nombre accesible, si el texto visible no alcanza (SPEC 13, B2). Vacío: el texto visible. */
+  @Input() etiqueta = '';
+
+  /** Id de una nota que explica el botón (`aria-describedby`), como la de "Borrar" deshabilitado. */
+  @Input() descripcion = '';
+
   /** Lo que anuncia el lector de pantalla en `cargando` ("Enviando…" en un anuncio, SPEC 11). */
   @Input() textoCargando = $localize`Guardando…`;
 
@@ -95,7 +105,7 @@ export class BotonEstadoComponent implements OnChanges, OnDestroy {
 
   estadoActual: EstadoBoton = 'inicial';
 
-  atributos: Record<string, string> = BotonEstadoComponent.atributosPara('inicial', false);
+  atributos: Record<string, string | null> = BotonEstadoComponent.atributosPara('inicial', false, '', '', '');
 
   private vuelta = 0;
 
@@ -112,20 +122,29 @@ export class BotonEstadoComponent implements OnChanges, OnDestroy {
    * cambio. Sin `text` ni `icon`, DevExtreme no pone `dx-button-has-text` / `dx-button-has-icon`: se agregan acá para
    * conservar los rellenos de Fluent. No se toca `aria-disabled` (lo maneja DevExtreme con `disabled`).
    */
-  private static atributosPara(estado: EstadoBoton, conIcono: boolean): Record<string, string> {
+  private static atributosPara(
+    estado: EstadoBoton, conIcono: boolean, etiqueta: string, textoCargando: string, descripcion: string,
+  ): Record<string, string | null> {
     const clases = ['cc-boton-estado-boton', 'dx-button-has-text'];
     if (conIcono || estado !== 'inicial') {
       clases.push('dx-button-has-icon');
     }
-    const atributos: Record<string, string> = { class: clases.join(' '), 'data-estado': estado };
-    if (estado === 'cargando') {
-      atributos['aria-busy'] = 'true';
+    // `aria-busy` va siempre: DevExtreme no borra los atributos que dejan de estar en `elementAttr`, solo los que
+    // llegan en null (si no, el botón quedaba `aria-busy="true"` para siempre después de la primera espera).
+    const atributos: Record<string, string | null> = {
+      class: clases.join(' '), 'data-estado': estado, 'aria-busy': estado === 'cargando' ? 'true' : null,
+    };
+    if (descripcion) {
+      atributos['aria-describedby'] = descripcion;
+    }
+    if (etiqueta) {
+      atributos['aria-label'] = estado === 'cargando' ? `${etiqueta} ${textoCargando}` : etiqueta;
     }
     return atributos;
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['estado'] || changes['icono']) {
+    if (changes['estado'] || changes['icono'] || changes['etiqueta'] || changes['descripcion']) {
       this.aplicar(this.estado);
     }
   }
@@ -155,7 +174,9 @@ export class BotonEstadoComponent implements OnChanges, OnDestroy {
   private aplicar(estado: EstadoBoton): void {
     window.clearTimeout(this.vuelta);
     this.estadoActual = estado;
-    this.atributos = BotonEstadoComponent.atributosPara(estado, !!this.icono);
+    this.atributos = BotonEstadoComponent.atributosPara(
+      estado, !!this.icono, this.etiqueta, this.textoCargando, this.descripcion,
+    );
     if (estado === 'exito') {
       this.vuelta = window.setTimeout(() => {
         this.estado = 'inicial';

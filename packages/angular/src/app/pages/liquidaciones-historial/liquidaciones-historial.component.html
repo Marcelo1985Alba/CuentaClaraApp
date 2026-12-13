@@ -37,6 +37,8 @@
           valueExpr="valor"
           displayExpr="etiqueta"
           [value]="filtros.periodo"
+          [buttons]="botonesPeriodo"
+          [class.cc-filtro-con-valor]="filtros.periodo !== 'todo'"
           [elementAttr]="{ 'data-filtro': 'periodo' }"
           (onValueChanged)="cambiarPeriodo($event.value)"
         ></dx-select-box>
@@ -49,6 +51,8 @@
           valueExpr="valor"
           displayExpr="nombre"
           [value]="valorProcesadora"
+          [buttons]="botonesProcesadora"
+          [class.cc-filtro-con-valor]="!!filtros.procesadora"
           [elementAttr]="{ 'data-filtro': 'procesadora' }"
           (onValueChanged)="cambiarProcesadora($event.value)"
         ></dx-select-box>

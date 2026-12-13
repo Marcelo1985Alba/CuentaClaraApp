@@ -15,7 +15,6 @@ import {
 } from 'src/app/core/liquidaciones/liquidaciones.models';
 import {
   CATEGORIAS,
-  CATEGORIAS_ASIGNABLES,
   etiquetaTipo,
   tipoCategoria,
 } from 'src/app/core/liquidaciones/categorias';
@@ -29,9 +28,13 @@ import {
 import { LiquidacionesPipesModule } from 'src/app/core/liquidaciones/liquidaciones.pipes';
 import { ContadorModule } from 'src/app/core/liquidaciones/contador.directive';
 import { destacarFilaGuardada } from 'src/app/core/liquidaciones/filas';
-import { avisar } from 'src/app/core/avisos/avisos';
+import { accionReintentar, avisar } from 'src/app/core/avisos/avisos';
 import { confirmar, escaparHtml } from 'src/app/core/avisos/confirmar';
 import { LiquidacionesService, mensajeApi } from 'src/app/core/liquidaciones/liquidaciones.service';
+import { AlertaModule } from 'src/app/components/utils/alerta/alerta.component';
+import { avisoDeError } from 'src/app/core/avisos/mensaje-error';
+import { EDITOR_CATEGORIA, prepararEditorCategoria } from 'src/app/core/combos/combos';
+import { BotonEstadoModule, EstadoBoton } from 'src/app/components/utils/boton-estado/boton-estado.component';
 
 /** Lo que el historial necesita para actualizar su fila sin volver a pedir la lista. */
 export type ResumenActualizado = Pick<LiquidacionResumenDto, 'id' | 'sinClasificar' | 'totalDeducciones'>;
@@ -78,6 +81,8 @@ export class LiquidacionPanelComponent implements OnChanges, OnDestroy {
 
   readonly categorias = CATEGORIAS;
 
+  readonly editorCategoria = EDITOR_CATEGORIA;
+
   readonly formatoImporte = FORMATO_IMPORTE;
 
   readonly formatoFecha = FORMATO_FECHA;
@@ -96,9 +101,15 @@ export class LiquidacionPanelComponent implements OnChanges, OnDestroy {
 
   errorCarga: string | null = null;
 
-  descargando: 'excel' | 'original' | null = null;
+  /** Botones con estado (SPEC 13, B2). */
+  estadoExcel: EstadoBoton = 'inicial';
 
-  borrando = false;
+  estadoOriginal: EstadoBoton = 'inicial';
+
+  estadoBorrar: EstadoBoton = 'inicial';
+
+  /** La liquidación borrada mientras el botón muestra el éxito: el panel se cierra al terminar (B2). */
+  private borradaId: string | null = null;
 
   /**
    * El contenido entra con un fundido (`cc-liq-panel-fundido`, SPEC 07, H1) cuando se cambia de liquidación con el
@@ -148,9 +159,7 @@ export class LiquidacionPanelComponent implements OnChanges, OnDestroy {
   clasificacionConcepto = (row: ConceptoDto): string => (row.clasificadoManual ? $localize`Manual` : $localize`Automática`);
 
   onEditorPreparing(e: DxDataGridTypes.EditorPreparingEvent): void {
-    if (e.parentType === 'dataRow' && e.dataField === 'categoria') {
-      e.editorOptions.dataSource = CATEGORIAS_ASIGNABLES;
-    }
+    prepararEditorCategoria(e);
   }
 
   onRowPrepared(e: DxDataGridTypes.RowPreparedEvent<ConceptoDto, string>): void {
@@ -182,7 +191,7 @@ export class LiquidacionPanelComponent implements OnChanges, OnDestroy {
         },
         error: (error) => {
           Object.assign(e.newData, camposClasificacion(e.oldData));
-          avisar(mensajeApi(error) ?? $localize`No se pudo cambiar la categoría.`, 'error');
+          avisar(avisoDeError($localize`No se pudo cambiar la categoría.`, error), 'error');
           resolve(false);
         },
       });
@@ -214,60 +223,107 @@ export class LiquidacionPanelComponent implements OnChanges, OnDestroy {
   }
 
   descargarExcel(): void {
-    if (!this.detalle) {
+    const detalle = this.detalle;
+    if (!detalle || this.estadoExcel !== 'inicial') {
       return;
     }
-    this.descargando = 'excel';
-    this.liquidaciones.descargarExcel(this.detalle)
-      .pipe(finalize(() => this.descargando = null))
-      .subscribe({
-        error: (error) => avisar(mensajeApi(error) ?? $localize`No se pudo descargar el Excel.`, 'error'),
-      });
+    this.estadoExcel = 'cargando';
+    this.liquidaciones.descargarExcel(detalle).subscribe({
+      complete: () => this.terminarDescarga(detalle.id, 'estadoExcel', 'exito'),
+      error: (error) => {
+        this.terminarDescarga(detalle.id, 'estadoExcel', 'inicial');
+        avisar({
+          ...avisoDeError($localize`No se pudo descargar el Excel.`, error),
+          accion: accionReintentar(() => this.descargarExcel()),
+        }, 'error');
+      },
+    });
   }
 
   descargarOriginal(): void {
-    if (!this.detalle) {
+    const detalle = this.detalle;
+    if (!detalle || this.estadoOriginal !== 'inicial') {
       return;
     }
-    this.descargando = 'original';
-    this.liquidaciones.descargarOriginal(this.detalle)
-      .pipe(finalize(() => this.descargando = null))
-      .subscribe({
-        error: (error) => avisar(mensajeApi(error) ?? $localize`No se pudo descargar el archivo original.`, 'error'),
-      });
+    this.estadoOriginal = 'cargando';
+    this.liquidaciones.descargarOriginal(detalle).subscribe({
+      complete: () => this.terminarDescarga(detalle.id, 'estadoOriginal', 'exito'),
+      error: (error) => {
+        this.terminarDescarga(detalle.id, 'estadoOriginal', 'inicial');
+        avisar({
+          ...avisoDeError($localize`No se pudo descargar el archivo original.`, error),
+          accion: accionReintentar(() => this.descargarOriginal()),
+        }, 'error');
+      },
+    });
+  }
+
+  /** Al volver a `inicial` después del éxito de "Borrar", el panel se cierra (como `cambiar-clave-popup`). */
+  alTerminarBorrado(estado: EstadoBoton): void {
+    this.estadoBorrar = estado;
+    const id = this.borradaId;
+    if (estado !== 'inicial' || !id) {
+      return;
+    }
+    this.borradaId = null;
+    if (this.detalle?.id === id) {
+      this.detalle = null;
+      this.cerrar();
+    }
   }
 
   async borrar(): Promise<void> {
     const detalle = this.detalle;
-    if (!detalle || !this.puedeBorrar || this.borrando) {
+    if (!detalle || !this.puedeBorrar || this.estadoBorrar !== 'inicial') {
       return;
     }
     const numero = escaparHtml(detalle.numeroLiquidacion);
+    const cantidad = detalle.conceptos?.length ?? 0;
     const confirmado = await confirmar({
       titulo: $localize`Borrar liquidación`,
-      mensaje: $localize`¿Borrar la liquidación ${numero}:numero:? También se borran sus conceptos y el archivo original. Esta acción no se puede deshacer.`,
+      mensaje: $localize`¿Borrar la liquidación ${numero}:numero:?`,
+      consecuencia: cantidad === 1
+        ? $localize`Se borran su concepto y el archivo original. Esta acción no se puede deshacer.`
+        : $localize`Se borran sus ${cantidad}:cantidad: conceptos y el archivo original. Esta acción no se puede deshacer.`,
       accion: $localize`Borrar`,
-      peligro: true,
+      tono: 'peligro',
     });
     if (!confirmado) {
       return;
     }
-    this.borrando = true;
-    this.liquidaciones.borrar(detalle.id)
-      .pipe(finalize(() => this.borrando = false))
-      .subscribe({
-        next: () => {
-          avisar($localize`Liquidación borrada`, 'exito');
-          this.detalle = null;
-          this.borrada.emit(detalle.id);
-          this.cerrar();
-        },
-        error: (error) => avisar(mensajeApi(error) ?? $localize`No se pudo borrar la liquidación.`, 'error'),
-      });
+    this.estadoBorrar = 'cargando';
+    this.liquidaciones.borrar(detalle.id).subscribe({
+      next: () => {
+        avisar($localize`Liquidación borrada`, 'exito');
+        // La fila sale de la lista ya; el panel muestra el check y se cierra al terminar (alTerminarBorrado).
+        this.borrada.emit(detalle.id);
+        if (this.detalle?.id === detalle.id) {
+          this.borradaId = detalle.id;
+          this.estadoBorrar = 'exito';
+        }
+      },
+      error: (error) => {
+        if (this.detalle?.id === detalle.id) {
+          this.estadoBorrar = 'inicial';
+        }
+        avisar(avisoDeError($localize`No se pudo borrar la liquidación.`, error), 'error');
+      },
+    });
+  }
+
+  /** Termina una descarga, salvo que el panel ya muestre otra liquidación (ahí los botones ya volvieron a `inicial`). */
+  private terminarDescarga(id: string, boton: 'estadoExcel' | 'estadoOriginal', estado: EstadoBoton): void {
+    if (this.detalle?.id === id) {
+      this[boton] = estado;
+    }
   }
 
   private cargar(id: string): void {
     this.carga?.unsubscribe();
+    this.estadoExcel = 'inicial';
+    this.estadoOriginal = 'inicial';
+    this.estadoBorrar = 'inicial';
+    this.borradaId = null;
     this.isLoading = true;
     this.errorCarga = null;
     this.detalle = null;
@@ -302,6 +358,8 @@ export class LiquidacionPanelComponent implements OnChanges, OnDestroy {
 
 @NgModule({
   imports: [
+    AlertaModule,
+    BotonEstadoModule,
     CommonModule,
     DxButtonModule,
     DxDataGridModule,

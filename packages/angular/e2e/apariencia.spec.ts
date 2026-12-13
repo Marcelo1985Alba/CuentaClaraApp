@@ -527,7 +527,7 @@ const PANTALLAS = [
 /** Muestras de texto de cada pantalla: títulos, celdas, etiquetas, chips, notas y botones habilitados. */
 const MUESTRAS_TEXTO = [
   'h1', 'h2', '.cc-encabezado-pagina p', '.dx-header-row td', '.dx-data-row td', '.dx-texteditor .dx-label span',
-  '[class*="cc-chip"]', '.cc-admin-nota', '.cc-cuenta-bajada', '.dx-button:not(.dx-state-disabled) .dx-button-text',
+  '[class*="cc-chip"]', '.cc-nota', '.cc-cuenta-bajada', '.dx-button:not(.dx-state-disabled) .dx-button-text',
   '.auth-panel label, .auth-panel .dx-checkbox-text',
 ];
 

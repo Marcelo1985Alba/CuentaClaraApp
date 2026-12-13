@@ -35,6 +35,9 @@ import { UserAvatarModule } from 'src/app/components/library/user-avatar/user-av
 import {
   ModoUsuarioPanel, UsuarioGuardado, UsuarioPanelModule,
 } from 'src/app/components/library/usuario-panel/usuario-panel.component';
+import { AlertaModule } from 'src/app/components/utils/alerta/alerta.component';
+import { avisoDeError } from 'src/app/core/avisos/mensaje-error';
+import { botonesFiltro } from 'src/app/core/combos/combos';
 
 export type VistaUsuarios = 'grilla' | 'tarjetas';
 
@@ -135,7 +138,14 @@ export class AdminUsersListComponent implements OnInit, AfterViewInit, DoCheck, 
     lista: $localize`Usuarios`,
     cargando: $localize`Cargando…`,
     sinRol: $localize`Sin rol`,
+    rol: $localize`Rol`,
+    cliente: $localize`Cliente`,
   };
+
+  /** La cruz de los filtros (SPEC 13, C4): vuelve cada uno al valor de "Limpiar filtros". */
+  readonly botonesRol = botonesFiltro(this.textos.rol, () => this.quitarFiltro('rol'));
+
+  readonly botonesCliente = botonesFiltro(this.textos.cliente, () => this.quitarFiltro('cliente'));
 
   readonly tamanoPaginaGrilla = PAGINA_GRILLA;
 
@@ -361,6 +371,20 @@ export class AdminUsersListComponent implements OnInit, AfterViewInit, DoCheck, 
       return;
     }
     this.cliente = cliente;
+    this.sincronizarUrl();
+    this.recargar();
+  }
+
+  quitarFiltro(filtro: 'rol' | 'cliente'): void {
+    if (filtro === 'rol' ? this.rol === ROL_TODOS : this.cliente === CLIENTE_TODOS) {
+      return;
+    }
+    if (filtro === 'rol') {
+      this.rol = ROL_TODOS;
+    } else {
+      this.cliente = CLIENTE_TODOS;
+      this.nombreClienteFiltro = '';
+    }
     this.sincronizarUrl();
     this.recargar();
   }
@@ -722,7 +746,7 @@ export class AdminUsersListComponent implements OnInit, AfterViewInit, DoCheck, 
       },
       error: (error: unknown) => {
         if (turno === this.turno) {
-          avisar(mensajeApi(error) ?? $localize`No se pudo actualizar la lista de usuarios.`, 'error');
+          avisar(avisoDeError($localize`No se pudo actualizar la lista de usuarios.`, error), 'error');
         }
       },
     });
@@ -836,6 +860,7 @@ export class AdminUsersListComponent implements OnInit, AfterViewInit, DoCheck, 
 
 @NgModule({
   imports: [
+    AlertaModule,
     CommonModule,
     DxButtonModule,
     DxDataGridModule,

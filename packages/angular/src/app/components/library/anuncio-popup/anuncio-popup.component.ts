@@ -21,6 +21,8 @@ import { cerrarConEscape } from 'src/app/core/avisos/cerrar-con-escape';
 import { mantenerDescripcion } from 'src/app/core/avisos/descripcion-campo';
 import { mensajeError } from 'src/app/core/avisos/mensaje-error';
 import { BotonEstadoModule, EstadoBoton } from '../../utils/boton-estado/boton-estado.component';
+import { AlertaModule } from 'src/app/components/utils/alerta/alerta.component';
+import { enfocarPrimerInvalido } from 'src/app/core/avisos/validacion';
 
 /** Clase del wrapper del popup (estilos en theme/styles/_notificaciones.scss y selector de los e2e). */
 export const CLASE_ANUNCIO_POPUP = 'cc-anuncio-popup';
@@ -187,15 +189,17 @@ export class AnuncioPopupComponent implements OnChanges, OnDestroy {
     }
     const resultado = this.grupo?.instance.validate();
     if (resultado && !resultado.isValid) {
-      const primera = resultado.brokenRules?.[0] as { validator?: { focus?: () => void } } | undefined;
-      primera?.validator?.focus?.();
+      // El foco va al primer campo inválido (SPEC 13, M4).
+      enfocarPrimerInvalido(resultado);
       return;
     }
     const clienteId = this.para && this.para !== PARA_TODOS ? this.para : null;
     if (!clienteId && !(await confirmar({
       titulo: $localize`Enviar a todos los clientes`,
-      mensaje: this.mensajeTodos(),
+      mensaje: $localize`¿Enviar el anuncio a todos los clientes?`,
+      consecuencia: this.mensajeTodos(),
       accion: $localize`Enviar`,
+      tono: 'atencion',
     }))) {
       return;
     }
@@ -253,6 +257,7 @@ export class AnuncioPopupComponent implements OnChanges, OnDestroy {
 
 @NgModule({
   imports: [
+    AlertaModule,
     CommonModule,
     DxButtonModule,
     DxPopupModule,

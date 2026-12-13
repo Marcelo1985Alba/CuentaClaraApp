@@ -31,6 +31,8 @@ $theme-mode: null !default;
 @use "accesibilidad" as accesibilidad;
 @use "botones" as botones;
 @use "grillas" as grillas;
+@use "mensajes" as mensajes;
+@use "combos" as combos;
 
 :root {
   --dark-warning-color: #{darken(adjust-hue($base-warning, -12), 3.73)};
@@ -168,3 +170,5 @@ $theme-mode: null !default;
 @include accesibilidad.reglas($theme-mode);
 @include botones.reglas($theme-mode);
 @include grillas.reglas($theme-mode);
+@include mensajes.reglas($theme-mode);
+@include combos.reglas($theme-mode);

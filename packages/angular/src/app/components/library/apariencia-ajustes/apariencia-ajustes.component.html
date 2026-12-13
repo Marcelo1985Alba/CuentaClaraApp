@@ -62,11 +62,11 @@
       [opcionNula]="opcionNula"
       (valorChange)="elegirAcento($event)"
     ></cc-selector-acento>
-    <p *ngIf="resuelta?.altoContraste" class="cc-ap-nota" data-nota="contraste">
+    <p *ngIf="resuelta?.altoContraste" class="cc-nota" data-nota="contraste">
       <i class="dx-icon-info" aria-hidden="true"></i>
       <span i18n>Con alto contraste se usa un acento fijo. Tu elección vuelve al desactivarlo.</span>
     </p>
-    <p *ngIf="admin" class="cc-ap-nota" data-nota="admin">
+    <p *ngIf="admin" class="cc-nota" data-nota="admin">
       <i class="dx-icon-info" aria-hidden="true"></i>
       <span i18n>Cuando operás como un cliente con color, la app usa el color de ese cliente.</span>
     </p>

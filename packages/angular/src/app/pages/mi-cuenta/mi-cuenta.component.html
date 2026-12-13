@@ -16,10 +16,9 @@
         </header>
 
         <dx-validation-group *ngFor="let k of [claveFormulario]">
-          <div *ngIf="errorPerfil" class="cc-admin-alerta" role="alert">
-            <i class="dx-icon-errorcircle" aria-hidden="true"></i>
-            <p class="cc-admin-alerta-texto">{{ errorPerfil }}</p>
-          </div>
+          <cc-alerta *ngIf="errorPerfil" tipo="error">
+            <p>{{ errorPerfil }}</p>
+          </cc-alerta>
 
           <div class="cc-cuenta-foto">
             <ng-container *ngFor="let f of [claveFoto]">
@@ -29,18 +28,24 @@
                 [size]="88"
                 [iniciales]="iniciales"
                 (linkChange)="perfil.imageUrl = $event || null"
+                (subida)="alSubirFoto($event)"
               ></form-photo>
             </ng-container>
             <div class="cc-cuenta-foto-acciones">
-              <dx-button
+              <cc-boton-estado
                 #botonCambiarFoto
-                text="Cambiar foto"
-                i18n-text
-                icon="photooutline"
-                stylingMode="outlined"
-                [disabled]="guardando"
-                (onClick)="cambiarFoto()"
-              ></dx-button>
+                class="cc-cuenta-cambiar-foto"
+                texto="Cambiar foto"
+                i18n-texto
+                icono="photooutline"
+                tipo="normal"
+                modo="outlined"
+                textoCargando="Subiendo…"
+                i18n-textoCargando
+                [deshabilitado]="guardando"
+                [(estado)]="estadoFoto"
+                (pulsar)="cambiarFoto()"
+              ></cc-boton-estado>
               <dx-button
                 *ngIf="perfil.imageUrl"
                 text="Quitar foto"
@@ -53,68 +58,74 @@
           </div>
 
           <div class="cc-cuenta-campos">
-            <dx-text-box
-              label="Nombre"
-              i18n-label
-              labelMode="floating"
-              stylingMode="outlined"
-              name="firstName"
-              valueChangeEvent="input"
-              [(value)]="perfil.firstName"
-              [readOnly]="guardando"
-              [inputAttr]="{ autocomplete: 'given-name' }"
-              [elementAttr]="{ class: 'cc-cuenta-nombre' }"
-            >
-              <dx-validator>
-                <dxi-validation-rule type="required" message="Escribí el nombre." i18n-message></dxi-validation-rule>
-              </dx-validator>
-            </dx-text-box>
-            <dx-text-box
-              label="Apellido"
-              i18n-label
-              labelMode="floating"
-              stylingMode="outlined"
-              name="lastName"
-              valueChangeEvent="input"
-              [(value)]="perfil.lastName"
-              [readOnly]="guardando"
-              [inputAttr]="{ autocomplete: 'family-name' }"
-              [elementAttr]="{ class: 'cc-cuenta-apellido' }"
-            >
-              <dx-validator>
-                <dxi-validation-rule type="required" message="Escribí el apellido." i18n-message></dxi-validation-rule>
-              </dx-validator>
-            </dx-text-box>
-            <dx-text-box
-              label="Teléfono"
-              i18n-label
-              labelMode="floating"
-              stylingMode="outlined"
-              mode="tel"
-              name="phoneNumber"
-              valueChangeEvent="input"
-              [(value)]="perfil.phoneNumber"
-              [readOnly]="guardando"
-              [inputAttr]="{ autocomplete: 'tel' }"
-              [elementAttr]="{ class: 'cc-cuenta-telefono' }"
-            >
-              <dx-validator>
-                <dxi-validation-rule
-                  type="pattern"
-                  [pattern]="patronTelefono"
-                  message="Usá solo números, espacios, +, - y paréntesis."
-                  i18n-message
-                ></dxi-validation-rule>
-                <dxi-validation-rule
-                  type="stringLength"
-                  [min]="6"
-                  [max]="20"
-                  [ignoreEmptyValue]="true"
-                  message="El teléfono lleva entre 6 y 20 caracteres."
-                  i18n-message
-                ></dxi-validation-rule>
-              </dx-validator>
-            </dx-text-box>
+            <div class="cc-campo">
+              <dx-text-box
+                label="Nombre"
+                i18n-label
+                labelMode="floating"
+                stylingMode="outlined"
+                name="firstName"
+                valueChangeEvent="input"
+                [(value)]="perfil.firstName"
+                [readOnly]="guardando"
+                [inputAttr]="{ autocomplete: 'given-name' }"
+                [elementAttr]="{ class: 'cc-cuenta-nombre' }"
+              >
+                <dx-validator>
+                  <dxi-validation-rule type="required" message="Escribí el nombre." i18n-message></dxi-validation-rule>
+                </dx-validator>
+              </dx-text-box>
+            </div>
+            <div class="cc-campo">
+              <dx-text-box
+                label="Apellido"
+                i18n-label
+                labelMode="floating"
+                stylingMode="outlined"
+                name="lastName"
+                valueChangeEvent="input"
+                [(value)]="perfil.lastName"
+                [readOnly]="guardando"
+                [inputAttr]="{ autocomplete: 'family-name' }"
+                [elementAttr]="{ class: 'cc-cuenta-apellido' }"
+              >
+                <dx-validator>
+                  <dxi-validation-rule type="required" message="Escribí el apellido." i18n-message></dxi-validation-rule>
+                </dx-validator>
+              </dx-text-box>
+            </div>
+            <div class="cc-campo">
+              <dx-text-box
+                label="Teléfono"
+                i18n-label
+                labelMode="floating"
+                stylingMode="outlined"
+                mode="tel"
+                name="phoneNumber"
+                valueChangeEvent="input"
+                [(value)]="perfil.phoneNumber"
+                [readOnly]="guardando"
+                [inputAttr]="{ autocomplete: 'tel' }"
+                [elementAttr]="{ class: 'cc-cuenta-telefono' }"
+              >
+                <dx-validator>
+                  <dxi-validation-rule
+                    type="pattern"
+                    [pattern]="patronTelefono"
+                    message="Usá solo números, espacios, +, - y paréntesis."
+                    i18n-message
+                  ></dxi-validation-rule>
+                  <dxi-validation-rule
+                    type="stringLength"
+                    [min]="6"
+                    [max]="20"
+                    [ignoreEmptyValue]="true"
+                    message="El teléfono lleva entre 6 y 20 caracteres."
+                    i18n-message
+                  ></dxi-validation-rule>
+                </dx-validator>
+              </dx-text-box>
+            </div>
           </div>
 
           <dl class="cc-cuenta-datos">
@@ -135,7 +146,7 @@
               <dd data-dato="roles">{{ roles }}</dd>
             </div>
           </dl>
-          <p class="cc-cuenta-nota">
+          <p class="cc-nota">
             <i class="dx-icon-lock" aria-hidden="true"></i>
             <span *ngIf="!esAdministrador" i18n>Estos datos los cambia un administrador de CuentaClara.</span>
             <span *ngIf="esAdministrador" i18n>Estos datos se cambian en Administración › Usuarios.</span>
@@ -186,10 +197,10 @@
           <span></span><span></span>
         </div>
 
-        <div *ngIf="!cargandoPreferencias && errorPreferencias" class="cc-cuenta-error" role="alert">
+        <cc-alerta *ngIf="!cargandoPreferencias && errorPreferencias" tipo="error">
           <p i18n>No pudimos cargar tus preferencias de notificaciones.</p>
-          <dx-button text="Reintentar" i18n-text icon="refresh" stylingMode="outlined" (onClick)="cargarPreferencias()"></dx-button>
-        </div>
+          <dx-button acciones text="Reintentar" i18n-text icon="refresh" stylingMode="outlined" (onClick)="cargarPreferencias()"></dx-button>
+        </cc-alerta>
 
         <ng-container *ngIf="!cargandoPreferencias && !errorPreferencias">
           <p *ngIf="mensajePush as mensaje; else conSwitch" class="cc-cuenta-aviso" data-push="sin-switch" role="note">
@@ -211,17 +222,20 @@
                   (onValueChanged)="alCambiarPush($event)"
                 ></dx-switch>
               </div>
-              <dx-button
+              <cc-boton-estado
                 *ngIf="pushActivo"
-                text="Enviar una de prueba"
-                i18n-text
-                icon="belloutline"
-                stylingMode="text"
-                [disabled]="procesandoPush"
-                [attr.aria-busy]="enviandoPrueba || null"
-                [elementAttr]="{ class: 'cc-cuenta-push-prueba' }"
-                (onClick)="enviarPrueba()"
-              ></dx-button>
+                class="cc-cuenta-push-prueba"
+                texto="Enviar una de prueba"
+                i18n-texto
+                icono="send"
+                tipo="normal"
+                modo="text"
+                textoCargando="Enviando…"
+                i18n-textoCargando
+                [deshabilitado]="procesandoPush"
+                [(estado)]="estadoPrueba"
+                (pulsar)="enviarPrueba()"
+              ></cc-boton-estado>
             </div>
           </ng-template>
 
@@ -235,13 +249,13 @@
                 [elementAttr]="{ class: 'cc-cuenta-tipo-casilla', 'data-tipo': tipo }"
                 (onValueChanged)="alCambiarTipo(tipo, $event)"
               ></dx-check-box>
-              <span *ngIf="tipo === siempreAvisado" class="cc-cuenta-tipo-nota">
+              <span *ngIf="tipo === siempreAvisado" class="cc-nota cc-cuenta-tipo-aviso">
                 <i class="dx-icon-lock" aria-hidden="true"></i>
                 <span i18n>Siempre se avisa.</span>
               </span>
             </div>
           </fieldset>
-          <p class="cc-cuenta-nota">
+          <p class="cc-nota">
             <i class="dx-icon-belloutline" aria-hidden="true"></i>
             <span i18n>En la campana vas a ver todas, aunque no lleguen como push.</span>
           </p>
@@ -291,6 +305,8 @@
             <span i18n>Si tu navegador lo permite, buscá Instalar en su menú.</span>
           </p>
         </ng-container>
+        <!-- Versión (SPEC 13, V4): para todos, con el commit y la fecha del build. -->
+        <p class="cc-nota cc-cuenta-version" data-cc-version>{{ version }}</p>
       </section>
     </div>
   </div>

@@ -55,6 +55,8 @@
         displayExpr="texto"
         [items]="opcionesEstado"
         [value]="estadoFiltro"
+        [buttons]="botonesEstado"
+        [class.cc-filtro-con-valor]="estadoFiltro !== 'todos'"
         [inputAttr]="{ 'aria-label': textos.filtroEstado }"
         (onValueChanged)="alCambiarEstado($event)"
       ></dx-select-box>

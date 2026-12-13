@@ -41,15 +41,20 @@
     <header class="cc-notificaciones-cabecera">
       <h2 class="cc-notificaciones-titulo" [id]="idTitulo" i18n>Notificaciones</h2>
       <!-- Solo con ítems: vacío o con error no hay nada que marcar. -->
-      <dx-button
+      <cc-boton-estado
         *ngIf="items.length"
-        text="Marcar todas como leídas"
-        i18n-text
-        stylingMode="text"
-        [disabled]="noLeidas === 0"
-        [elementAttr]="{ class: 'cc-notificaciones-todas' }"
-        (onClick)="marcarTodas()"
-      ></dx-button>
+        class="cc-notificaciones-todas"
+        texto="Marcar todas como leídas"
+        i18n-texto
+        tipo="normal"
+        modo="text"
+        textoCargando="Marcando…"
+        i18n-textoCargando
+        [deshabilitado]="noLeidas === 0 && estadoMarcar === 'inicial'"
+        [estado]="estadoMarcar"
+        (estadoChange)="alTerminarMarcar($event)"
+        (pulsar)="marcarTodas()"
+      ></cc-boton-estado>
     </header>
 
     <div class="cc-notificaciones-cuerpo">
@@ -104,9 +109,9 @@
         </li>
       </ul>
 
-      <p *ngIf="error !== null && items.length" class="cc-notificaciones-error" role="alert" i18n>
-        No pudimos cargar más notificaciones.
-      </p>
+      <cc-alerta *ngIf="error !== null && items.length" class="cc-notificaciones-alerta" tipo="error">
+        <p i18n>No pudimos cargar más notificaciones.</p>
+      </cc-alerta>
 
       <div *ngIf="items.length && items.length < total" class="cc-notificaciones-mas">
         <!-- No se deshabilita mientras carga (perdía el foco, S11-D4): cambia el texto y queda aria-busy (S11-E4). -->

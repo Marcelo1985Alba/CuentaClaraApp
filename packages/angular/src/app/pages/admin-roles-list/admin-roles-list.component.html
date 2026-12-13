@@ -98,18 +98,23 @@
                   [elementAttr]="{ class: 'cc-rol-editar' }"
                   (onClick)="editar(rol, tarjeta, $event)"
                 ></dx-button>
-                <dx-button
-                  text="Borrar"
-                  i18n-text
-                  icon="trash"
-                  type="danger"
-                  stylingMode="text"
-                  [disabled]="!puedeBorrar(rol) || borrandoId === rol.id"
-                  [elementAttr]="puedeBorrar(rol) ? { class: 'cc-rol-borrar' } : { class: 'cc-rol-borrar', 'aria-describedby': 'cc-rol-nota-' + rol.id }"
-                  (onClick)="borrar(rol, tarjeta)"
-                ></dx-button>
+                <cc-boton-estado
+                  class="cc-rol-borrar"
+                  texto="Borrar"
+                  i18n-texto
+                  icono="trash"
+                  tipo="danger"
+                  modo="text"
+                  textoCargando="Borrando…"
+                  i18n-textoCargando
+                  [deshabilitado]="!puedeBorrar(rol)"
+                  [descripcion]="puedeBorrar(rol) ? '' : 'cc-rol-nota-' + rol.id"
+                  [estado]="borrandoId === rol.id ? estadoBorrar : 'inicial'"
+                  (estadoChange)="alTerminarBorrado($event)"
+                  (pulsar)="borrar(rol, tarjeta)"
+                ></cc-boton-estado>
               </span>
-              <p *ngIf="!puedeBorrar(rol)" class="cc-admin-nota cc-rol-nota" [id]="'cc-rol-nota-' + rol.id">
+              <p *ngIf="!puedeBorrar(rol)" class="cc-nota cc-rol-nota" [id]="'cc-rol-nota-' + rol.id">
                 {{ motivoNoBorrar(rol) }}
               </p>
             </footer>

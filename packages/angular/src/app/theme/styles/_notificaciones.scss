@@ -302,11 +302,8 @@ html[data-zona="app"] app-header[data-tema="claro"] .cc-campana[data-abierta="si
   background-color: var(--accent-color);
 }
 
-.cc-notificaciones .cc-notificaciones-error {
-  margin: 0;
-  padding: 8px 16px;
-  color: var(--cc-danger-text);
-  font-size: 13px;
+cc-alerta.cc-notificaciones-alerta {
+  margin: 0 16px 8px;
 }
 
 .cc-notificaciones-mas {
@@ -344,12 +341,13 @@ cc-banda-app.layout-banda {
     color: var(--cc-banda-acento);
   }
 
-  &[data-tipo="sin-conexion"] {
+  /* Los niveles de los mensajes (SPEC 13, M5): aviso en ámbar, info en el acento y error en rojo. */
+  &[data-nivel="aviso"] {
     --cc-banda-color: var(--warning-color);
     --cc-banda-acento: var(--cc-alerta-text);
   }
 
-  &[data-tipo="irrecuperable"] {
+  &[data-nivel="error"] {
     --cc-banda-color: var(--cc-danger-text);
     --cc-banda-acento: var(--cc-danger-text);
   }
@@ -586,22 +584,7 @@ svg.cc-banda-icono {
   }
 }
 
-.cc-cuenta-tarjeta .cc-cuenta-nota {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0;
-  color: var(--subtitle-text-color);
-  font-size: 13px;
-  line-height: 1.5;
-
-  .dx-icon-lock,
-  .dx-icon-belloutline {
-    flex: none;
-    margin-top: 1px;
-    font-size: 16px;
-  }
-}
+// Las notas son `.cc-nota` (SPEC 13, M5; _mensajes.scss).
 
 .cc-cuenta-acciones {
   display: flex;
@@ -650,20 +633,6 @@ svg.cc-banda-icono {
     background: linear-gradient(90deg, color-mix(in srgb, var(--base-text-color) 7%, transparent) 25%, color-mix(in srgb, var(--base-text-color) 14%, transparent) 50%, color-mix(in srgb, var(--base-text-color) 7%, transparent) 75%);
     background-size: 200% 100%;
     animation: cc-shimmer var(--dur-shimmer) var(--ease-in-out) infinite;
-  }
-}
-
-.cc-cuenta-error {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-
-  p {
-    margin: 0;
-    color: var(--cc-danger-text);
-    font-size: 14px;
   }
 }
 
@@ -719,16 +688,12 @@ svg.cc-banda-icono {
   gap: 4px 10px;
 }
 
-.cc-cuenta-tipo-nota {
+// "Siempre se avisa.": una .cc-nota en línea, junto a la casilla.
+.cc-nota.cc-cuenta-tipo-aviso {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--subtitle-text-color);
   font-size: 12px;
-
-  .dx-icon-lock {
-    font-size: 14px;
-  }
 }
 
 /* "Contraseña cambiada" va marcada y deshabilitada (M2). Deshabilitada, la casilla de Fluent baja la opacidad (el tilde

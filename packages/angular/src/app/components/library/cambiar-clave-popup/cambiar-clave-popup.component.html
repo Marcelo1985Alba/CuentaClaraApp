@@ -15,12 +15,9 @@
 >
   <div *dxTemplate="let datos of 'content'" #formulario class="cc-clave-form">
     <dx-validation-group *ngFor="let k of [claveFormulario]">
-      <div *ngIf="error?.length" class="cc-admin-alerta" role="alert">
-        <i class="dx-icon-errorcircle" aria-hidden="true"></i>
-        <div>
-          <p *ngFor="let linea of error" class="cc-admin-alerta-texto">{{ linea }}</p>
-        </div>
-      </div>
+      <cc-alerta *ngIf="error?.length" tipo="error">
+        <p *ngFor="let linea of error">{{ linea }}</p>
+      </cc-alerta>
 
       <dx-text-box
         #editorActual

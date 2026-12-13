@@ -195,6 +195,11 @@
       color: $texto;
     }
 
+    // Alertas en línea (SPEC 13, M5): el borde en el color pleno del tipo (con el tinte al 35 % daba 1,9:1; S13-D8).
+    html[data-zona="app"] .cc-alerta {
+      border-color: var(--cc-alerta-color);
+    }
+
     // ---------- Tarjetas y paneles: borde de 1 px a 4,5:1 o más ----------
 
     html .cc-cuenta-tarjeta,
@@ -205,7 +210,6 @@
     html .cc-liq-panel,
     html .cc-usuario-panel,
     html .cc-kpi,
-    html .cc-banda-lectura,
     html .cc-importar-sin-cliente,
     html .cc-ficha-archivo {
       border-color: $borde;

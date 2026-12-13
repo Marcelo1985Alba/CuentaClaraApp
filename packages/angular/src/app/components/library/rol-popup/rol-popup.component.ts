@@ -16,6 +16,8 @@ import { mensajeApi } from 'src/app/core/liquidaciones/liquidaciones.service';
 import { cerrarConEscape } from 'src/app/core/avisos/cerrar-con-escape';
 import { RolesService } from 'src/app/pages/admin-roles-list/roles.service';
 import { BotonEstadoModule, EstadoBoton } from '../../utils/boton-estado/boton-estado.component';
+import { AlertaModule } from 'src/app/components/utils/alerta/alerta.component';
+import { enfocarPrimerInvalido } from 'src/app/core/avisos/validacion';
 
 /** Clase del wrapper del popup: la usa el Morph (`MorphService.toPopup`) para encontrar su contenido. */
 export const CLASE_ROL_POPUP = 'cc-rol-popup';
@@ -124,13 +126,25 @@ export class RolPopupComponent implements OnChanges {
     this.alCambiarVisible(false);
   }
 
-  /** Al terminar de mostrarse: el foco va al primer campo editable y Esc cierra desde cualquier campo (si no guarda). */
-  alMostrar(): void {
-    const formulario = this.formulario?.nativeElement;
-    const campos = formulario?.querySelectorAll<HTMLElement>('.dx-texteditor-input:not([readonly])');
-    campos?.[0]?.focus();
+  /**
+   * Al terminar de mostrarse: el foco va al primer campo editable y Esc cierra desde cualquier campo (si no guarda).
+   * Con el Morph (`MorphService.toPopup`), `onShown` llega en la misma detección de cambios que abre el popup:
+   * - `formulario` todavía no está actualizado (en la primera apertura era `undefined`: ni foco ni Esc), así que el
+   *   formulario sale del contenido del popup;
+   * - `preparar()` vuelve a crear los campos (`claveFormulario`), así que el foco espera un cuadro (si no, caía en un
+   *   campo que se quitaba y terminaba en `<body>`, donde Esc no cierra).
+   */
+  alMostrar(e?: { component?: { content(): unknown } }): void {
+    const contenido = e?.component?.content();
+    const formulario = (contenido instanceof HTMLElement ? contenido.querySelector<HTMLElement>('.cc-rol-form') : null)
+      ?? this.formulario?.nativeElement;
     this.quitarEscape?.();
     this.quitarEscape = cerrarConEscape(formulario, () => this.cerrar(), () => !this.ocupado);
+    requestAnimationFrame(() => {
+      if (this.visible) {
+        formulario?.querySelector<HTMLElement>('.dx-texteditor-input:not([readonly])')?.focus();
+      }
+    });
   }
 
   alOcultar(): void {
@@ -153,8 +167,8 @@ export class RolPopupComponent implements OnChanges {
     const resultado = this.grupo?.instance.validate();
     if (resultado && !resultado.isValid) {
       this.analytics.trackValidation('role', resultado.brokenRules);
-      const primera = resultado.brokenRules?.[0] as { validator?: { focus?: () => void } } | undefined;
-      primera?.validator?.focus?.();
+      // El foco va al primer campo inválido (SPEC 13, M4).
+      enfocarPrimerInvalido(resultado);
       return;
     }
     const rol = this.rol;
@@ -222,6 +236,7 @@ export class RolPopupComponent implements OnChanges {
 
 @NgModule({
   imports: [
+    AlertaModule,
     CommonModule,
     DxButtonModule,
     DxPopupModule,

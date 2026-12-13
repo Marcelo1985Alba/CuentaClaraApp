@@ -36,6 +36,7 @@ import {
   ModoUsuarioPanel, UsuarioGuardado, UsuarioPanelModule,
 } from 'src/app/components/library/usuario-panel/usuario-panel.component';
 import { AnuncioPopupModule } from 'src/app/components/library/anuncio-popup/anuncio-popup.component';
+import { botonesFiltro } from 'src/app/core/combos/combos';
 
 /** Página de la grilla con scroll virtual (como mucho 200, el `take` máximo de la API). */
 const PAGINA_GRILLA = 50;
@@ -72,6 +73,7 @@ export class AdminClientesComponent implements OnInit, DoCheck, OnDestroy {
     actualizar: $localize`Actualizar`,
     buscar: $localize`Buscar clientes`,
     filtroEstado: $localize`Filtrar por estado`,
+    estado: $localize`Estado`,
     activo: $localize`Activo`,
     suspendido: $localize`Suspendido`,
     sinCargas: $localize`Sin cargas`,
@@ -95,6 +97,9 @@ export class AdminClientesComponent implements OnInit, DoCheck, OnDestroy {
   busqueda = '';
 
   estadoFiltro: FiltroEstado = ESTADO_TODOS;
+
+  /** La cruz del filtro (SPEC 13, C4): vuelve a "Todos los estados", como "Limpiar filtros". */
+  readonly botonesEstado = botonesFiltro(this.textos.estado, () => this.quitarFiltroEstado());
 
   fuenteGrilla: CustomStore<IClienteResumen, string> | null = null;
 
@@ -204,6 +209,14 @@ export class AdminClientesComponent implements OnInit, DoCheck, OnDestroy {
       return;
     }
     this.estadoFiltro = estado;
+    this.recargar();
+  }
+
+  quitarFiltroEstado(): void {
+    if (this.estadoFiltro === ESTADO_TODOS) {
+      return;
+    }
+    this.estadoFiltro = ESTADO_TODOS;
     this.recargar();
   }
 

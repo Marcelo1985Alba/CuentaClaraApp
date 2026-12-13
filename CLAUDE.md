@@ -222,9 +222,9 @@ Subida de imágenes: `FormPhotoComponent` (`components/utils/form-photo`) hace P
   - Resultado y pasos en `docs/rendimiento/volumen.md`. En PowerShell 5.1 se corre con el `.exe` de `bin/`, porque se come el `--` de `dotnet run`.
 - **Capa compartida (front):**
   - `cc-encabezado-pagina` (`components/utils/encabezado-pagina`): el único `h1` de cada pantalla, la descripción y los slots `[acciones]` y `[filtros]`. Es sticky y se compacta con scroll-driven animations; en las pantallas de grilla, con `.cc-pantalla-grilla` y la grilla `.cc-grilla-encabezado` (`scroll-timeline`). Sin soporte queda fijo. Sus animaciones `cc-encabezado-*` figuran siempre como `running` en `getAnimations()`.
-  - `avisar(mensaje, tipo)` (`core/avisos/avisos.ts`, tipos `exito`, `info`, `aviso` y `error`): `notify` en pila abajo a la derecha, de 3, 3, 5 y 6 s, con la clase `cc-aviso`, que además escribe en la región viva `#cc-avisos-vivos` (polite o assertive). Las pantallas propias no usan `notify` directo.
-  - `cc-estado-vacio` (`tipo` `vacio`, `sin-resultados` o `error`, con slot de acción): lista vacía, sin resultados o error de carga (en lugar de un aviso).
-  - `cc-boton-estado` (`[(estado)]` `inicial`, `cargando` o `exito`; `(pulsar)` solo emite en `inicial`; vuelve solo a `inicial` a los 1,2 s; Enter y Espacio los atiende el componente, porque con `template` DevExtreme no lo activaba con el teclado) y `cc-anillo` (`girando` o `cerrado`): el hito "la cuenta que cierra".
+  - `avisar(contenido, tipo)` (`core/avisos/avisos.ts`, tipos `exito`, `info`, `aviso` y `error`): `notify` en pila abajo a la derecha, de 3, 3, 5 y 6 s (8 s con acción), con la clase `cc-aviso`, que además escribe en la región viva `#cc-avisos-vivos` (polite o assertive). Desde el SPEC 13, `contenido` es un texto o `{ titulo, detalle?, accion? }`, con ícono, cruz y pausa (ver "Mensajes, combos y versión"). Las pantallas propias no usan `notify` directo.
+  - `cc-estado-vacio` (`tipo` `vacio`, `sin-resultados` o `error`, con slot de acción): lista vacía, sin resultados o error de carga (en lugar de un aviso). Un error dentro de un panel, popup o formulario es un `cc-alerta` (SPEC 13).
+  - `cc-boton-estado` (`[(estado)]` `inicial`, `cargando` o `exito`; `(pulsar)` solo emite en `inicial`; vuelve solo a `inicial` a los 1,2 s; Enter y Espacio los atiende el componente, porque con `template` DevExtreme no lo activaba con el teclado) y `cc-anillo` (`girando` o `cerrado`): el hito "la cuenta que cierra". Desde el SPEC 13 acepta las variantes del SPEC 10 (`tipo` / `modo`), `etiqueta` y `descripcion`, y lo usan todas las acciones que esperan a la API.
   - Movimiento:
     - `*ccSalida` (como `*ngIf`, con `cc-skeleton-sale` al salir);
     - `animarSalida()` (`cc-sale` antes de quitar una fila o tarjeta);
@@ -272,7 +272,7 @@ Guía completa: `docs/diseno/botones-y-grillas.md`. El e2e es `e2e/botones-grill
   - El esmeralda queda para el foco, el éxito (`cc-boton-estado` en `exito`), la selección y los acentos.
   - Jerarquía: un primario visible por zona (encabezado, pie de panel o popup, pie del asistente, estado vacío o de error); "Reintentar", "Limpiar filtros" y "Cancelar" son secundarios; "Actualizar" y "Columnas", terciarios; "Agregar" usa `plus`; volver un paso es "Anterior".
   - Pies de `usuario-panel` y `cliente-panel`: `[Borrar …]` a la izquierda y `.cc-panel-acciones-grupo` (`[secundarios] [Cancelar] [Primario]`) a la derecha; la nota de "Borrar" deshabilitado va en su propia fila, abajo (orden de foco igual al visual). El panel de liquidación es `[Borrar] … [Descargar original] [Descargar Excel]`. Los paneles miden 460 px. El cerrar de los paneles lleva `cc-panel-cerrar`, y el ojo de las contraseñas, `cc-clave-ojo`.
-  - Confirmaciones con `confirmar({ titulo, mensaje, accion, peligro })` (`core/avisos/confirmar.ts`, sobre `custom()`): `[Cancelar] [Acción]` con el verbo, foco inicial en "Cancelar", Esc cancela y al cerrarse el foco vuelve a donde estaba. No se usa `confirm()` de DevExtreme (los e2e hacen clic en el verbo, no en "Sí").
+  - Confirmaciones con `confirmar({ titulo, mensaje, consecuencia, accion, tono, escribir })` (`core/avisos/confirmar.ts`, sobre `custom()`; `tono` es `peligro`, `atencion` o `neutro` desde el SPEC 13): `[Cancelar] [Acción]` con el verbo, foco inicial en "Cancelar" (en la acción con `neutro`), Esc cancela y al cerrarse el foco vuelve a donde estaba. No se usa `confirm()` de DevExtreme (los e2e hacen clic en el verbo, no en "Sí").
   - Los editores de `.cc-encabezado-filtros` y el selector de cliente del toolbar miden 32 px; los filtros, con el borde `--cc-boton-borde` y la línea de abajo en `--cc-boton-borde-fuerte` (slate, no el azulado de Fluent), alineados por abajo, y los switches apagados en el color de etiqueta. `cc-vista-selector` es un segmentado de 32 px con el activo marcado por un anillo slate de 3:1.
   - En Revisión, el pie del asistente es sticky dentro de la tarjeta (con 760 px de alto o más).
 - **Grillas:** las 7 propias llevan `class="cc-grilla"`, `[showBorders]="false"`, `[showColumnLines]="false"`, `[showRowLines]="true"` y `[rowAlternationEnabled]="false"`.
@@ -334,6 +334,38 @@ Guía completa: `docs/diseno/tema-y-colores.md`. e2e: `e2e/apariencia.spec.ts`.
   - la sección "Apariencia" de Mi cuenta (`components/library/apariencia-ajustes`): radios nativos para el modo, el alto contraste y el acento (las flechas eligen; los de DevExtreme solo movían el foco);
   - `cc-selector-acento` (`components/utils/selector-acento`), que también es el campo "Color" de `cliente-panel`;
   - puntos de color en la grilla de Clientes y en el selector de cliente. Estilos en `theme/styles/_apariencia.scss`.
+
+## Mensajes, combos y versión (SPEC 13)
+
+Guía completa: `docs/diseno/mensajes-y-combos.md`. e2e: `e2e/mensajes-combos.spec.ts`. Todo cuelga de `html[data-zona="app"]`: el login, `#/cookies` y el cartel de cookies no cambian.
+
+- **Estilos:** `theme/styles/_mensajes.scss` (avisos, diálogos, validación, `cc-alerta`, `cc-nota`) y `_combos.scss` (botones internos, lista, hoja, chips de Roles, `.cc-tooltip`), con el mixin `reglas($mode)` desde `variables-mixin.scss`. `configurarCombos()` y `configurarValidacion()` se llaman en `AppComponent` junto a `configurarPopups()` (la validación, fuera de la zona de Angular).
+- **Avisos:**
+  - `avisar()` arma el toast con `contentTemplate`: ícono (`core/avisos/iconos.ts`), `.cc-aviso-texto.dx-toast-message` (título, detalle y acción) y la cruz "Cerrar aviso";
+  - el tiempo lo maneja `avisar()` (a DevExtreme le pasa un `displayTime` enorme): se pausa con mouse o foco adentro y vuelve a correr entero;
+  - `avisoDeError(generico, error)` (`mensaje-error.ts`) da el título genérico y el mensaje específico como detalle; `accionReintentar(fn)` arma "Reintentar";
+  - con un panel lateral abierto (usuario o cliente desde 1024 px, liquidación desde 1280 px) la pila va a la izquierda del panel, para no tapar su pie, sin pasar el borde del sidebar (`min(…, 100vw - 664px)`); con menos de 600 px va a 16 px de los bordes.
+- **Diálogos:** `confirmar()` suma ícono por tono (`.cc-dialogo-<tono>`), `consecuencia` en su párrafo y `escribir` (solo "Borrar cliente": el verbo queda deshabilitado hasta escribir el nombre).
+- **Validación:**
+  - el mensaje de DevExtreme queda oculto en la zona y `configurarValidacion()` (un `MutationObserver`) copia su texto a un `<p class="cc-campo-error">` justo después del editor, en el flujo;
+  - no cambia `validationMessageMode` (DevExtreme pinta el texto también en `auto`);
+  - dos campos en una fila de grilla van cada uno en un `<div class="cc-campo">`;
+  - en las grillas (Plan de cuentas) queda el globo;
+  - al guardar, `enfocarPrimerInvalido(resultado)`.
+- **Alertas y notas:** `cc-alerta` (`components/utils/alerta`; `tipo`, `titulo`, `icono`, `rol`, `aLaVista` para desplazarla a la vista al aparecer, slot `[acciones]`) reemplaza a las 8 clases de alerta de antes, y `.cc-nota` a las notas de ayuda. `banda-app` lleva `data-nivel` (`aviso`, `info`, `error`).
+- **Combos** (`core/combos/combos.ts`):
+  - al enfocar un select box con búsqueda, su texto queda elegido (con el mouse, después de soltar el botón): lo escrito busca desde cero en lugar de sumarse al valor;
+  - se enganchan en el `onShowing` / `onShown` por defecto de `Popup`: resaltado de la búsqueda con `mark.cc-coincidencia` sobre los nodos de texto (también en templates propios), "No hay opciones." / "Sin resultados para «…».", y la hoja inferior (`.cc-combo-hoja`) si el ancho al abrir es menor que 600 px;
+  - cruz de los filtros del encabezado con `[buttons]="botonesFiltro(etiqueta, limpiar)"` y `[class.cc-filtro-con-valor]`;
+  - la categoría de las grillas de conceptos usa `[editorOptions]="EDITOR_CATEGORIA"` (buscable), `[selectTextOnEditStart]="true"` y `prepararEditorCategoria(e)` en `onEditorPreparing`: solo las asignables y, con un concepto sin clasificar, el editor vacío con "Elegí una categoría" (`SinClasificar` no está en la lista: mostraba el código crudo y lo escrito se le sumaba);
+  - los ancestros de `cc-encabezado-pagina` llevan `overflow-anchor: none` (`_pantallas.scss`): con el encabezado que se compacta, el scroll anchoring generaba un evento `scroll` por cuadro y `hideOnParentScroll` cerraba las listas al abrirlas;
+  - Esc dentro de una lista, hoja o popup abiertos no cierra el cajón (el layout lo mira en la fase de captura).
+- **Tooltips:** `activarTooltips()` (`core/tooltip/tooltips.ts`, con el layout interno) muestra uno solo para los botones de solo ícono, `.dx-closebutton` y `[data-cc-tooltip]` (500 ms con mouse, enseguida con foco de teclado, Esc lo oculta). Un `title` pasa a `data-cc-tooltip`, y `data-cc-tooltip-lado="derecha"` lo pone a la derecha (la versión del sidebar, para no tapar "Contraer menú"). No usar `hint` en los botones internos: poner `data-cc-tooltip`.
+- **Botones con estado:** la tabla de `docs/diseno/mensajes-y-combos.md`. La clase de la pantalla queda en el host `cc-boton-estado`; el `.dx-button` interno lleva `cc-boton-estado-boton` y `data-estado` (los e2e lo buscan como `.cc-x .dx-button`). Los borrados cierran el panel o quitan la tarjeta recién cuando termina el éxito (`estadoChange` en `inicial`). `form-photo` emite `(subida)` (`inicio`, `ok`, `error`) para "Cambiar foto".
+- **Versión:**
+  - `version` de `packages/angular/package.json` (y su entrada en el `package-lock.json` de la raíz). **Regla:** al cerrar cada spec el menor pasa al número del spec (`1.<N>.0`); un arreglo publicado entre specs sube el parche; el mayor queda en 1;
+  - `core/version/version.ts` la importa con `import paquete from '…/package.json'` (el import con nombre da un aviso de webpack) y lee los `<meta name="cc-commit">` / `cc-compilada` que completa `postbuild.mjs` (con `ng serve` es "compilación local");
+  - se ve en el pie del sidebar expandido (`.cc-sidebar-version`, con tooltip), en el tooltip del rail, al final del cajón y en Mi cuenta › App.
 
 ## Marca (SPEC 04)
 

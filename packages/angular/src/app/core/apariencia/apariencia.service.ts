@@ -10,7 +10,7 @@ import { SesionService } from '../auth/sesion.service';
 import { esAdmin } from '../auth/roles';
 import { ClienteSeleccionadoService } from '../clientes/cliente-seleccionado.service';
 import { IClienteElegido } from '../clientes/cliente';
-import { avisar } from '../avisos/avisos';
+import { accionReintentar, avisar } from '../avisos/avisos';
 import { ACENTO_PREDETERMINADO, claveAcento } from './acentos';
 import {
   APARIENCIA_POR_DEFECTO, AparienciaGuardada, AparienciaResuelta, CLAVE_APARIENCIA, IApariencia, IdAcento,
@@ -410,7 +410,11 @@ export class AparienciaService implements OnDestroy {
       error: (error: HttpErrorResponse) => {
         // Un 401 lo resuelve el interceptor (vuelve al login): el cambio queda pendiente sin avisar.
         if (error?.status !== 401) {
-          avisar($localize`No se pudo guardar la apariencia en tu cuenta. Quedó en este dispositivo.`, 'aviso');
+          avisar({
+            titulo: $localize`No se pudo guardar la apariencia en tu cuenta.`,
+            detalle: $localize`Quedó en este dispositivo.`,
+            accion: accionReintentar(() => this.guardarEnCuenta()),
+          }, 'aviso');
         }
       },
     });

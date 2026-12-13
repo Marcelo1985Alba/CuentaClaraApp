@@ -56,6 +56,7 @@ import { animarSalida } from 'src/app/core/motion/salida';
 import { SalidaModule } from 'src/app/core/motion/salida.directive';
 import { HistorialKpisModule } from './historial-kpis/historial-kpis.component';
 import { ContextoCliente, ContextoClienteService } from 'src/app/core/clientes/contexto-cliente.service';
+import { botonesFiltro } from 'src/app/core/combos/combos';
 
 /** Filas por página de la grilla (virtual): la API acepta hasta 200 (`TAKE_MAXIMO`). */
 const TAMANO_PAGINA = 50;
@@ -146,6 +147,11 @@ export class LiquidacionesHistorialComponent implements OnInit, OnDestroy {
     buscarAyuda: $localize`Buscar por número de liquidación, número de comercio o quién la subió`,
     columnas: $localize`Columnas`,
   };
+
+  /** La cruz de los filtros (SPEC 13, C4): vuelve cada uno al valor de "Limpiar filtros". */
+  readonly botonesPeriodo = botonesFiltro(this.textos.periodo, () => this.cambiarPeriodo('todo'));
+
+  readonly botonesProcesadora = botonesFiltro(this.textos.procesadora, () => this.cambiarProcesadora(TODAS));
 
   readonly remoteOperations = { paging: true, sorting: true };
 

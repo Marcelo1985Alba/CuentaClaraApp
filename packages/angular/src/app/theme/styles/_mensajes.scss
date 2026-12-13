@@ -1,0 +1,484 @@
+/* Mensajes de la zona interna (SPEC 13, M1–M5). Guía: docs/diseno/mensajes-y-combos.md.
+
+   Se incluye desde variables-mixin.scss (dentro de los 4 bundles del tema, después del CSS de DevExtreme), como
+   _botones.scss. Todo cuelga de html[data-zona="app"]: no alcanza a /auth/*, #/cookies ni al cartel de cookies.
+
+   - Avisos (`avisar()`, core/avisos/avisos.ts): `.cc-aviso`.
+   - Diálogos (`confirmar()`, core/avisos/confirmar.ts): `.cc-dialogo`.
+   - Validación (core/avisos/validacion.ts): `.cc-campo-error` debajo del editor; el globo solo en las grillas.
+   - Alertas en línea (`cc-alerta`) y notas de ayuda (`.cc-nota`).
+
+   Los colores con significado (éxito, aviso, error) no siguen al acento (SPEC 12, A3); info y el tono neutro, sí (K3).
+   Los íconos son SVG con currentColor (core/avisos/iconos.ts), o máscaras con el mismo trazo. */
+
+// Íconos como máscara (el color es el background-color): cruz en círculo y check.
+$icono-error: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='7.75'/%3E%3Cpath d='M7.5 7.5l5 5M12.5 7.5l-5 5'/%3E%3C/svg%3E");
+
+@mixin reglas($mode) {
+  $sombra-dialogo: 0 24px 48px -12px rgba(2, 6, 23, 0.6);
+
+  @if $mode == "light" {
+    $sombra-dialogo: 0 24px 48px -12px rgba(2, 6, 23, 0.22);
+  }
+
+  html[data-zona="app"] {
+    /* Colores de los tipos. Éxito, aviso y error son fijos (A3); info y neutro, del acento. */
+    --cc-msg-exito: var(--cc-success-text);
+    --cc-msg-info: var(--accent-color);
+    --cc-msg-aviso: var(--cc-alerta-text);
+    --cc-msg-error: var(--cc-danger-text);
+
+    /* ---------- Avisos (M1) ---------- */
+
+    .cc-aviso {
+      --cc-aviso-color: var(--cc-msg-info);
+
+      &.cc-aviso-exito {
+        --cc-aviso-color: var(--cc-msg-exito);
+      }
+
+      &.cc-aviso-aviso {
+        --cc-aviso-color: var(--cc-msg-aviso);
+      }
+
+      &.cc-aviso-error {
+        --cc-aviso-color: var(--cc-msg-error);
+      }
+
+      .dx-toast-content {
+        display: block;
+        width: 100%;
+        min-height: 0;
+        padding: 0;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        background-color: var(--base-bg);
+        color: var(--base-text-color);
+        box-shadow: var(--shadow-lift);
+        animation: cc-aviso-entra var(--dur-base) var(--ease-spring) backwards;
+      }
+
+      .dx-toast-icon {
+        display: none;
+      }
+    }
+
+    .cc-aviso-cuerpo {
+      display: grid;
+      grid-template-columns: 20px minmax(0, 1fr) 28px;
+      align-items: start;
+      gap: 10px;
+      padding: 12px 8px 12px 14px;
+    }
+
+    .cc-aviso-icono {
+      display: flex;
+      width: 20px;
+      height: 20px;
+      color: var(--cc-aviso-color);
+    }
+
+    .cc-aviso-texto.dx-toast-message {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      min-width: 0;
+      padding-top: 1px;
+      white-space: normal;
+      line-height: inherit;
+    }
+
+    .cc-aviso-titulo {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 20px;
+      color: var(--base-text-color);
+      overflow-wrap: anywhere;
+    }
+
+    .cc-aviso-detalle {
+      margin: 0;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--texteditor-label-color);
+      overflow-wrap: anywhere;
+    }
+
+    /* La acción: terciario de 28 px. La cruz: solo ícono, 28 × 28 (B1). */
+    .cc-aviso-accion,
+    .cc-aviso-cerrar {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 28px;
+      margin: 0;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--base-text-color);
+      font: inherit;
+      cursor: pointer;
+      transition: background-color var(--dur-fast) var(--ease-out);
+
+      &:hover {
+        background-color: var(--cc-boton-hover);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--cc-acento);
+        outline-offset: 1px;
+      }
+    }
+
+    .cc-aviso-accion {
+      margin: 6px 0 0 -8px;
+      padding: 0 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .cc-aviso-cerrar {
+      width: 28px;
+      margin-top: -4px;
+      color: var(--texteditor-label-color);
+
+      &:hover {
+        color: var(--base-text-color);
+      }
+    }
+
+    /* ---------- Diálogos (M3) ---------- */
+
+    .cc-dialogo {
+      --cc-dialogo-color: var(--cc-msg-info);
+
+      &.cc-dialogo-peligro {
+        --cc-dialogo-color: var(--cc-msg-error);
+      }
+
+      &.cc-dialogo-atencion {
+        --cc-dialogo-color: var(--cc-msg-aviso);
+      }
+
+      .dx-popup-title .dx-toolbar-label .dx-item-content > div {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      /* DevExtreme mide el `max-width` del título antes de que confirmar() le sume el ícono: sin esto, "Borrar
+         cliente" quedaba en "Borrar" (S13-D1). El diálogo ya limita su ancho. */
+      .dx-popup-title .dx-toolbar-label {
+        /* stylelint-disable-next-line declaration-no-important */
+        max-width: none !important;
+      }
+    }
+
+    .cc-dialogo-icono {
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background-color: color-mix(in srgb, var(--cc-dialogo-color) 12%, transparent);
+      color: var(--cc-dialogo-color);
+    }
+
+    .cc-dialogo-cuerpo {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 420px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .cc-dialogo-pregunta {
+      color: var(--base-text-color);
+    }
+
+    .cc-dialogo-consecuencia {
+      margin: 0;
+      font-weight: 500;
+      color: var(--base-text-color);
+    }
+
+    .cc-dialogo-escribir {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .cc-dialogo-escribir-etiqueta {
+      font-size: 13px;
+      color: var(--texteditor-label-color);
+
+      strong {
+        font-weight: 600;
+        color: var(--base-text-color);
+      }
+    }
+
+    .cc-dialogo-escribir-campo {
+      box-sizing: border-box;
+      width: 100%;
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--cc-boton-borde-fuerte, var(--border-color));
+      border-radius: 6px;
+      background-color: var(--base-bg);
+      color: var(--base-text-color);
+      font: inherit;
+      font-size: 14px;
+
+      &:focus {
+        border-color: var(--cc-acento);
+        outline: 2px solid color-mix(in srgb, var(--cc-acento) 35%, transparent);
+        outline-offset: 0;
+      }
+    }
+
+    /* ---------- Validación (M4) ---------- */
+
+    /* El globo de DevExtreme queda oculto: el texto va en .cc-campo-error, debajo y en el flujo. El mensaje oculto
+       sigue siendo la descripción del campo (aria-describedby). En las grillas queda el globo, con el estilo nuevo. */
+    /* stylelint-disable-next-line selector-not-notation -- :not() con descendientes: el globo sigue en las grillas */
+    .dx-invalid-message:not(.dx-datagrid .dx-invalid-message, .dx-treelist .dx-invalid-message, [data-cc-sin-error-debajo] .dx-invalid-message) {
+      visibility: hidden !important;
+    }
+
+    .cc-campo-error {
+      display: flex;
+      flex-basis: 100%;
+      align-items: flex-start;
+      gap: 6px;
+      margin: 6px 0 0;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--cc-msg-error);
+
+      &::before {
+        content: "";
+        flex: none;
+        width: 14px;
+        height: 14px;
+        margin-top: 2px;
+        background-color: currentcolor;
+        mask: #{$icono-error} center / contain no-repeat;
+      }
+    }
+
+    /* En los formularios en columna, el gap separaría de más el texto de su campo: queda a 6 px. */
+    :is(.cc-usuario-form, .cc-clave-form > dx-validation-group) > .cc-campo-error {
+      margin-top: -8px;
+    }
+
+    .cc-rol-form > dx-validation-group > .cc-campo-error {
+      margin-top: -6px;
+    }
+
+    .cc-anuncio-campo > .cc-campo-error {
+      margin-top: 2px;
+    }
+
+    .dx-datagrid .dx-invalid-message > .dx-overlay-content,
+    .dx-datagrid-invalid-message > .dx-overlay-content {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background-color: var(--cc-msg-error);
+      color: var(--base-bg);
+      font-size: 13px;
+      line-height: 18px;
+
+      &::before {
+        content: "";
+        flex: none;
+        width: 14px;
+        height: 14px;
+        margin-top: 2px;
+        background-color: currentcolor;
+        mask: #{$icono-error} center / contain no-repeat;
+      }
+    }
+
+    /* ---------- Alertas en línea (M5) ---------- */
+
+    cc-alerta {
+      display: block;
+    }
+
+    .cc-alerta {
+      --cc-alerta-color: var(--cc-msg-info);
+
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 14px;
+      border: 1px solid color-mix(in srgb, var(--cc-alerta-color) 35%, transparent);
+      border-radius: 10px;
+      background-color: color-mix(in srgb, var(--cc-alerta-color) 6%, var(--base-bg));
+      color: var(--base-text-color);
+      font-size: 14px;
+      line-height: 20px;
+      animation: cc-fade-up var(--dur-base) var(--ease-out) backwards;
+
+      &[data-tipo="exito"] {
+        --cc-alerta-color: var(--cc-msg-exito);
+      }
+
+      &[data-tipo="aviso"] {
+        --cc-alerta-color: var(--cc-msg-aviso);
+      }
+
+      &[data-tipo="error"] {
+        --cc-alerta-color: var(--cc-msg-error);
+      }
+    }
+
+    .cc-alerta-icono {
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      color: var(--cc-alerta-color);
+
+      .dx-icon {
+        font-size: 18px;
+        line-height: 1;
+        color: inherit;
+      }
+    }
+
+    .cc-alerta-cuerpo {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .cc-alerta-titulo {
+      margin: 0;
+      font-weight: 600;
+    }
+
+    .cc-alerta-texto {
+      overflow-wrap: anywhere;
+
+      p {
+        margin: 0;
+      }
+
+      p + p {
+        margin-top: 2px;
+      }
+    }
+
+    .cc-alerta-acciones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+
+      &:empty {
+        display: none;
+      }
+    }
+
+    /* ---------- Notas de ayuda (M5) ---------- */
+
+    .cc-nota {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      margin: 0;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--texteditor-label-color);
+
+      > i[class*="dx-icon"] {
+        flex: none;
+        margin-top: 2px;
+        font-size: 14px;
+        line-height: 1;
+        color: inherit;
+      }
+    }
+  }
+
+  /* Con un panel lateral abierto y lugar al costado, la pila de avisos va a la izquierda del panel. Si no, tapaba su
+     pie (las acciones) y el mouse que iba a esos botones pausaba el aviso (M1), que no se iba más. DevExtreme pone
+     `right` en línea en la pila. Paneles: usuario y cliente (460 px) y liquidación (760 px). Sin pasar sobre el
+     sidebar expandido: el borde izquierdo de la pila queda en 264 px o más (248 del sidebar + 16), así que con poco
+     ancho la pila tapa una parte del panel (S13-D4). */
+  @media (min-width: 1024px) {
+    html[data-zona="app"]:has(.cc-usuario-panel.is-abierto) .dx-toast-stack {
+      /* stylelint-disable-next-line declaration-no-important */
+      right: min(508px, calc(100vw - 664px)) !important;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    html[data-zona="app"]:has(.cc-liq-panel.open) .dx-toast-stack {
+      /* stylelint-disable-next-line declaration-no-important */
+      right: min(808px, calc(100vw - 664px)) !important;
+    }
+  }
+
+  /* En el celular, la pila con 16 px a cada lado (DevExtreme la pone a 10 px del borde derecho; S13-F15). */
+  @media (max-width: 599.98px) {
+    html[data-zona="app"] .dx-toast-stack {
+      /* stylelint-disable declaration-no-important */
+      right: 16px !important;
+      bottom: 16px !important;
+      /* stylelint-enable declaration-no-important */
+    }
+  }
+
+  /* El diálogo con el ícono no lleva otra sombra que la de _botones.scss. */
+  html[data-zona="app"] .dx-dialog-wrapper.cc-dialogo > .dx-overlay-content {
+    box-shadow: $sombra-dialogo;
+  }
+
+  /* Movimiento reducido: ni el aviso ni la alerta se animan. */
+  @media (prefers-reduced-motion: reduce) {
+    html[data-zona="app"] .cc-aviso .dx-toast-content,
+    html[data-zona="app"] .cc-alerta {
+      animation: none;
+    }
+  }
+
+  /* Colores forzados (K4): borde visible y el título dice el tipo. */
+  @media (forced-colors: active) {
+    html[data-zona="app"] {
+      .cc-aviso .dx-toast-content,
+      .cc-alerta,
+      .dx-dialog-wrapper > .dx-overlay-content {
+        border: 1px solid CanvasText;
+      }
+
+      .cc-campo-error::before {
+        background-color: CanvasText;
+      }
+    }
+  }
+}
+
+// translate/scale (no transform): DevExtreme posiciona el contenido del overlay con transform.
+@keyframes cc-aviso-entra {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.96;
+  }
+}
